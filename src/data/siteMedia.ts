@@ -66,10 +66,15 @@ export const ART_DIRECTION = {
 	crown: photo('editorial-06.jpg')
 };
 
+/** Covered bridal lingerie used wherever a safe boudoir cover is needed. */
+const SAFE_BOUDOIR_COVER = photo('portfolio-2026-11/original/regular/regular-16.jpg');
+
 /** Strip under the Boudoir Films section on /films. No nudity. */
-export const BOUDOIR_FILM_STRIP: StripItem[] = ['strip-boudoir-01.jpg', 'strip-boudoir-02.jpg', 'strip-boudoir-03.jpg'].map(
-	(file) => ({ kind: 'image', src: `${BUNNY_PHOTOS}/${file}` })
-);
+export const BOUDOIR_FILM_STRIP: StripItem[] = [
+	{ kind: 'image', src: SAFE_BOUDOIR_COVER },
+	{ kind: 'image', src: `${BUNNY_PHOTOS}/strip-boudoir-02.jpg` },
+	{ kind: 'image', src: `${BUNNY_PHOTOS}/strip-boudoir-03.jpg` }
+];
 
 /**
  * PG-13 versions (Explicit switch off). Only photos and clips checked to contain no nudity belong here.
@@ -77,7 +82,7 @@ export const BOUDOIR_FILM_STRIP: StripItem[] = ['strip-boudoir-01.jpg', 'strip-b
  */
 const bunny = (file: string) => `${BUNNY_PHOTOS}/${file}`;
 export const SAFE_MEDIA = {
-	boudoirCover: bunny('strip-boudoir-01.jpg'),
+	boudoirCover: SAFE_BOUDOIR_COVER,
 	cinematic: photo('editorial-04-wide.jpg'),
 	process: bunny('strip-boudoir-02.jpg')
 };
@@ -88,7 +93,7 @@ const heroImage = (url: string): HeroTile => ({ kind: 'image', src: url });
 
 /** Rolling hero in PG-13 mode: the non-nude clips plus non-nude photos. Each column starts with a clip where possible. */
 export const SAFE_HERO_COLUMNS: { reverse?: boolean; tiles: HeroTile[] }[] = [
-	{ tiles: [heroVideo('reel-luxury.mp4', 'reel-luxury.jpg'), heroImage(bunny('strip-boudoir-01.jpg')), heroImage(photo('editorial-03.jpg'))] },
+	{ tiles: [heroVideo('reel-luxury.mp4', 'reel-luxury.jpg'), heroImage(SAFE_BOUDOIR_COVER), heroImage(photo('editorial-03.jpg'))] },
 	{
 		reverse: true,
 		tiles: [heroVideo('reel-editorial.mp4', 'reel-editorial.jpg'), heroImage(photo('editorial-02.jpg')), heroImage(bunny('strip-boudoir-02.jpg'))]
@@ -122,43 +127,62 @@ export const SECTION_VIDEOS = {
 
 /**
  * November 2026 picks on the Bunny pull zone, using the unedited originals.
- * Public regulars join boudoir. Pasties, sheer fabric, bridal lingerie, implied
- * nudity, duos, and every nsfw-* frame stay with artistic nude, behind the 18+ gate.
+ * Safe stills are lingerie or styled fashion only. Anything with exposed breasts,
+ * nipples through sheer fabric, pasties, a topless pose, thong buttocks, or
+ * genitals is listed in MOVED_TO_ARTISTIC_NUDE and stays behind the 18+ gate.
  */
 const PORTFOLIO_2026_11 = 'portfolio-2026-11';
 const originalStill = (folder: 'regular' | 'nsfw', file: string) =>
 	photo(`${PORTFOLIO_2026_11}/original/${folder}/${file}`);
 const regularStill = (id: string) => originalStill('regular', `${id}.jpg`);
 
-const NEW_BOUDOIR_PHOTOS = [
-	'regular-01',
-	'regular-02',
-	'regular-03',
-	'regular-04',
+/** Lingerie, bodysuits, and bridal lingerie with no nudity. */
+const SAFE_BOUDOIR_PHOTOS = [
 	'regular-06',
-	'regular-08',
-	'regular-09',
-	'regular-10',
-	'regular-11',
-	'regular-12',
 	'regular-13',
 	'regular-16',
 	'regular-17',
 	'regular-18',
 	'regular-20',
-	'regular-21',
 	'regular-22',
 	'regular-23',
 	'regular-24',
+	'regular-30',
+	'regular-34',
+	'regular-35'
+].map(regularStill);
+
+/** Dresses, satin gowns, and styled fashion looks. */
+const SAFE_EDITORIAL_PHOTOS = [
+	'regular-01',
+	'regular-02',
+	'regular-03',
+	'regular-04',
+	'regular-08',
+	'regular-09',
+	'regular-10',
+	'regular-11',
+	'regular-12',
 	'regular-25',
 	'regular-26',
 	'regular-27',
 	'regular-28',
-	'regular-30',
-	'regular-31',
-	'regular-34',
-	'regular-35'
+	'regular-31'
 ].map(regularStill);
+
+/**
+ * Pulled off every SFW surface after a frame-by-frame check.
+ * Older boudoir stills plus regular-21 (thong, exposed buttocks).
+ */
+const MOVED_TO_ARTISTIC_NUDE = [
+	photo('5B1A4081.JPG'),
+	photo('5B1A4143.JPG'),
+	photo('5B1A4145.JPG'),
+	...['boudoir-01.jpg', 'boudoir-02.jpg', 'boudoir-03.jpg', 'boudoir-04.jpg', 'boudoir-05.jpg', 'boudoir-06.jpg', 'boudoir-07.jpg', 'boudoir-08.jpg', 'boudoir-09.jpg'].map(
+		(file) => photo(file)
+	),
+	regularStill('regular-21')
+];
 
 const NEW_ARTISTIC_NUDE_PHOTOS = [
 	...['regular-05', 'regular-07', 'regular-14', 'regular-15', 'regular-19', 'regular-29', 'regular-32', 'regular-33'].map(
@@ -168,16 +192,8 @@ const NEW_ARTISTIC_NUDE_PHOTOS = [
 ];
 
 export const PORTFOLIO_PHOTOS = {
-	boudoir: [
-		photo('5B1A4081.JPG'),
-		photo('5B1A4143.JPG'),
-		photo('5B1A4145.JPG'),
-		...['boudoir-01.jpg', 'boudoir-02.jpg', 'boudoir-03.jpg', 'boudoir-04.jpg', 'boudoir-05.jpg', 'boudoir-06.jpg', 'boudoir-07.jpg', 'boudoir-08.jpg', 'boudoir-09.jpg'].map(
-			(file) => photo(file)
-		),
-		...NEW_BOUDOIR_PHOTOS
-	],
-	artisticNude: [photo('IMG_1982.JPG'), photo('artistic-nude-01.jpg'), ...NEW_ARTISTIC_NUDE_PHOTOS],
+	boudoir: [...SAFE_BOUDOIR_PHOTOS, ...SAFE_EDITORIAL_PHOTOS],
+	artisticNude: [photo('IMG_1982.JPG'), photo('artistic-nude-01.jpg'), ...MOVED_TO_ARTISTIC_NUDE, ...NEW_ARTISTIC_NUDE_PHOTOS],
 	// Files ending in -wide.jpg are landscape and take two columns in the gallery.
 	// Editorial is shown without an 18+ gate, so it only takes photos with no nudity.
 	// Ordered so wide photos fill whole rows of the five-column gallery grid.
@@ -197,51 +213,21 @@ export const PORTFOLIO_PHOTOS = {
 };
 
 /**
- * Safe-mode boudoir, split by shoot. Same stills as PORTFOLIO_PHOTOS.boudoir
- * (the earlier boudoir set plus the 27 public originals). No 18+ frame is included.
+ * Safe-mode boudoir, two galleries only. Every photo here was checked for exposed
+ * breasts, sheer nipples, pasties, topless poses, thong buttocks, and genitals.
  */
 export const SAFE_BOUDOIR_GALLERIES: { id: string; title: string; description: string; photos: string[] }[] = [
 	{
-		id: 'red-satin',
-		title: 'Red Satin',
-		description: 'Evening satin, corset lines, and the red glove set.',
-		photos: ['regular-01', 'regular-02', 'regular-03', 'regular-04', 'regular-06', 'regular-08', 'regular-09', 'regular-10', 'regular-12', 'regular-26', 'regular-27', 'regular-28'].map(
-			regularStill
-		)
+		id: 'boudoir',
+		title: 'Boudoir',
+		description: 'Lingerie, bodysuits, and bridal looks.',
+		photos: SAFE_BOUDOIR_PHOTOS
 	},
 	{
-		id: 'red-studio',
-		title: 'Red Studio',
-		description: 'Rose wall, red robes, and the throne set.',
-		photos: [
-			photo('5B1A4143.JPG'),
-			photo('5B1A4145.JPG'),
-			photo('boudoir-01.jpg'),
-			photo('boudoir-08.jpg'),
-			regularStill('regular-24'),
-			...['regular-13', 'regular-17', 'regular-20', 'regular-22', 'regular-23', 'regular-31', 'regular-34'].map(regularStill)
-		]
-	},
-	{
-		id: 'white-angel',
-		title: 'White & Angel',
-		description: 'Bridal white, lace, and angel wings.',
-		photos: ['regular-11', 'regular-16', 'regular-21', 'regular-30', 'regular-25', 'regular-18', 'regular-35'].map(regularStill)
-	},
-	{
-		id: 'other-sessions',
-		title: 'Other Sessions',
-		description: 'Earlier studio, color, and boudoir frames.',
-		photos: [
-			photo('5B1A4081.JPG'),
-			photo('boudoir-02.jpg'),
-			photo('boudoir-03.jpg'),
-			photo('boudoir-04.jpg'),
-			photo('boudoir-05.jpg'),
-			photo('boudoir-06.jpg'),
-			photo('boudoir-07.jpg'),
-			photo('boudoir-09.jpg')
-		]
+		id: 'editorial',
+		title: 'Editorial',
+		description: 'Dresses, satin gowns, and styled looks.',
+		photos: SAFE_EDITORIAL_PHOTOS
 	}
 ];
 
