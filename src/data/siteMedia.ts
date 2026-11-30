@@ -194,29 +194,32 @@ const NEW_ARTISTIC_NUDE_PHOTOS = [
 ];
 
 export const PORTFOLIO_PHOTOS = {
-	boudoir: [...ORIGINAL_BOUDOIR_PHOTOS, ...SAFE_BOUDOIR_PHOTOS, ...SAFE_EDITORIAL_PHOTOS],
+	boudoir: [...ORIGINAL_BOUDOIR_PHOTOS, ...SAFE_BOUDOIR_PHOTOS],
 	artisticNude: [photo('IMG_1982.JPG'), photo('artistic-nude-01.jpg'), ...MOVED_TO_ARTISTIC_NUDE, ...NEW_ARTISTIC_NUDE_PHOTOS],
 	// Files ending in -wide.jpg are landscape and take two columns in the gallery.
-	// Editorial is shown without an 18+ gate, so it only takes photos with no nudity.
-	// Ordered so wide photos fill whole rows of the five-column gallery grid.
+	// Editorial Portrait is shown without an 18+ gate, so it only takes photos with no nudity.
+	// The original eight stay first. The November dress and gown stills follow them.
 	editorial: [
-		'editorial-01-wide.jpg',
-		'editorial-02.jpg',
-		'editorial-03.jpg',
-		'editorial-05.jpg',
-		'editorial-04-wide.jpg',
-		'editorial-06.jpg',
-		'editorial-07-wide.jpg',
-		'editorial-08.jpg'
-	].map((file) => photo(file)),
+		...[
+			'editorial-01-wide.jpg',
+			'editorial-02.jpg',
+			'editorial-03.jpg',
+			'editorial-05.jpg',
+			'editorial-04-wide.jpg',
+			'editorial-06.jpg',
+			'editorial-07-wide.jpg',
+			'editorial-08.jpg'
+		].map((file) => photo(file)),
+		...SAFE_EDITORIAL_PHOTOS
+	],
 	bodyPaint: ['bodypaint-01.jpg', 'bodypaint-02-wide.jpg', 'bodypaint-03.jpg', 'bodypaint-04.jpg', 'bodypaint-05.jpg'].map(
 		(file) => photo(file)
 	)
 };
 
 /**
- * NSFW-off boudoir page. The pre-November stills lead the Boudoir gallery, in
- * their original order. Editorial is the November dress and gown set only.
+ * NSFW-off boudoir page. One gallery. The November dress and gown stills live
+ * in Editorial Portrait, after the original editorial set.
  */
 export const SAFE_BOUDOIR_GALLERIES: { id: string; title: string; description: string; photos: string[] }[] = [
 	{
@@ -224,12 +227,6 @@ export const SAFE_BOUDOIR_GALLERIES: { id: string; title: string; description: s
 		title: 'Boudoir',
 		description: 'Lingerie, bodysuits, and bridal looks.',
 		photos: [...ORIGINAL_BOUDOIR_PHOTOS, ...SAFE_BOUDOIR_PHOTOS]
-	},
-	{
-		id: 'editorial',
-		title: 'Editorial',
-		description: 'Dresses, satin gowns, and styled looks.',
-		photos: SAFE_EDITORIAL_PHOTOS
 	}
 ];
 
