@@ -126,19 +126,14 @@ export const SECTION_VIDEOS = {
 	}
 };
 
-/**
- * November 2026 picks on the Bunny pull zone, using the unedited originals.
- * The pre-November boudoir-01 through boudoir-09 set stays in Boudoir, in its
- * original order, including when NSFW is off. 5B1A4081, 5B1A4143, 5B1A4145,
- * and regular-21 stay on Artistic Nude.
- */
+/** November 2026 portfolio stills from Bunny storage. */
 const PORTFOLIO_2026_11 = 'portfolio-2026-11';
 const originalStill = (folder: 'regular' | 'nsfw', file: string) =>
 	photo(`${PORTFOLIO_2026_11}/original/${folder}/${file}`);
 const regularStill = (id: string) => originalStill('regular', `${id}.jpg`);
 
-/** Pre-November boudoir stills, in the order they had before the November set. */
-const ORIGINAL_BOUDOIR_PHOTOS = [
+/** Legacy boudoir set reserved for the NSFW gallery. */
+const NSFW_BOUDOIR_PHOTOS = [
 	'boudoir-01.jpg',
 	'boudoir-02.jpg',
 	'boudoir-03.jpg',
@@ -148,19 +143,21 @@ const ORIGINAL_BOUDOIR_PHOTOS = [
 	'boudoir-07.jpg',
 	'boudoir-08.jpg',
 	'boudoir-09.jpg'
-].map((file) => photo(file));
+].map((file) => photo(file)).concat(regularStill('regular-24'));
 
 /** November lingerie, bodysuits, and bridal looks. */
 const SAFE_BOUDOIR_PHOTOS = [
 	'regular-06',
 	'regular-13',
+	'regular-14',
+	'regular-15',
 	'regular-16',
 	'regular-17',
 	'regular-18',
+	'regular-19',
 	'regular-20',
 	'regular-22',
 	'regular-23',
-	'regular-24',
 	'regular-30',
 	'regular-34',
 	'regular-35'
@@ -193,14 +190,14 @@ const MOVED_TO_ARTISTIC_NUDE = [
 ];
 
 const NEW_ARTISTIC_NUDE_PHOTOS = [
-	...['regular-05', 'regular-07', 'regular-14', 'regular-15', 'regular-19', 'regular-29', 'regular-32', 'regular-33'].map(
+	...['regular-05', 'regular-07', 'regular-29', 'regular-32', 'regular-33'].map(
 		regularStill
 	),
 	...Array.from({ length: 35 }, (_, i) => originalStill('nsfw', `nsfw-${String(i + 1).padStart(2, '0')}.jpg`))
 ];
 
 export const PORTFOLIO_PHOTOS = {
-	boudoir: [...ORIGINAL_BOUDOIR_PHOTOS, ...SAFE_BOUDOIR_PHOTOS],
+	boudoir: NSFW_BOUDOIR_PHOTOS,
 	artisticNude: [photo('IMG_1982.JPG'), photo('artistic-nude-01.jpg'), ...MOVED_TO_ARTISTIC_NUDE, ...NEW_ARTISTIC_NUDE_PHOTOS],
 	// Files ending in -wide.jpg are landscape and take two columns in the gallery.
 	// Editorial Portrait is shown without an 18+ gate, so it only takes photos with no nudity.
@@ -232,7 +229,7 @@ export const SAFE_BOUDOIR_GALLERIES: { id: string; title: string; description: s
 		id: 'boudoir',
 		title: 'Boudoir',
 		description: 'Lingerie, bodysuits, and bridal looks.',
-		photos: [...ORIGINAL_BOUDOIR_PHOTOS, ...SAFE_BOUDOIR_PHOTOS]
+		photos: SAFE_BOUDOIR_PHOTOS
 	}
 ];
 
