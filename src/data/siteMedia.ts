@@ -136,8 +136,6 @@ const regularStill = (id: string) => originalStill('regular', `${id}.jpg`);
 const NSFW_BOUDOIR_PHOTOS = [
 	'boudoir-01.jpg',
 	'boudoir-02.jpg',
-	'boudoir-03.jpg',
-	'boudoir-04.jpg',
 	'boudoir-05.jpg',
 	'boudoir-06.jpg',
 	'boudoir-07.jpg',
@@ -182,7 +180,7 @@ const SAFE_EDITORIAL_PHOTOS = [
 ].map(regularStill);
 
 // Artistic Nude requires visible nudity. Covered or implied frames go in NSFW Boudoir.
-const ARTISTIC_NUDE_STILL_NUMBERS = new Set([2, 3, 4, 9, 10, 13, 14, 23, 25, 26, 27, 28, 32, 34]);
+const ARTISTIC_NUDE_STILL_NUMBERS = new Set([2, 3, 4, 9, 10, 13, 14, 15, 16, 17, 23, 25, 26, 27, 28, 32, 33, 34]);
 const NOVEMBER_NSFW_STILLS = Array.from({ length: 35 }, (_, index) => ({
 	number: index + 1,
 	image: originalStill('nsfw', `nsfw-${String(index + 1).padStart(2, '0')}.jpg`)
@@ -198,7 +196,8 @@ export const PORTFOLIO_PHOTOS = {
 	boudoir: [...NSFW_BOUDOIR_PHOTOS, photo('20261130-nsfw-boudoir-wide.jpg'), ...IMPLIED_NUDE_PHOTOS],
 	artisticNude: [
 		photo('IMG_1982.JPG'),
-		...NOVEMBER_NSFW_STILLS.filter(({ number }) => ARTISTIC_NUDE_STILL_NUMBERS.has(number)).map(({ image }) => image)
+		...NOVEMBER_NSFW_STILLS.filter(({ number }) => ARTISTIC_NUDE_STILL_NUMBERS.has(number)).map(({ image }) => image),
+		...['boudoir-03.jpg', 'boudoir-04.jpg'].map((file) => photo(file))
 	],
 	// Files ending in -wide.jpg are landscape and take two columns in the gallery.
 	// Editorial Portrait is shown without an 18+ gate, so it only takes photos with no nudity.
@@ -216,7 +215,7 @@ export const PORTFOLIO_PHOTOS = {
 		].map((file) => photo(file)),
 		...SAFE_EDITORIAL_PHOTOS
 	],
-	bodyPaint: ['bodypaint-01.jpg', 'bodypaint-02-wide.jpg', 'bodypaint-03.jpg', 'bodypaint-04.jpg', 'bodypaint-05.jpg', '20261130-nsfw-body-paint.jpg'].map(
+	bodyPaint: ['bodypaint-01.jpg', 'bodypaint-02-wide.jpg', 'bodypaint-03.jpg', 'bodypaint-04.jpg', 'bodypaint-05.jpg'].map(
 		(file) => photo(file)
 	)
 };
