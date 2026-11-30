@@ -12,7 +12,6 @@ interface Props {
 const { title, description, items, storageKey = 'mvp_gallery_positions_v3' } = Astro.props;
 const extraCanvasDepth = 1000;
 const stageHeight = items.length ? Math.max(...items.map((item) => item.y + item.h)) + extraCanvasDepth : 480;
-const INITIAL_RENDER_COUNT = 24;
 const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 ---
 
@@ -28,7 +27,7 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 	<section class="stage-shell">
 		<p id={instructionId} class="sr-only" data-drag-instruction>Drag to reposition cards. Press Enter to open image preview.</p>
 		<div class="stage" data-stage data-layout="pending" style={`min-height:${stageHeight}px;`}>
-			{items.slice(0, INITIAL_RENDER_COUNT).map((item, index) => (
+			{items.map((item, index) => (
 				<button
 					type="button"
 					class:list={['project-card', { 'is-wide': item.wide }]}
@@ -48,7 +47,6 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 					<p>{item.title}</p>
 				</button>
 			))}
-			<div class="stage-sentinel" data-stage-sentinel aria-hidden="true"></div>
 
 			<div class="credit">
 				<h3>MVP Media</h3>
@@ -87,10 +85,6 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 	const galleryItems: CanvasItem[] = dataEl ? JSON.parse(dataEl.textContent || '[]') : [];
 	const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-draggable-card]'));
 	const stage = root.querySelector('[data-stage]');
-	const stageShell = root.querySelector('.stage-shell');
-	const stageSentinel = root.querySelector('[data-stage-sentinel]');
-	const stageCredit = root.querySelector('.credit');
-	const instructionId = root.querySelector('[data-drag-instruction]')?.id || 'drag-instruction';
 
 	const lightbox = root.querySelector<HTMLElement>('[data-lightbox]');
 	const closeButtons = root.querySelectorAll('[data-close-lightbox]');
@@ -99,11 +93,9 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 	const mediaQuery = window.matchMedia('(max-width: 980px)');
 	// v3: default layout became a screen-width grid, so older saved positions no longer line up.
 	const STORAGE_KEY = root.dataset.storageKey || 'mvp_gallery_positions_v3';
-	const CHUNK_SIZE = 16;
 	let isMobile = mediaQuery.matches;
 	let previouslyFocused: Element | null = null;
 	let closeTimer: number | null = null;
-	let renderedCount = cards.length;
 
 	const savedPositions: Record<string, SavedPosition> = (() => {
 		try {
@@ -218,54 +210,6 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 			z: Number(card.style.zIndex || 1)
 		};
 		persistPositions();
-	};
-
-	const createCard = (item: CanvasItem, index: number) => {
-		const card = document.createElement('button');
-		card.type = 'button';
-		card.className = item.wide ? 'project-card is-wide' : 'project-card';
-		card.dataset.draggableCard = '';
-		card.dataset.index = String(index);
-		card.dataset.id = item.id;
-		card.setAttribute('aria-label', `Open ${item.title}`);
-		card.setAttribute('aria-describedby', instructionId);
-		card.style.zIndex = String(10 + (index % 25));
-
-		const mediaWrap = document.createElement('div');
-		mediaWrap.className = 'media-wrap';
-
-		const image = document.createElement('img');
-		image.src = item.image;
-		image.alt = item.title;
-		image.loading = 'lazy';
-		image.draggable = false;
-
-		const shade = document.createElement('div');
-		shade.className = 'shade';
-
-		const label = document.createElement('p');
-		label.textContent = item.title;
-
-		mediaWrap.appendChild(image);
-		mediaWrap.appendChild(shade);
-		card.appendChild(mediaWrap);
-		card.appendChild(label);
-		return card;
-	};
-
-	const renderMoreCards = () => {
-		if (!stage || renderedCount >= galleryItems.length) return;
-		const end = Math.min(renderedCount + CHUNK_SIZE, galleryItems.length);
-		for (let idx = renderedCount; idx < end; idx += 1) {
-			const card = createCard(galleryItems[idx], idx);
-			if (stageCredit) {
-				stage.insertBefore(card, stageCredit);
-			} else {
-				stage.appendChild(card);
-			}
-			setupCard(card);
-		}
-		renderedCount = end;
 	};
 
 	const openLightbox = (item: CanvasItem | undefined, triggerElement: Element) => {
@@ -430,18 +374,6 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		stage?.querySelectorAll<HTMLElement>('[data-draggable-card]').forEach(placeCard);
 	});
 
-	if (stageSentinel && stageShell) {
-		const observer = new IntersectionObserver(
-			(entries) => {
-				entries.forEach((entry) => {
-					if (entry.isIntersecting) renderMoreCards();
-				});
-			},
-			{ rootMargin: '280px' }
-		);
-		observer.observe(stageSentinel);
-	}
-
 	closeButtons.forEach((btn) => btn.addEventListener('click', closeLightbox));
 
 	document.addEventListener('keydown', (event) => {
@@ -490,14 +422,6 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		isolation: isolate;
 		min-width: 100%;
 		background: transparent;
-	}
-	.stage-sentinel {
-		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: 280px;
-		height: 1px;
-		pointer-events: none;
 	}
 	.project-card {
 		position: absolute;
