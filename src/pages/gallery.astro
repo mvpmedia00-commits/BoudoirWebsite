@@ -63,7 +63,7 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 
 			<section class="gallery-grid fade-up">
 				{GALLERY_CATEGORIES.map((category) => (
-					<a class="category-card" href={`/gallery/${category.slug}`}>
+					<a class="category-card" data-category={category.slug} href={`/gallery/${category.slug}`}>
 						<div class="category-media">
 							{categoryVisuals[category.slug].safe === categoryVisuals[category.slug].image ? (
 								<img src={categoryVisuals[category.slug].image} alt={`${category.label} portfolio preview`} loading="lazy" />
@@ -217,6 +217,10 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		object-fit: cover;
 		border-radius: 0;
 		transition: transform 360ms ease;
+	}
+	.category-card[data-category="body-paint"] .category-media img {
+		object-fit: contain;
+		transform: none;
 	}
 	.category-wash {
 		position: absolute;
