@@ -5,6 +5,7 @@ import Header from '../../components/Header.astro';
 import GalleryCanvas from '../../components/gallery/GalleryCanvas.astro';
 import AgeGate from '../../components/AgeGate.astro';
 import ExplicitLock from '../../components/ui/ExplicitLock.astro';
+import PortfolioVideoStrip from '../../components/ui/PortfolioVideoStrip.astro';
 import { SITE_TITLE } from '../../consts';
 import { GALLERY_CATEGORIES, getGalleryItemsByCategory } from '../../data/galleryMedia';
 
@@ -26,15 +27,18 @@ const items = getGalleryItemsByCategory(category.slug);
 		<Header />
 		<div id="gallery" data-explicit={category.sensitive ? '' : undefined}>
 			<GalleryCanvas title={category.label} description={category.description} items={items} />
+			{category.sensitive && <PortfolioVideoStrip />}
 		</div>
 		{category.sensitive && (
-			<main class="locked-gallery">
+			<main class="locked-gallery" data-safe>
 				<p class="eyebrow"><a href="/gallery">Portfolio</a></p>
 				<h1>{category.label}</h1>
 				<p class="lead">{category.description}</p>
 				<ExplicitLock label="NSFW gallery" action />
+				<PortfolioVideoStrip />
 			</main>
 		)}
+		{!category.sensitive && <PortfolioVideoStrip />}
 		<Footer />
 		<div id="ageGate">
 			<AgeGate redirectTo="/gallery" />

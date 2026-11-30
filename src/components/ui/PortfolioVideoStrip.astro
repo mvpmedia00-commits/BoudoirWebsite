@@ -1,0 +1,257 @@
+---
+import { PORTFOLIO_VIDEOS } from '../../data/siteMedia';
+
+// The player reads this catalog in the browser and builds its playlist there.
+// Mature clips are never assigned to the video element unless NSFW mode is on
+// and the visitor has already passed the 18+ gate (same signals as BaseHead / AgeGate).
+const catalog = PORTFOLIO_VIDEOS.map((video) => ({
+	src: video.src,
+	photoId: video.photoId,
+	poster: video.poster,
+	side: video.side
+}));
+---
+
+<section class="portfolio-video fade-up" data-portfolio-video-root aria-label="Portfolio films">
+	<div class="portfolio-video-head">
+		<p class="eyebrow">In motion</p>
+		<h2>From the session</h2>
+		<p class="portfolio-video-note">A short muted film, chosen at random.</p>
+	</div>
+	<div class="portfolio-video-stage">
+		<video
+			data-portfolio-player
+			autoplay
+			muted
+			playsinline
+			preload="metadata"
+			controlslist="nodownload"
+			disableremoteplayback
+			aria-label="Muted portfolio film"
+		></video>
+	</div>
+	<script type="application/json" data-portfolio-catalog set:html={JSON.stringify(catalog)}></script>
+</section>
+
+<script>
+	type Clip = { src: string; photoId: string; poster: string; side: 'public' | 'mature' };
+
+	// Same 18+ signals as the gallery age gate and the entry screen.
+	const adultConfirmed = () => {
+		if (document.documentElement.classList.contains('age-confirmed')) return true;
+		if (document.cookie.indexOf('mvp_adult_access=granted') !== -1) return true;
+		try {
+			if (localStorage.getItem('ageVerified') === 'true') return true;
+			if (localStorage.getItem('age_gate_ack_v1') === 'true') return true;
+			if (sessionStorage.getItem('age_gate_ack_v1') === 'true') return true;
+		} catch {
+			// storage blocked: the cookie above is the remaining signal
+		}
+		return false;
+	};
+
+	// NSFW switch (Header / BaseHead). Off is the PG-13 site.
+	const explicitOn = () => document.documentElement.classList.contains('explicit');
+
+	const matureAllowed = () => explicitOn() && adultConfirmed();
+
+	const shuffle = <T,>(items: T[]): T[] => {
+		const next = items.slice();
+		for (let i = next.length - 1; i > 0; i -= 1) {
+			const j = Math.floor(Math.random() * (i + 1));
+			const swap = next[i];
+			next[i] = next[j];
+			next[j] = swap;
+		}
+		return next;
+	};
+
+	const initPlayer = (root: HTMLElement) => {
+		if (root.dataset.ready === 'true') return;
+		root.dataset.ready = 'true';
+
+		const video = root.querySelector<HTMLVideoElement>('[data-portfolio-player]');
+		const dataEl = root.querySelector('[data-portfolio-catalog]');
+		if (!video || !dataEl) return;
+
+		let catalog: Clip[] = [];
+		try {
+			catalog = JSON.parse(dataEl.textContent || '[]');
+		} catch {
+			return;
+		}
+
+		const eligible = () => catalog.filter((clip) => clip.side === 'public' || (clip.side === 'mature' && matureAllowed()));
+		let queue = shuffle(eligible());
+		if (!queue.length) return;
+
+		let index = 0;
+		let started = false;
+		let failures = 0;
+		let token = 0;
+		video.muted = true;
+		video.defaultMuted = true;
+		video.playsInline = true;
+
+		const current = () => queue[index];
+
+		const reshuffle = (avoidId?: string) => {
+			const next = shuffle(eligible());
+			if (avoidId && next.length > 1 && next[0]?.photoId === avoidId) {
+				const swapWith = 1 + Math.floor(Math.random() * (next.length - 1));
+				const first = next[0];
+				next[0] = next[swapWith];
+				next[swapWith] = first;
+			}
+			return next;
+		};
+
+		const playCurrent = () => {
+			if (!video.getClientRects().length) return;
+			const clip = current();
+			if (!clip || (clip.side === 'mature' && !matureAllowed())) return;
+			const playToken = ++token;
+			video.dataset.photoId = clip.photoId;
+			video.dataset.side = clip.side;
+			video.poster = clip.poster;
+			video.preload = 'metadata';
+			if (video.getAttribute('src') !== clip.src) video.src = clip.src;
+			else video.currentTime = 0;
+			void video.play().catch(() => {
+				if (playToken !== token) return;
+			});
+		};
+
+		const advance = () => {
+			const previousId = current()?.photoId;
+			index += 1;
+			if (index >= queue.length) {
+				queue = reshuffle(previousId);
+				index = 0;
+			}
+			playCurrent();
+		};
+
+		video.addEventListener('ended', () => {
+			if (!started) return;
+			failures = 0;
+			advance();
+		});
+		video.addEventListener('error', () => {
+			if (!started || !video.getAttribute('src')) return;
+			failures += 1;
+			if (failures > queue.length) return;
+			advance();
+		});
+
+		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+		const start = () => {
+			if (started || !video.getClientRects().length) return;
+			started = true;
+			queue = reshuffle();
+			index = 0;
+			root.dataset.playlist = queue.some((clip) => clip.side === 'mature') ? 'all' : 'public';
+			root.dataset.playlistSize = String(queue.length);
+			if (reducedMotion) {
+				const clip = queue.find((item) => item.side !== 'mature' || matureAllowed());
+				if (!clip) return;
+				video.poster = clip.poster;
+				video.dataset.photoId = clip.photoId;
+				video.dataset.side = clip.side;
+				video.preload = 'none';
+				return;
+			}
+			playCurrent();
+		};
+
+		const onVisibility = (visible: boolean) => {
+			if (!visible) {
+				if (started && video.src) video.pause();
+				return;
+			}
+			if (!started) {
+				start();
+				return;
+			}
+			if (!reducedMotion && video.src && video.paused) void video.play().catch(() => {});
+		};
+
+		if ('IntersectionObserver' in window) {
+			const observer = new IntersectionObserver(
+				(entries) => {
+					onVisibility(entries.some((entry) => entry.isIntersecting));
+				},
+				{ rootMargin: '160px 0px' }
+			);
+			observer.observe(root);
+		} else {
+			start();
+		}
+	};
+
+	document.querySelectorAll<HTMLElement>('[data-portfolio-video-root]').forEach((root) => initPlayer(root));
+</script>
+
+<style>
+	.portfolio-video {
+		position: relative;
+		z-index: 1;
+		width: min(1220px, calc(100% - 2rem));
+		margin: 0 auto 1.8rem;
+	}
+	.portfolio-video-head {
+		margin-bottom: 0.75rem;
+	}
+	.portfolio-video-head h2 {
+		margin: 0;
+		font-family: 'Cormorant Garamond', 'Times New Roman', serif;
+		font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+		color: #d5be96;
+		line-height: 1;
+	}
+	.portfolio-video-note {
+		margin: 0.35rem 0 0;
+		color: #b9b9b9;
+		font-size: 0.92rem;
+		line-height: 1.5;
+	}
+	.portfolio-video-stage {
+		width: fit-content;
+		max-width: 100%;
+		margin-inline: auto;
+		padding: 0.7rem;
+		border: 1px solid rgba(213, 190, 150, 0.22);
+		border-radius: 16px;
+		background:
+			radial-gradient(circle at 50% 18%, rgba(212, 194, 161, 0.1), transparent 46%),
+			#101010;
+	}
+	.portfolio-video-stage video {
+		width: auto;
+		height: min(72vh, 720px);
+		max-width: 100%;
+		aspect-ratio: 2 / 3;
+		object-fit: cover;
+		border-radius: 12px;
+		background: #0a0a0a;
+		box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+	}
+	.fade-up {
+		opacity: 0;
+		transform: translateY(20px);
+		animation: portfolio-video-fade 0.8s ease forwards;
+	}
+	@keyframes portfolio-video-fade {
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+	@media (max-width: 720px) {
+		.portfolio-video-stage video {
+			height: auto;
+			width: min(100%, 420px);
+		}
+	}
+</style>

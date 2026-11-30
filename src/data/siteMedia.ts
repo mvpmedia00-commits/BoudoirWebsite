@@ -120,6 +120,55 @@ export const SECTION_VIDEOS = {
 	}
 };
 
+/**
+ * November 2026 picks on the Bunny pull zone. Public regulars join boudoir.
+ * Pasties, sheer fabric, bridal lingerie, implied nudity, duos, and every nsfw-*
+ * frame stay with artistic nude, behind the same 18+ gate as the rest of that set.
+ */
+const PORTFOLIO_2026_11 = 'portfolio-2026-11';
+
+const NEW_BOUDOIR_PHOTOS = [
+	'regular-01',
+	'regular-02',
+	'regular-03',
+	'regular-04',
+	'regular-06',
+	'regular-08',
+	'regular-09',
+	'regular-10',
+	'regular-11',
+	'regular-12',
+	'regular-13',
+	'regular-16',
+	'regular-17',
+	'regular-18',
+	'regular-20',
+	'regular-21',
+	'regular-22',
+	'regular-23',
+	'regular-24',
+	'regular-25',
+	'regular-26',
+	'regular-27',
+	'regular-28',
+	'regular-30',
+	'regular-31',
+	'regular-34',
+	'regular-35'
+].map((id) => photo(`${PORTFOLIO_2026_11}/regular/${id}.jpg`));
+
+const NEW_ARTISTIC_NUDE_PHOTOS = [
+	'regular/regular-05.jpg',
+	'regular/regular-07.jpg',
+	'regular/regular-14.jpg',
+	'regular/regular-15.jpg',
+	'regular/regular-19.jpg',
+	'regular/regular-29.jpg',
+	'regular/regular-32.jpg',
+	'regular/regular-33.jpg',
+	...Array.from({ length: 35 }, (_, i) => `nsfw/nsfw-${String(i + 1).padStart(2, '0')}.jpg`)
+].map((file) => photo(`${PORTFOLIO_2026_11}/${file}`));
+
 export const PORTFOLIO_PHOTOS = {
 	boudoir: [
 		photo('5B1A4081.JPG'),
@@ -127,9 +176,10 @@ export const PORTFOLIO_PHOTOS = {
 		photo('5B1A4145.JPG'),
 		...['boudoir-01.jpg', 'boudoir-02.jpg', 'boudoir-03.jpg', 'boudoir-04.jpg', 'boudoir-05.jpg', 'boudoir-06.jpg', 'boudoir-07.jpg', 'boudoir-08.jpg', 'boudoir-09.jpg'].map(
 			(file) => photo(file)
-		)
+		),
+		...NEW_BOUDOIR_PHOTOS
 	],
-	artisticNude: [photo('IMG_1982.JPG'), photo('artistic-nude-01.jpg')],
+	artisticNude: [photo('IMG_1982.JPG'), photo('artistic-nude-01.jpg'), ...NEW_ARTISTIC_NUDE_PHOTOS],
 	// Files ending in -wide.jpg are landscape and take two columns in the gallery.
 	// Editorial is shown without an 18+ gate, so it only takes photos with no nudity.
 	// Ordered so wide photos fill whole rows of the five-column gallery grid.
@@ -147,6 +197,52 @@ export const PORTFOLIO_PHOTOS = {
 		(file) => photo(file)
 	)
 };
+
+export type PortfolioVideo = {
+	/** CDN URL of the short muted loop. */
+	src: string;
+	/** Matching still id, e.g. "regular-01". */
+	photoId: string;
+	/** Matching still, used as the player poster. */
+	poster: string;
+	/** public plays in PG-13 mode; mature plays only after the 18+ gate and with NSFW on. */
+	side: 'public' | 'mature';
+};
+
+/**
+ * Short muted loops (~6s, portrait) for the player under the portfolio gallery.
+ * regular-05 and regular-19 stay on the 18+ side with their stills.
+ */
+export const PORTFOLIO_VIDEOS: PortfolioVideo[] = (
+	[
+		'regular-01',
+		'regular-02',
+		'regular-03',
+		'regular-05',
+		'regular-06',
+		'regular-08',
+		'regular-09',
+		'regular-10',
+		'regular-11',
+		'regular-12',
+		'regular-13',
+		'regular-16',
+		'regular-17',
+		'regular-18',
+		'regular-19',
+		'regular-20',
+		'regular-21',
+		'regular-22',
+		'regular-23',
+		'regular-24',
+		'regular-25'
+	] as const
+).map((photoId) => ({
+	src: `${BUNNY_PHOTOS}/${PORTFOLIO_2026_11}/videos/regular/${photoId}.mp4`,
+	photoId,
+	poster: photo(`${PORTFOLIO_2026_11}/regular/${photoId}.jpg`),
+	side: photoId === 'regular-05' || photoId === 'regular-19' ? 'mature' : 'public'
+}));
 
 /**
  * Which photo in each portfolio is its cover (homepage category card, Portfolio page, landing page
