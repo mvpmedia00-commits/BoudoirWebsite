@@ -9,15 +9,13 @@ interface Props {
 	storageKey?: string;
 }
 
-const { title, description, items: galleryItems, storageKey = 'mvp_gallery_positions_v3' } = Astro.props;
-const uniformFrames = galleryItems[0]?.category === 'body-paint';
-const items = uniformFrames ? galleryItems.map((item) => ({ ...item, wide: false })) : galleryItems;
+const { title, description, items, storageKey = 'mvp_gallery_positions_v3' } = Astro.props;
 const extraCanvasDepth = 1000;
 const stageHeight = items.length ? Math.max(...items.map((item) => item.y + item.h)) + extraCanvasDepth : 480;
 const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 ---
 
-<div class:list={['gallery-root', { 'uniform-frames': uniformFrames }]} data-gallery-root data-storage-key={storageKey}>
+<div class="gallery-root" data-gallery-root data-storage-key={storageKey}>
 <main class="gallery-main">
 	<section class="gallery-head">
 		<p class="eyebrow"><a href="/gallery">Portfolio</a></p>
@@ -480,13 +478,6 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		outline: none;
 		pointer-events: none;
 		-webkit-appearance: none;
-	}
-	.uniform-frames .media-wrap {
-		background: #111;
-	}
-	.uniform-frames .project-card img {
-		object-fit: contain;
-		object-position: center;
 	}
 	.shade {
 		display: none;
