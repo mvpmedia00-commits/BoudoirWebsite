@@ -121,11 +121,14 @@ export const SECTION_VIDEOS = {
 };
 
 /**
- * November 2026 picks on the Bunny pull zone. Public regulars join boudoir.
- * Pasties, sheer fabric, bridal lingerie, implied nudity, duos, and every nsfw-*
- * frame stay with artistic nude, behind the same 18+ gate as the rest of that set.
+ * November 2026 picks on the Bunny pull zone, using the unedited originals.
+ * Public regulars join boudoir. Pasties, sheer fabric, bridal lingerie, implied
+ * nudity, duos, and every nsfw-* frame stay with artistic nude, behind the 18+ gate.
  */
 const PORTFOLIO_2026_11 = 'portfolio-2026-11';
+const originalStill = (folder: 'regular' | 'nsfw', file: string) =>
+	photo(`${PORTFOLIO_2026_11}/original/${folder}/${file}`);
+const regularStill = (id: string) => originalStill('regular', `${id}.jpg`);
 
 const NEW_BOUDOIR_PHOTOS = [
 	'regular-01',
@@ -155,19 +158,14 @@ const NEW_BOUDOIR_PHOTOS = [
 	'regular-31',
 	'regular-34',
 	'regular-35'
-].map((id) => photo(`${PORTFOLIO_2026_11}/regular/${id}.jpg`));
+].map(regularStill);
 
 const NEW_ARTISTIC_NUDE_PHOTOS = [
-	'regular/regular-05.jpg',
-	'regular/regular-07.jpg',
-	'regular/regular-14.jpg',
-	'regular/regular-15.jpg',
-	'regular/regular-19.jpg',
-	'regular/regular-29.jpg',
-	'regular/regular-32.jpg',
-	'regular/regular-33.jpg',
-	...Array.from({ length: 35 }, (_, i) => `nsfw/nsfw-${String(i + 1).padStart(2, '0')}.jpg`)
-].map((file) => photo(`${PORTFOLIO_2026_11}/${file}`));
+	...['regular-05', 'regular-07', 'regular-14', 'regular-15', 'regular-19', 'regular-29', 'regular-32', 'regular-33'].map(
+		regularStill
+	),
+	...Array.from({ length: 35 }, (_, i) => originalStill('nsfw', `nsfw-${String(i + 1).padStart(2, '0')}.jpg`))
+];
 
 export const PORTFOLIO_PHOTOS = {
 	boudoir: [
@@ -198,51 +196,54 @@ export const PORTFOLIO_PHOTOS = {
 	)
 };
 
-export type PortfolioVideo = {
-	/** CDN URL of the short muted loop. */
-	src: string;
-	/** Matching still id, e.g. "regular-01". */
-	photoId: string;
-	/** Matching still, used as the player poster. */
-	poster: string;
-	/** public plays in PG-13 mode; mature plays only after the 18+ gate and with NSFW on. */
-	side: 'public' | 'mature';
-};
-
 /**
- * Short muted loops (~6s, portrait) for the player under the portfolio gallery.
- * regular-05 and regular-19 stay on the 18+ side with their stills.
+ * Safe-mode boudoir, split by shoot. Same stills as PORTFOLIO_PHOTOS.boudoir
+ * (the earlier boudoir set plus the 27 public originals). No 18+ frame is included.
  */
-export const PORTFOLIO_VIDEOS: PortfolioVideo[] = (
-	[
-		'regular-01',
-		'regular-02',
-		'regular-03',
-		'regular-05',
-		'regular-06',
-		'regular-08',
-		'regular-09',
-		'regular-10',
-		'regular-11',
-		'regular-12',
-		'regular-13',
-		'regular-16',
-		'regular-17',
-		'regular-18',
-		'regular-19',
-		'regular-20',
-		'regular-21',
-		'regular-22',
-		'regular-23',
-		'regular-24',
-		'regular-25'
-	] as const
-).map((photoId) => ({
-	src: `${BUNNY_PHOTOS}/${PORTFOLIO_2026_11}/videos/regular/${photoId}.mp4`,
-	photoId,
-	poster: photo(`${PORTFOLIO_2026_11}/regular/${photoId}.jpg`),
-	side: photoId === 'regular-05' || photoId === 'regular-19' ? 'mature' : 'public'
-}));
+export const SAFE_BOUDOIR_GALLERIES: { id: string; title: string; description: string; photos: string[] }[] = [
+	{
+		id: 'red-satin',
+		title: 'Red Satin',
+		description: 'Evening satin, corset lines, and the red glove set.',
+		photos: ['regular-01', 'regular-02', 'regular-03', 'regular-04', 'regular-06', 'regular-08', 'regular-09', 'regular-10', 'regular-12', 'regular-26', 'regular-27', 'regular-28'].map(
+			regularStill
+		)
+	},
+	{
+		id: 'red-studio',
+		title: 'Red Studio',
+		description: 'Rose wall, red robes, and the throne set.',
+		photos: [
+			photo('5B1A4143.JPG'),
+			photo('5B1A4145.JPG'),
+			photo('boudoir-01.jpg'),
+			photo('boudoir-08.jpg'),
+			regularStill('regular-24'),
+			...['regular-13', 'regular-17', 'regular-20', 'regular-22', 'regular-23', 'regular-31', 'regular-34'].map(regularStill)
+		]
+	},
+	{
+		id: 'white-angel',
+		title: 'White & Angel',
+		description: 'Bridal white, lace, and angel wings.',
+		photos: ['regular-11', 'regular-16', 'regular-21', 'regular-30', 'regular-25', 'regular-18', 'regular-35'].map(regularStill)
+	},
+	{
+		id: 'other-sessions',
+		title: 'Other Sessions',
+		description: 'Earlier studio, color, and boudoir frames.',
+		photos: [
+			photo('5B1A4081.JPG'),
+			photo('boudoir-02.jpg'),
+			photo('boudoir-03.jpg'),
+			photo('boudoir-04.jpg'),
+			photo('boudoir-05.jpg'),
+			photo('boudoir-06.jpg'),
+			photo('boudoir-07.jpg'),
+			photo('boudoir-09.jpg')
+		]
+	}
+];
 
 /**
  * Which photo in each portfolio is its cover (homepage category card, Portfolio page, landing page

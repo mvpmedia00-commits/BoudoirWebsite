@@ -5,9 +5,9 @@ import Header from '../../components/Header.astro';
 import GalleryCanvas from '../../components/gallery/GalleryCanvas.astro';
 import AgeGate from '../../components/AgeGate.astro';
 import ExplicitLock from '../../components/ui/ExplicitLock.astro';
-import PortfolioVideoStrip from '../../components/ui/PortfolioVideoStrip.astro';
 import { SITE_TITLE } from '../../consts';
-import { GALLERY_CATEGORIES, getGalleryItemsByCategory } from '../../data/galleryMedia';
+import { GALLERY_CATEGORIES, galleryItemsFromPhotos, getGalleryItemsByCategory } from '../../data/galleryMedia';
+import { SAFE_BOUDOIR_GALLERIES } from '../../data/siteMedia';
 
 const category = GALLERY_CATEGORIES.find((entry) => entry.slug === Astro.params.category);
 
@@ -16,6 +16,12 @@ if (!category) {
 }
 
 const items = getGalleryItemsByCategory(category.slug);
+const safeBoudoir = category.slug === 'boudoir'
+	? SAFE_BOUDOIR_GALLERIES.map((section) => ({
+			...section,
+			items: galleryItemsFromPhotos(section.id, section.title, section.description, section.photos)
+		}))
+	: [];
 ---
 
 <!doctype html>
@@ -27,18 +33,27 @@ const items = getGalleryItemsByCategory(category.slug);
 		<Header />
 		<div id="gallery" data-explicit={category.sensitive ? '' : undefined}>
 			<GalleryCanvas title={category.label} description={category.description} items={items} />
-			{category.sensitive && <PortfolioVideoStrip />}
 		</div>
-		{category.sensitive && (
+		{category.slug === 'boudoir' && (
+			<div data-safe>
+				{safeBoudoir.map((section) => (
+					<GalleryCanvas
+						title={section.title}
+						description={section.description}
+						items={section.items}
+						storageKey={`mvp_gallery_positions_${section.id}`}
+					/>
+				))}
+			</div>
+		)}
+		{category.sensitive && category.slug !== 'boudoir' && (
 			<main class="locked-gallery" data-safe>
 				<p class="eyebrow"><a href="/gallery">Portfolio</a></p>
 				<h1>{category.label}</h1>
 				<p class="lead">{category.description}</p>
 				<ExplicitLock label="NSFW gallery" action />
-				<PortfolioVideoStrip />
 			</main>
 		)}
-		{!category.sensitive && <PortfolioVideoStrip />}
 		<Footer />
 		<div id="ageGate">
 			<AgeGate redirectTo="/gallery" />

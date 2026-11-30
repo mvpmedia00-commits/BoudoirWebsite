@@ -5,7 +5,6 @@ import Header from '../components/Header.astro';
 import { SITE_TITLE } from '../consts';
 import { GALLERY_CATEGORIES } from '../data/galleryMedia';
 import ExplicitLock from '../components/ui/ExplicitLock.astro';
-import PortfolioVideoStrip from '../components/ui/PortfolioVideoStrip.astro';
 import StripMedia from '../components/ui/StripMedia.astro';
 import { PORTFOLIO_PHOTOS, coverForSlug, SAFE_MEDIA, SITE_MEDIA, STRIP_MEDIA } from '../data/siteMedia';
 
@@ -90,8 +89,6 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 					</a>
 				))}
 			</section>
-
-			<PortfolioVideoStrip />
 
 			<section class="featured-strip fade-up" aria-label="Featured Work Preview">
 				<div class="featured-track">

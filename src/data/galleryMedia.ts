@@ -127,6 +127,33 @@ const CATEGORY_PHOTOS: Partial<Record<GalleryCategory, string[]>> = {
 	'editorial-portrait': PORTFOLIO_PHOTOS.editorial
 };
 
+/** A gallery section built from an explicit photo list, using the same card layout as a category. */
+export const galleryItemsFromPhotos = (
+	idPrefix: string,
+	label: string,
+	description: string,
+	photos: string[],
+	category: GalleryCategory = 'boudoir'
+): GalleryItem[] => {
+	return photos.map((image, idx) => {
+		const row = Math.floor(idx / cols);
+		const col = idx % cols;
+		return {
+			id: `${idPrefix}-${String(idx + 1).padStart(2, '0')}`,
+			image,
+			title: `${label} No. ${String(idx + 1).padStart(2, '0')}`,
+			description,
+			category,
+			sensitive: false,
+			wide: /-wide\.[a-z]+(\?|$)/i.test(image),
+			x: startX + col * (gapX + 60) + (row % 2 === 0 ? 0 : 32),
+			y: startY + row * (gapY + 90) + (col % 2 === 0 ? 0 : 18),
+			w: [220, 240, 230][idx % 3],
+			h: [310, 340, 320][idx % 3]
+		};
+	});
+};
+
 export const getGalleryItemsByCategory = (slug: GalleryCategory): GalleryItem[] => {
 	const photos = CATEGORY_PHOTOS[slug];
 	if (!photos?.length) return galleryItems.filter((item) => item.category === slug);
