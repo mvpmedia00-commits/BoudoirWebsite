@@ -197,8 +197,8 @@ const NEW_ARTISTIC_NUDE_PHOTOS = [
 ];
 
 export const PORTFOLIO_PHOTOS = {
-	boudoir: NSFW_BOUDOIR_PHOTOS,
-	artisticNude: [photo('IMG_1982.JPG'), photo('artistic-nude-01.jpg'), ...MOVED_TO_ARTISTIC_NUDE, ...NEW_ARTISTIC_NUDE_PHOTOS],
+	boudoir: [...NSFW_BOUDOIR_PHOTOS, photo('20261130-nsfw-boudoir-wide.jpg')],
+	artisticNude: [photo('IMG_1982.JPG'), photo('artistic-nude-01.jpg'), ...MOVED_TO_ARTISTIC_NUDE, ...NEW_ARTISTIC_NUDE_PHOTOS, photo('20261130-nsfw-artistic-nude.jpg')],
 	// Files ending in -wide.jpg are landscape and take two columns in the gallery.
 	// Editorial Portrait is shown without an 18+ gate, so it only takes photos with no nudity.
 	// The original eight stay first. The November dress and gown stills follow them.
@@ -215,7 +215,7 @@ export const PORTFOLIO_PHOTOS = {
 		].map((file) => photo(file)),
 		...SAFE_EDITORIAL_PHOTOS
 	],
-	bodyPaint: ['bodypaint-01.jpg', 'bodypaint-02-wide.jpg', 'bodypaint-03.jpg', 'bodypaint-04.jpg', 'bodypaint-05.jpg'].map(
+	bodyPaint: ['bodypaint-01.jpg', 'bodypaint-02-wide.jpg', 'bodypaint-03.jpg', 'bodypaint-04.jpg', 'bodypaint-05.jpg', '20261130-nsfw-body-paint.jpg'].map(
 		(file) => photo(file)
 	)
 };
@@ -229,8 +229,24 @@ export const SAFE_BOUDOIR_GALLERIES: { id: string; title: string; description: s
 		id: 'boudoir',
 		title: 'Boudoir',
 		description: 'Lingerie, bodysuits, and bridal looks.',
-		photos: SAFE_BOUDOIR_PHOTOS
+		photos: [...SAFE_BOUDOIR_PHOTOS, photo('20261130-sfw-boudoir.jpg')]
 	}
+];
+
+/**
+ * Each mode has its own photo list. PG-13 selections have covered nipples and genitals.
+ * Covered body jewelry is included in the PG-13 body-art collection.
+ */
+export const SAFE_GALLERY_PHOTOS = {
+	boudoir: SAFE_BOUDOIR_GALLERIES[0].photos,
+	'artistic-nude': [photo('20261130-sfw-artistic-nude.jpg')],
+	'body-paint': [photo('20261130-sfw-body-paint.jpg')],
+	'editorial-portrait': [...PORTFOLIO_PHOTOS.editorial, photo('20261130-sfw-editorial.jpg')]
+};
+
+export const NSFW_EDITORIAL_PHOTOS = [
+	...PORTFOLIO_PHOTOS.editorial,
+	photo('20261130-nsfw-editorial.jpg')
 ];
 
 /**

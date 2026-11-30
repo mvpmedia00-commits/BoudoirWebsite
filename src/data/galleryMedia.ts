@@ -1,5 +1,5 @@
 import { bunnyMedia } from '../lib/bunnyMedia';
-import { PORTFOLIO_PHOTOS, SITE_MEDIA } from './siteMedia';
+import { NSFW_EDITORIAL_PHOTOS, PORTFOLIO_PHOTOS, SITE_MEDIA } from './siteMedia';
 
 export type GalleryCategory = 'boudoir' | 'artistic-nude' | 'body-paint' | 'editorial-portrait';
 
@@ -124,7 +124,7 @@ const CATEGORY_PHOTOS: Partial<Record<GalleryCategory, string[]>> = {
 	boudoir: PORTFOLIO_PHOTOS.boudoir,
 	'artistic-nude': PORTFOLIO_PHOTOS.artisticNude,
 	'body-paint': PORTFOLIO_PHOTOS.bodyPaint,
-	'editorial-portrait': PORTFOLIO_PHOTOS.editorial
+	'editorial-portrait': NSFW_EDITORIAL_PHOTOS
 };
 
 /** A gallery section built from an explicit photo list, using the same card layout as a category. */

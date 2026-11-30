@@ -6,23 +6,23 @@ import { SITE_TITLE } from '../consts';
 import { GALLERY_CATEGORIES } from '../data/galleryMedia';
 import ExplicitLock from '../components/ui/ExplicitLock.astro';
 import StripMedia from '../components/ui/StripMedia.astro';
-import { PORTFOLIO_PHOTOS, coverForSlug, SAFE_MEDIA, SITE_MEDIA, STRIP_MEDIA } from '../data/siteMedia';
+import { PORTFOLIO_PHOTOS, coverForSlug, SAFE_GALLERY_PHOTOS, SITE_MEDIA, STRIP_MEDIA } from '../data/siteMedia';
 
 const categoryVisuals = {
 	// safe: PG-13 cover when the Explicit switch is off; null shows a "turn on Explicit" card.
 	boudoir: {
 		image: PORTFOLIO_PHOTOS.boudoir[0],
-		safe: SAFE_MEDIA.boudoirCover as string | null,
+		safe: SAFE_GALLERY_PHOTOS.boudoir[0],
 		mood: 'Warm editorial silhouettes and confident direction.'
 	},
 	'artistic-nude': {
 		image: coverForSlug('artistic-nude'),
-		safe: null,
+		safe: SAFE_GALLERY_PHOTOS['artistic-nude'][0],
 		mood: 'Fine-art composition focused on form, light, and shape.'
 	},
 	'body-paint': {
 		image: PORTFOLIO_PHOTOS.bodyPaint[0],
-		safe: null,
+		safe: SAFE_GALLERY_PHOTOS['body-paint'][0],
 		mood: 'Color-washed texture and body-art storytelling.'
 	},
 	'editorial-portrait': {

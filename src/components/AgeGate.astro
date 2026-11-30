@@ -27,6 +27,7 @@ const { redirectTo = '/gallery' } = Astro.props;
 	const LEGACY_KEY = 'ageVerified';
 
 	const readAck = () => {
+		if (document.cookie.includes('mvp_adult_access=granted')) return true;
 		try {
 			if (window.localStorage.getItem(LEGACY_KEY) === 'true') return true;
 		} catch {
@@ -64,7 +65,7 @@ const { redirectTo = '/gallery' } = Astro.props;
 	};
 
 	const gate = document.querySelector('[data-age-gate]');
-	if (gate instanceof HTMLElement) {
+	if (gate instanceof HTMLElement && (!gate.closest('[data-explicit]') || document.documentElement.classList.contains('explicit'))) {
 		const accepted = readAck();
 		if (!accepted) {
 			gate.hidden = false;
