@@ -181,24 +181,25 @@ const SAFE_EDITORIAL_PHOTOS = [
 	'regular-31'
 ].map(regularStill);
 
-/** November frames that stay on Artistic Nude, plus the three studio stills kept there. */
-const MOVED_TO_ARTISTIC_NUDE = [
-	photo('5B1A4081.JPG'),
-	photo('5B1A4143.JPG'),
-	photo('5B1A4145.JPG'),
-	regularStill('regular-21')
-];
+// Artistic Nude requires visible nudity. Covered or implied frames go in NSFW Boudoir.
+const ARTISTIC_NUDE_STILL_NUMBERS = new Set([2, 3, 4, 9, 10, 13, 14, 23, 25, 26, 27, 28, 32, 34]);
+const NOVEMBER_NSFW_STILLS = Array.from({ length: 35 }, (_, index) => ({
+	number: index + 1,
+	image: originalStill('nsfw', `nsfw-${String(index + 1).padStart(2, '0')}.jpg`)
+}));
 
-const NEW_ARTISTIC_NUDE_PHOTOS = [
-	...['regular-05', 'regular-07', 'regular-29', 'regular-32', 'regular-33'].map(
-		regularStill
-	),
-	...Array.from({ length: 35 }, (_, i) => originalStill('nsfw', `nsfw-${String(i + 1).padStart(2, '0')}.jpg`))
+const IMPLIED_NUDE_PHOTOS = [
+	...['artistic-nude-01.jpg', '5B1A4081.JPG', '5B1A4143.JPG', '5B1A4145.JPG', '20261130-nsfw-artistic-nude.jpg'].map((file) => photo(file)),
+	...['regular-05', 'regular-07', 'regular-21', 'regular-29', 'regular-32', 'regular-33'].map(regularStill),
+	...NOVEMBER_NSFW_STILLS.filter(({ number }) => !ARTISTIC_NUDE_STILL_NUMBERS.has(number)).map(({ image }) => image)
 ];
 
 export const PORTFOLIO_PHOTOS = {
-	boudoir: [...NSFW_BOUDOIR_PHOTOS, photo('20261130-nsfw-boudoir-wide.jpg')],
-	artisticNude: [photo('IMG_1982.JPG'), photo('artistic-nude-01.jpg'), ...MOVED_TO_ARTISTIC_NUDE, ...NEW_ARTISTIC_NUDE_PHOTOS, photo('20261130-nsfw-artistic-nude.jpg')],
+	boudoir: [...NSFW_BOUDOIR_PHOTOS, photo('20261130-nsfw-boudoir-wide.jpg'), ...IMPLIED_NUDE_PHOTOS],
+	artisticNude: [
+		photo('IMG_1982.JPG'),
+		...NOVEMBER_NSFW_STILLS.filter(({ number }) => ARTISTIC_NUDE_STILL_NUMBERS.has(number)).map(({ image }) => image)
+	],
 	// Files ending in -wide.jpg are landscape and take two columns in the gallery.
 	// Editorial Portrait is shown without an 18+ gate, so it only takes photos with no nudity.
 	// The original eight stay first. The November dress and gown stills follow them.
