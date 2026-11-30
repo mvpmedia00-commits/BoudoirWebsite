@@ -161,23 +161,8 @@ const SAFE_BOUDOIR_PHOTOS = [
 	'regular-35'
 ].map(regularStill);
 
-/** Dresses, satin gowns, and styled fashion looks. */
-const SAFE_EDITORIAL_PHOTOS = [
-	'regular-01',
-	'regular-02',
-	'regular-03',
-	'regular-04',
-	'regular-08',
-	'regular-09',
-	'regular-10',
-	'regular-11',
-	'regular-12',
-	'regular-25',
-	'regular-26',
-	'regular-27',
-	'regular-28',
-	'regular-31'
-].map(regularStill);
+/** Styled bodysuit and bridal fantasy editorials. */
+const SAFE_EDITORIAL_PHOTOS = ['regular-03', 'regular-04', 'regular-25'].map(regularStill);
 
 // Artistic Nude requires visible nudity. Covered or implied frames go in NSFW Boudoir.
 const ARTISTIC_NUDE_STILL_NUMBERS = new Set([2, 3, 4, 9, 10, 13, 14, 15, 16, 17, 23, 25, 26, 27, 28, 32, 33, 34]);
@@ -201,7 +186,7 @@ export const PORTFOLIO_PHOTOS = {
 	],
 	// Files ending in -wide.jpg are landscape and take two columns in the gallery.
 	// Editorial Portrait is shown without an 18+ gate, so it only takes photos with no nudity.
-	// The original eight stay first. The November dress and gown stills follow them.
+	// The original eight stay first. The November boudoir-style editorials follow them.
 	editorial: [
 		...[
 			'editorial-01-wide.jpg',
@@ -221,8 +206,7 @@ export const PORTFOLIO_PHOTOS = {
 };
 
 /**
- * NSFW-off boudoir page. One gallery. The November dress and gown stills live
- * in Editorial Portrait, after the original editorial set.
+ * NSFW-off Boudoir gallery.
  */
 export const SAFE_BOUDOIR_GALLERIES: { id: string; title: string; description: string; photos: string[] }[] = [
 	{
@@ -241,7 +225,7 @@ export const SAFE_GALLERY_PHOTOS = {
 	boudoir: SAFE_BOUDOIR_GALLERIES[0].photos,
 	'artistic-nude': [photo('20261130-sfw-artistic-nude.jpg')],
 	'body-paint': [photo('20261130-sfw-body-paint.jpg')],
-	'editorial-portrait': [...PORTFOLIO_PHOTOS.editorial, photo('20261130-sfw-editorial.jpg')]
+	'editorial-portrait': PORTFOLIO_PHOTOS.editorial
 };
 
 export const NSFW_EDITORIAL_PHOTOS = [
