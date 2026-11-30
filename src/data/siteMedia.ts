@@ -200,9 +200,38 @@ export const PORTFOLIO_PHOTOS = {
 		].map((file) => photo(file)),
 		...SAFE_EDITORIAL_PHOTOS
 	],
-	bodyPaint: ['bodypaint-01.jpg', 'bodypaint-02-wide.jpg', 'bodypaint-03.jpg', 'bodypaint-04.jpg', 'bodypaint-05.jpg'].map(
-		(file) => photo(file)
-	)
+	bodyPaint: [
+		'bodypaint-01.jpg',
+		'bodypaint-02-wide.jpg',
+		'bodypaint-03.jpg',
+		'bodypaint-04.jpg',
+		'bodypaint-05.jpg',
+		'uv-bodypaint-dsc05428.jpg',
+		'uv-bodypaint-dsc05437.jpg',
+		'uv-bodypaint-dsc05448.jpg',
+		'uv-bodypaint-dsc05449.jpg',
+		'uv-bodypaint-dsc05462.jpg',
+		'uv-bodypaint-dsc05472.jpg',
+		'uv-bodypaint-img_2542.jpeg',
+		'uv-bodypaint-img_2544.jpeg',
+		'uv-bodypaint-img_2545.jpg',
+		'uv-bodypaint-img_2547.jpg',
+		'uv-bodypaint-img_2567.jpeg',
+		'uv-bodypaint-img_2571.jpeg',
+		'uv-bodypaint-img_2642.jpeg',
+		'uv-bodypaint-img_2644.jpeg',
+		'uv-bodypaint-img_2645.jpeg',
+		'uv-bodypaint-img_2647.jpeg',
+		'uv-bodypaint-img_2855.jpg',
+		'uv-bodypaint-img_2856.jpg',
+		'uv-bodypaint-img_2858.jpg',
+		'uv-bodypaint-img_2860.jpg',
+		'uv-bodypaint-img_2862.jpg',
+		'uv-bodypaint-img_3599.jpeg',
+		'uv-bodypaint-img_3606.jpeg',
+		'uv-bodypaint-img_3658.jpeg',
+		'uv-bodypaint-img_5836.jpeg',
+	].map((file) => photo(file))
 };
 
 /**
