@@ -73,21 +73,25 @@ const fallbackCards = nichePhotos.length
 	}
 	figure {
 		margin: 0;
-		border: 1px solid var(--stroke);
-		border-radius: 0.9rem;
-		overflow: hidden;
-		background: var(--surface);
+		border: 0;
+		border-radius: 0;
+		overflow: visible;
+		background: transparent;
+		box-shadow: none;
 	}
 	img {
 		width: 100%;
 		height: auto;
 		aspect-ratio: 4 / 5;
 		object-fit: cover;
+		border: 0;
 		border-radius: 0;
+		background: transparent;
+		box-shadow: none;
 	}
 	figcaption {
 		font-size: 0.86rem;
-		padding: 0.6rem 0.75rem;
+		padding: 0.35rem 0 0;
 		color: var(--text-muted);
 		text-transform: capitalize;
 	}

@@ -607,9 +607,10 @@ const homeSchema = {
 	}
 	.hero-media-col {
 		overflow: hidden;
-		border-radius: 14px;
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		background: rgba(10, 10, 10, 0.82);
+		border-radius: 0;
+		border: 0;
+		background: transparent;
+		box-shadow: none;
 	}
 	.hero-media-track {
 		display: grid;
@@ -631,8 +632,11 @@ const homeSchema = {
 		width: 100%;
 		aspect-ratio: 3 / 4;
 		object-fit: cover;
-		border-radius: 10px;
-		border: 1px solid rgba(255, 255, 255, 0.15);
+		border-radius: 0;
+		border: 0;
+		background: transparent;
+		box-shadow: none;
+		outline: none;
 	}
 	.post-hero-info > section {
 		content-visibility: auto;
@@ -891,8 +895,10 @@ const homeSchema = {
 	}
 	.reel-card {
 		overflow: hidden;
-		background: rgba(255, 255, 255, 0.03);
-		border: 1px solid rgba(255, 255, 255, 0.1);
+		background: transparent;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
 		display: grid;
 		grid-template-rows: auto 1fr;
 	}
@@ -953,8 +959,10 @@ const homeSchema = {
 		margin-top: 0.95rem;
 	}
 	.category-card {
-		background: #151515;
-		border: 1px solid rgba(213, 190, 150, 0.2);
+		background: transparent;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
 		color: #eaeaea;
 		text-decoration: none;
 		display: grid;
