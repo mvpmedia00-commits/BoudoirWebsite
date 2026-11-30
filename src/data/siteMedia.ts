@@ -197,7 +197,7 @@ export const PORTFOLIO_PHOTOS = {
 	artisticNude: [
 		photo('IMG_1982.JPG'),
 		...NOVEMBER_NSFW_STILLS.filter(({ number }) => ARTISTIC_NUDE_STILL_NUMBERS.has(number)).map(({ image }) => image),
-		...['boudoir-03.jpg', 'boudoir-04.jpg'].map((file) => photo(file))
+		...['boudoir-03.jpg', 'boudoir-04.jpg', '20261130-nsfw-body-paint.jpg'].map((file) => photo(file))
 	],
 	// Files ending in -wide.jpg are landscape and take two columns in the gallery.
 	// Editorial Portrait is shown without an 18+ gate, so it only takes photos with no nudity.
