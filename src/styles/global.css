@@ -169,9 +169,11 @@ video {
 
 .art-frame {
   position: relative;
-  border-radius: 24px;
+  border: 0;
+  border-radius: 0;
   overflow: hidden;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  background: transparent;
+  box-shadow: none;
   isolation: isolate;
 }
 
@@ -180,18 +182,10 @@ video {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.art-frame::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 20% 0%, rgba(196, 106, 123, 0.35), transparent 55%),
-    radial-gradient(circle at 80% 100%, rgba(240, 164, 93, 0.25), transparent 55%);
-  mix-blend-mode: soft-light;
-  opacity: 0.9;
-  pointer-events: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .fade-up {
