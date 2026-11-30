@@ -32,10 +32,16 @@ const photo = (file: string, width = 1200) => `${BUNNY_PHOTOS}/${file}?width=${w
  * hero-<code>.mp4 and hero-<code>.jpg to the root of the storage zone.
  */
 type Clip = { src: string; poster: string };
-const clip = (code: string): Clip => ({
-	src: `${BUNNY_PHOTOS}/hero-${code}.mp4`,
-	poster: `${BUNNY_PHOTOS}/hero-${code}.jpg`
-});
+const clip = (code: string): Clip =>
+	code === 'nejhyj'
+		? {
+				src: 'https://boudoir123mvp.b-cdn.net/hero-nejhyj.MP4',
+				poster: 'https://boudoir123mvp.b-cdn.net/hero-nejhyj.JPEG'
+			}
+		: {
+				src: `${BUNNY_PHOTOS}/hero-${code}.mp4`,
+				poster: `${BUNNY_PHOTOS}/hero-${code}.jpg`
+			};
 
 /** Hero wall: four scrolling columns; reverse columns scroll upward. All clips are 18+. */
 export const HERO_COLUMNS: { reverse?: boolean; clips: Clip[] }[] = [
