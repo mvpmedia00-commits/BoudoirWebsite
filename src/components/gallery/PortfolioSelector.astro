@@ -1,144 +1,148 @@
 ---
 import { GALLERY_CATEGORIES } from '../../data/galleryMedia';
-import { PORTFOLIO_PHOTOS, SAFE_GALLERY_PHOTOS, coverForSlug } from '../../data/siteMedia';
-import { galleryPreview, gallerySrcset } from '../../lib/galleryImages';
+import { PROCESS_VIDEO, SAFE_MEDIA } from '../../data/siteMedia';
 
-const explicitCovers = {
-	boudoir: PORTFOLIO_PHOTOS.boudoir[0],
-	'artistic-nude': coverForSlug('artistic-nude')!,
-	'body-paint': PORTFOLIO_PHOTOS.bodyPaint[0],
-	'editorial-portrait': PORTFOLIO_PHOTOS.editorial[1]
+const captions = {
+	boudoir: 'Private sessions with guided posing',
+	'artistic-nude': 'Fine-art studies of light and form',
+	'body-paint': 'Body art and creative styling',
+	'editorial-portrait': 'Fashion and cinematic portraiture'
 };
 ---
-<div class="selector" data-portfolio-selector aria-label="Gallery selector">
-	<div class="viewport">
-		<div class="wheel">
-			{GALLERY_CATEGORIES.map(({ slug, label }, index) => {
-				const explicit = explicitCovers[slug];
-				const safe = slug === 'editorial-portrait' ? explicit : SAFE_GALLERY_PHOTOS[slug][0];
-				return (
-					<a class="gallery-card" href={`/gallery/${slug}`} style={`--face:${index * 90}deg`}
-						data-gallery-face data-track data-track-element={`home_category_${slug.replaceAll('-', '_')}`}>
-						{explicit !== safe && <img data-explicit src={galleryPreview(explicit, 640)} srcset={gallerySrcset(explicit)} sizes="(max-width: 600px) 56vw, 290px" alt="" loading="lazy" decoding="async" />}
-						<img data-safe={explicit !== safe || undefined} src={galleryPreview(safe, 640)} srcset={gallerySrcset(safe)} sizes="(max-width: 600px) 56vw, 290px" alt="" loading="lazy" decoding="async" />
-						<span>{label}</span>
-					</a>
-				);
-			})}
-		</div>
+<div class="portfolio-selector" data-portfolio-selector>
+	<div class="portfolio-media">
+		<img src={SAFE_MEDIA.process} alt="Editorial portrait in a black tweed dress" loading="lazy" decoding="async" />
+		<video data-portfolio-video data-explicit data-poster={PROCESS_VIDEO.poster}
+			data-mp4={PROCESS_VIDEO.mp4} data-webm={PROCESS_VIDEO.webm}
+			muted loop playsinline preload="none" hidden aria-hidden="true"></video>
+		<button class="playback" type="button" data-portfolio-playback data-explicit hidden>Play video</button>
 	</div>
-	<div class="controls" data-controls hidden>
-		<button type="button" data-turn="-1" aria-label="Previous gallery">←</button>
-		<div class="choices" aria-label="Choose a gallery">
-			{GALLERY_CATEGORIES.map(({ label }, index) => <button type="button" data-choice={index} aria-label={label} aria-pressed={index === 0}><span></span></button>)}
-		</div>
-		<button type="button" data-turn="1" aria-label="Next gallery">→</button>
-	</div>
-	<p class="sr-only" aria-live="polite" data-current></p>
+	<nav class="gallery-choices" aria-label="Portfolio galleries">
+		{GALLERY_CATEGORIES.map(({ slug, label }) => (
+			<a href={`/gallery/${slug}`} data-track data-track-element={`home_category_${slug.replaceAll('-', '_')}`}>
+				<span>
+					<strong>{label}</strong>
+					<small>{captions[slug]}</small>
+				</span>
+				<span class="arrow" aria-hidden="true">↗</span>
+			</a>
+		))}
+	</nav>
 </div>
 
 <script>
-	for (const selector of document.querySelectorAll<HTMLElement>('[data-portfolio-selector]')) {
-		const wheel = selector.querySelector<HTMLElement>('.wheel')!;
-		const cards = [...wheel.querySelectorAll<HTMLAnchorElement>('[data-gallery-face]')];
-		const choices = [...selector.querySelectorAll<HTMLButtonElement>('[data-choice]')];
-		const current = selector.querySelector<HTMLElement>('[data-current]')!;
-		let turn = 0;
+	const video = document.querySelector<HTMLVideoElement>('[data-portfolio-video]');
+	const control = document.querySelector<HTMLButtonElement>('[data-portfolio-playback]');
+	if (video && control && video.dataset.mp4) {
+		const root = document.documentElement;
+		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+		let visible = !('IntersectionObserver' in window);
+		let preference: boolean | undefined;
 
-		function rotate(step: number) {
-			turn += step;
-			const active = (turn % cards.length + cards.length) % cards.length;
-			wheel.style.setProperty('--turn', `${-turn * 90}deg`);
-			cards.forEach((card, i) => {
-				card.toggleAttribute('data-current-face', i === active);
-				card.inert = i !== active;
-			});
-			choices.forEach((choice, i) => choice.setAttribute('aria-pressed', String(i === active)));
-			current.textContent = choices[active].getAttribute('aria-label');
-		}
-		for (const button of selector.querySelectorAll<HTMLButtonElement>('[data-turn]')) {
-			button.addEventListener('click', () => rotate(Number(button.dataset.turn)));
-		}
-		choices.forEach((choice, index) => choice.addEventListener('click', () => {
-			const active = (turn % cards.length + cards.length) % cards.length;
-			const offset = index - active;
-			rotate(offset > 2 ? offset - cards.length : offset < -2 ? offset + cards.length : offset);
-		}));
-		selector.addEventListener('keydown', (event) => {
-			if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-			event.preventDefault();
-			const refocus = cards.includes(document.activeElement as HTMLAnchorElement);
-			rotate(event.key === 'ArrowRight' ? 1 : -1);
-			if (refocus) wheel.querySelector<HTMLAnchorElement>('[data-current-face]')?.focus();
+		const sync = () => {
+			const allowed = root.classList.contains('explicit') && root.classList.contains('age-confirmed');
+			video.hidden = !allowed;
+			control.hidden = !allowed;
+			if (!allowed || !visible) {
+				video.pause();
+				return;
+			}
+			if (video.dataset.poster && !video.poster) video.poster = video.dataset.poster;
+			if (!(preference ?? !reducedMotion.matches)) {
+				video.pause();
+				return;
+			}
+			if (!video.querySelector('source')) {
+				for (const [format, src] of [['webm', video.dataset.webm], ['mp4', video.dataset.mp4]]) {
+					if (!src) continue;
+					const source = document.createElement('source');
+					source.type = 'video/' + format;
+					source.src = src;
+					video.append(source);
+				}
+			}
+			void video.play().catch(() => {});
+		};
+
+		control.addEventListener('click', () => {
+			preference = video.paused;
+			sync();
 		});
-		rotate(0);
-		selector.dataset.ready = '';
-		selector.querySelector<HTMLElement>('[data-controls]')!.hidden = false;
+		video.addEventListener('play', () => { control.textContent = 'Pause video'; });
+		video.addEventListener('pause', () => { control.textContent = 'Play video'; });
+		new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });
+		reducedMotion.addEventListener('change', sync);
+		if ('IntersectionObserver' in window) {
+			new IntersectionObserver(([entry]) => {
+				visible = entry.isIntersecting;
+				sync();
+			}).observe(video.parentElement!);
+		}
+		sync();
 	}
 </script>
 
 <style>
-	.selector { margin-top: 1.2rem; }
-	.wheel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
-	.gallery-card {
-		position: relative;
-		display: block;
-		aspect-ratio: 4 / 5;
-		background: #16100e;
-		color: #fff1d0;
-		border: 1px solid #a88043;
-		text-decoration: none;
-	}
-	.gallery-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
-	.gallery-card span {
-		position: absolute;
-		inset: auto 0 0;
-		padding: 1.7rem .75rem .6rem;
-		background: linear-gradient(transparent, #100c0be8);
-		font: 600 clamp(1.15rem, 4vw, 1.85rem) 'Cormorant Garamond', Georgia, serif;
-		text-align: center;
-	}
-	[data-ready] { --card: clamp(9rem, 52vw, 18rem); --radius: calc(var(--card) * .55); }
-	[data-ready] .viewport {
+	.portfolio-selector {
 		display: grid;
-		place-items: center;
-		perspective: 850px;
-		overflow: hidden;
-		padding: .85rem 0;
+		grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr);
+		gap: clamp(1rem, 3vw, 2.5rem);
+		align-items: center;
+		margin-top: 1rem;
 	}
-	[data-ready] .wheel {
-		width: var(--card);
-		aspect-ratio: 4 / 5;
+	.portfolio-media {
 		position: relative;
-		display: block;
-		transform-style: preserve-3d;
-		transform: translateZ(calc(-1 * var(--radius))) rotateY(calc(var(--turn, 0deg) - 13deg));
-		transition: transform 640ms cubic-bezier(.2,.72,.2,1);
+		aspect-ratio: 9 / 16;
+		border: 1px solid #a88043;
+		background: #15100e;
+		overflow: hidden;
 	}
-	[data-ready] .gallery-card {
+	.portfolio-media img, .portfolio-media video {
 		position: absolute;
 		inset: 0;
-		transform: rotateY(var(--face)) translateZ(var(--radius));
-		backface-visibility: hidden;
-		box-shadow: 0 14px 24px #0008;
+		width: 100%;
+		height: 100%;
 	}
-	.controls:not([hidden]), .choices { display: flex; align-items: center; justify-content: center; gap: .4rem; }
-	.controls { margin-top: .5rem; }
-	.controls button {
-		display: grid;
-		place-items: center;
-		min-width: 44px;
+	.portfolio-media img { object-fit: cover; }
+	.portfolio-media video { object-fit: contain; }
+	.playback {
+		position: absolute;
+		right: .55rem;
+		bottom: .55rem;
 		min-height: 44px;
-		border: 1px solid #a88043;
-		border-radius: 50%;
-		color: #fff1d0;
-		background: #201611;
+		border: 1px solid #b69761;
+		background: #140f0de8;
+		color: #fff3dc;
+		padding: .4rem .7rem;
 		cursor: pointer;
 	}
-	.choices button { border-color: transparent; background: transparent; }
-	.choices button span { width: .5rem; height: .5rem; border-radius: 50%; background: #987e64; }
-	.choices button[aria-pressed='true'] span { background: #f9d488; box-shadow: 0 0 0 3px #846137; }
-	.controls button:focus-visible, .gallery-card:focus-visible { outline: 2px solid #f9d488; outline-offset: 3px; }
-	@media (max-width: 600px) { .wheel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-	@media (prefers-reduced-motion: reduce) { [data-ready] .wheel { transition: none; } }
+	.gallery-choices a {
+		display: flex;
+		justify-content: space-between;
+		gap: .7rem;
+		align-items: center;
+		padding: clamp(.7rem, 2vw, 1.15rem) .6rem;
+		border-bottom: 1px solid #a8804366;
+		color: #f9e8cd;
+		text-decoration: none;
+		transition: background-color 180ms ease, color 180ms ease;
+	}
+	.gallery-choices a:first-child { border-top: 1px solid #a8804366; }
+	.gallery-choices a:hover, .gallery-choices a:focus-visible { background: #a880431e; color: #ffdc95; }
+	.gallery-choices a:focus-visible, .playback:focus-visible { outline: 2px solid #f9d488; outline-offset: 2px; }
+	.gallery-choices strong {
+		display: block;
+		font: 600 clamp(1.5rem, 3.4vw, 2.4rem)/1.05 'Cormorant Garamond', Georgia, serif;
+	}
+	.gallery-choices small { display: block; color: #d4c3af; margin-top: .25rem; }
+	.arrow { color: #d5ac65; transition: translate 180ms ease; }
+	.gallery-choices a:hover .arrow { translate: .2rem -.2rem; }
+	@media (max-width: 570px) {
+		.portfolio-selector { grid-template-columns: 1fr; }
+		.portfolio-media { width: min(56%, 12rem); justify-self: center; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.gallery-choices a, .arrow { transition: none; }
+		.gallery-choices a:hover .arrow { translate: none; }
+	}
 </style>

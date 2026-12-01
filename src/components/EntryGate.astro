@@ -69,6 +69,7 @@ import { SITE_TITLE } from '../consts';
 
 		accept && accept.addEventListener('click', function () {
 			confirmed = true;
+			root.classList.add('age-confirmed');
 			try {
 				localStorage.setItem('ageVerified', 'true');
 				localStorage.setItem('age_gate_ack_v1', 'true');
