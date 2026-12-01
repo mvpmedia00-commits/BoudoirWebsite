@@ -1,4 +1,5 @@
 ---
+import { galleryPreview, gallerySrcset } from '../../lib/galleryImages';
 import type { GalleryItem } from '../../data/galleryMedia';
 
 interface Props {
@@ -41,7 +42,9 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 					aria-describedby={instructionId}
 				>
 					<div class="media-wrap" style={`height:${item.h}px;`}>
-						<img src={item.image} alt={item.title} loading="lazy" draggable="false" />
+						<img src={galleryPreview(item.image, 640)} srcset={gallerySrcset(item.image, item.pixelWidth)}
+							sizes={item.wide ? '(max-width: 660px) 90vw, 450px' : '(max-width: 660px) 45vw, 240px'}
+							width={item.pixelWidth} height={item.pixelHeight} alt={item.title} loading="lazy" decoding="async" draggable="false" />
 						<div class="shade"></div>
 					</div>
 					<p>{item.title}</p>
@@ -69,7 +72,7 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 
 <noscript><style>.stage[data-layout='pending'] .project-card { opacity: 1 !important; }</style></noscript>
 
-<script type="application/json" data-gallery-items set:html={JSON.stringify(items)}></script>
+<script type="application/json" data-gallery-items set:html={JSON.stringify(items).replaceAll('<', '\\u003c')}></script>
 </div>
 
 <script>

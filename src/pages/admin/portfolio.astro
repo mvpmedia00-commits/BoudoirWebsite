@@ -1,0 +1,214 @@
+---
+import BaseHead from '../../components/BaseHead.astro';
+import { checkAdminToken, grantAdminAccess, hasAdminAccess } from '../../lib/access';
+import { GALLERY_CATEGORIES } from '../../data/galleryMedia';
+import { portfolioConfigured, readPortfolio } from '../../lib/portfolioStorage';
+import { galleryPreview } from '../../lib/galleryImages';
+import { builtInPortfolio } from '../../lib/portfolioData';
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const token = Astro.url.searchParams.get('token');
+if (token !== null) {
+	if (checkAdminToken(token)) grantAdminAccess(Astro.cookies);
+	return Astro.redirect('/admin/portfolio');
+}
+if (!hasAdminAccess(Astro.cookies)) return Astro.redirect('/admin/feed');
+
+let ready = portfolioConfigured();
+let draft = builtInPortfolio;
+let published = builtInPortfolio;
+try {
+	[draft, published] = await Promise.all([readPortfolio('draft'), readPortfolio('published')]);
+} catch {
+	ready = false;
+}
+const data = JSON.stringify({ draft, publishedRevision: published.revision, ready, previews: Object.fromEntries(draft.photos.map(({ id, image }) => [id, galleryPreview(image, 320)])) }).replaceAll('<', '\\u003c');
+---
+
+<!doctype html>
+<html lang="en">
+<head><BaseHead title="Portfolio Manager | MVP Media" description="Manage gallery photos." noIndex={true} /></head>
+<body>
+<main>
+	<nav><a href="/gallery">Live portfolio</a> · <a href="/admin/editor">Photo editor</a></nav>
+	<h1>Portfolio manager</h1>
+	{!ready && <p>Connect private Bunny Storage to enable uploads, draft saves, and publishing.</p>}
+	<div class="actions">
+		<label>Gallery <select id="category">{GALLERY_CATEGORIES.map(({ slug, label }) => <option value={slug}>{label}</option>)}</select></label>
+		<label>Mode <select id="mode"><option value="safe">PG-13</option><option value="explicit">18+</option></select></label>
+		<a id="preview" target="_blank" rel="noopener">Preview saved draft</a>
+	</div>
+	<form id="upload" class="actions">
+		<label>Original photo <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required disabled={!ready} /></label>
+		<button disabled={!ready}>Upload to draft</button>
+		<small>JPEG, PNG or WebP up to 4 MiB</small>
+	</form>
+	<div class="actions">
+		<button id="save" disabled={!ready}>Save draft</button>
+		<button id="publish" disabled={!ready}>Publish saved draft</button>
+		<p id="status" role="status"></p>
+	</div>
+	<ol id="photos"></ol>
+	<script id="portfolio-data" type="application/json" set:html={data} />
+</main>
+<script>
+	import type { PortfolioPhoto, PortfolioState } from '../../lib/portfolioData';
+
+	const { draft, publishedRevision, ready, previews } = JSON.parse(document.querySelector('#portfolio-data')?.textContent ?? '{}');
+	let state = draft as PortfolioState;
+	let live = publishedRevision as string;
+	let dirty = false;
+	let busy = false;
+	const category = document.querySelector<HTMLSelectElement>('#category')!;
+	const mode = document.querySelector<HTMLSelectElement>('#mode')!;
+	const list = document.querySelector<HTMLOListElement>('#photos')!;
+	const status = document.querySelector<HTMLElement>('#status')!;
+	const preview = document.querySelector<HTMLAnchorElement>('#preview')!;
+	const upload = document.querySelector<HTMLFormElement>('#upload')!;
+	const save = document.querySelector<HTMLButtonElement>('#save')!;
+	const publish = document.querySelector<HTMLButtonElement>('#publish')!;
+
+	function button(label: string, action: () => void, disabled = false) {
+		const element = document.createElement('button');
+		element.type = 'button';
+		element.textContent = label;
+		element.disabled = disabled || !ready || busy;
+		element.addEventListener('click', action);
+		return element;
+	}
+
+	function controls() {
+		save.disabled = !ready || busy || !dirty;
+		publish.disabled = !ready || busy || dirty || live === state.revision;
+		upload.querySelector('button')!.disabled = !ready || busy || dirty;
+	}
+
+	function markDirty() {
+		dirty = true;
+		status.textContent = 'Unsaved edits';
+		controls();
+	}
+
+	function render() {
+		list.replaceChildren();
+		preview.href = '/gallery/' + category.value + '?preview=' + mode.value;
+		const visible = state.photos.filter((photo) => photo.category === category.value && photo.mode === mode.value);
+		for (const [index, photo] of visible.entries()) {
+			const row = document.createElement('li');
+			const image = document.createElement('img');
+			image.src = photo.image.startsWith('/api/portfolio/asset/') ? photo.image + '/320' : previews[photo.id] || photo.image;
+			image.alt = '';
+			image.loading = 'lazy';
+			const title = document.createElement('input');
+			title.value = photo.title ?? '';
+			title.placeholder = 'Photo title';
+			title.setAttribute('aria-label', 'Photo title');
+			title.maxLength = 120;
+			title.disabled = !ready || busy;
+			title.oninput = () => { photo.title = title.value; markDirty(); };
+			const destination = category.cloneNode(true) as HTMLSelectElement;
+			destination.setAttribute('aria-label', 'Move to gallery');
+			destination.removeAttribute('id');
+			destination.value = photo.category;
+			destination.disabled = !ready || busy;
+			const audience = mode.cloneNode(true) as HTMLSelectElement;
+			audience.setAttribute('aria-label', 'Move to mode');
+			audience.removeAttribute('id');
+			audience.value = photo.mode;
+			audience.disabled = !ready || busy;
+			const move = () => {
+				if (photo.mode === 'explicit' && audience.value === 'safe' && !confirm('Confirm this photo is appropriate for the public PG-13 gallery.')) {
+					audience.value = photo.mode;
+					return;
+				}
+				photo.category = destination.value as PortfolioPhoto['category'];
+				photo.mode = audience.value as PortfolioPhoto['mode'];
+				photo.cover = false;
+				markDirty();
+				render();
+			};
+			destination.onchange = move;
+			audience.onchange = move;
+			const swap = (offset: number) => {
+				const from = state.photos.indexOf(photo);
+				const to = state.photos.indexOf(visible[index + offset]);
+				[state.photos[from], state.photos[to]] = [state.photos[to], state.photos[from]];
+				markDirty();
+				render();
+			};
+			row.append(image, title, destination, audience,
+				button('Up', () => swap(-1), index === 0),
+				button('Down', () => swap(1), index === visible.length - 1),
+				button(photo.cover ? 'Cover photo' : 'Set cover', () => {
+					for (const entry of visible) entry.cover = entry === photo;
+					markDirty();
+					render();
+				}, photo.cover),
+				button('Remove', () => {
+					state.photos = state.photos.filter((entry) => entry !== photo);
+					markDirty();
+					render();
+				}));
+			list.append(row);
+		}
+		controls();
+	}
+
+	async function submit(action: string, body: FormData | string) {
+		if (busy) return;
+		busy = true;
+		status.textContent = 'Working…';
+		render();
+		try {
+			const response = await fetch('/api/portfolio/manage?action=' + action, {
+				method: 'POST', body, headers: typeof body === 'string' ? { 'Content-Type': 'application/json' } : undefined
+			});
+			const result = await response.json();
+			if (!response.ok) throw new Error(result.error);
+			state = result;
+			dirty = false;
+			if (action === 'publish') live = state.revision;
+			status.textContent = action === 'publish' ? 'Portfolio published.' : 'Draft saved.';
+			if (action === 'upload') upload.reset();
+		} catch (error) {
+			status.textContent = error instanceof Error ? error.message : 'Could not save changes.';
+		} finally {
+			busy = false;
+			render();
+		}
+	}
+
+	category.onchange = render;
+	mode.onchange = render;
+	save.onclick = () => void submit('save', JSON.stringify({
+		revision: state.revision,
+		photos: state.photos.map(({ id, category, mode, cover, title }) => ({ id, category, mode, cover, title: title ?? '' }))
+	}));
+	publish.onclick = () => {
+		if (confirm('Publish the saved draft to the live portfolio?')) void submit('publish', JSON.stringify({ revision: state.revision }));
+	};
+	upload.onsubmit = (event) => {
+		event.preventDefault();
+		const form = new FormData(upload);
+		if ((form.get('photo') as File).size > 4 * 1024 * 1024) {
+			status.textContent = 'Choose a photo up to 4 MiB.';
+			return;
+		}
+		if (mode.value === 'safe' && !confirm('Confirm this photo is appropriate for the public PG-13 gallery.')) return;
+		form.set('category', category.value);
+		form.set('mode', mode.value);
+		form.set('revision', state.revision);
+		void submit('upload', form);
+	};
+	render();
+</script>
+<style>
+	main { max-width: 75rem; padding: 2rem 1rem 4rem; margin: auto; }
+	.actions, li { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block: 1rem; }
+	ol { padding: 0; }
+	li { border-bottom: 1px solid currentColor; padding-block: .5rem; }
+	img { width: 6rem; height: 5rem; object-fit: contain; }
+	button, select, input { padding: .45rem; }
+</style>
+</body>
+</html>

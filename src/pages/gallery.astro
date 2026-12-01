@@ -8,6 +8,10 @@ import ExplicitLock from '../components/ui/ExplicitLock.astro';
 import StripMedia from '../components/ui/StripMedia.astro';
 import { PORTFOLIO_PHOTOS, coverForSlug, SAFE_GALLERY_PHOTOS, SITE_MEDIA, STRIP_MEDIA } from '../data/siteMedia';
 
+import { galleryPreview, gallerySrcset } from '../lib/galleryImages';
+import { publicPortfolio } from '../lib/portfolioStorage';
+
+const portfolio = await publicPortfolio();
 const categoryVisuals = {
 	// safe: PG-13 cover when the Explicit switch is off; null shows a "turn on Explicit" card.
 	boudoir: {
@@ -33,6 +37,11 @@ const categoryVisuals = {
 } as const;
 
 // The strip is drawn twice for a seamless loop; one loop must be wider than the strip (1,220px).
+const cover = (slug: keyof typeof categoryVisuals, mode: 'safe' | 'explicit') => {
+	if (portfolio.revision === 'built-in') return categoryVisuals[slug][mode === 'safe' ? 'safe' : 'image'];
+	const photos = portfolio.photos.filter((photo) => photo.category === slug && photo.mode === mode);
+	return (photos.find((photo) => photo.cover) ?? photos[0])?.image;
+};
 const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 ---
 
@@ -62,21 +71,15 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 			</section>
 
 			<section class="gallery-grid fade-up">
-				{GALLERY_CATEGORIES.map((category) => (
+				{GALLERY_CATEGORIES.map((category) => {
+					const safe = cover(category.slug, 'safe');
+					const explicit = cover(category.slug, 'explicit');
+					const alt = `${category.label} portfolio preview`;
+					return (
 					<a class="category-card" href={`/gallery/${category.slug}`}>
 						<div class="category-media">
-							{categoryVisuals[category.slug].safe === categoryVisuals[category.slug].image ? (
-								<img src={categoryVisuals[category.slug].image} alt={`${category.label} portfolio preview`} loading="lazy" />
-							) : (
-								<>
-									<img data-explicit src={categoryVisuals[category.slug].image} alt={`${category.label} portfolio preview`} loading="lazy" />
-									{categoryVisuals[category.slug].safe ? (
-										<img data-safe src={categoryVisuals[category.slug].safe} alt={`${category.label} portfolio preview`} loading="lazy" />
-									) : (
-										<ExplicitLock label={category.label} />
-									)}
-								</>
-							)}
+							{explicit && explicit !== safe && <img data-explicit src={galleryPreview(explicit, 640)} srcset={gallerySrcset(explicit)} sizes="(max-width: 720px) 90vw, 540px" alt={alt} loading="lazy" decoding="async" />}
+							{safe ? <img data-safe={safe !== explicit || undefined} src={galleryPreview(safe, 640)} srcset={gallerySrcset(safe)} sizes="(max-width: 720px) 90vw, 540px" alt={alt} loading="lazy" decoding="async" /> : <ExplicitLock label={category.label} />}
 							<div class="category-wash"></div>
 						</div>
 						<div class="category-content">
@@ -87,7 +90,7 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 							<span>Open Gallery</span>
 						</div>
 					</a>
-				))}
+				); })}
 			</section>
 
 			<section class="featured-strip fade-up" aria-label="Featured Work Preview">

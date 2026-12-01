@@ -5,8 +5,10 @@ import Header from '../../components/Header.astro';
 import GalleryCanvas from '../../components/gallery/GalleryCanvas.astro';
 import AgeGate from '../../components/AgeGate.astro';
 import { SITE_TITLE } from '../../consts';
-import { GALLERY_CATEGORIES, galleryItemsFromPhotos, getGalleryItemsByCategory } from '../../data/galleryMedia';
-import { SAFE_GALLERY_PHOTOS } from '../../data/siteMedia';
+import { GALLERY_CATEGORIES, galleryItemsFromPhotos } from '../../data/galleryMedia';
+import { hasAdminAccess } from '../../lib/access';
+import { publicPortfolio, readPortfolio } from '../../lib/portfolioStorage';
+import type { Mode } from '../../lib/portfolioData';
 
 const category = GALLERY_CATEGORIES.find((entry) => entry.slug === Astro.params.category);
 
@@ -14,20 +16,30 @@ if (!category) {
 	return Astro.redirect('/gallery');
 }
 
-const items = getGalleryItemsByCategory(category.slug);
+const requestedPreview = Astro.url.searchParams.get('preview');
+const preview = hasAdminAccess(Astro.cookies) && (requestedPreview === 'safe' || requestedPreview === 'explicit') ? requestedPreview : null;
+if (preview) {
+	Astro.response.headers.set('Cache-Control', 'private, no-store');
+	Astro.response.headers.set('X-Robots-Tag', 'noindex');
+}
+const portfolio = preview ? await readPortfolio('draft') : await publicPortfolio();
+const itemsFor = (mode: Mode, description: string) => {
+	const photos = portfolio.photos.filter((photo) => photo.mode === mode && photo.category === category.slug);
+	return galleryItemsFromPhotos(mode, category.label, description, photos.map(({ image }) => image), category.slug)
+		.map((item, index) => {
+			const { id, title, width, height } = photos[index];
+			return { ...item, id, title: title || item.title, pixelWidth: width, pixelHeight: height,
+				wide: width && height ? width > height : item.wide };
+		});
+};
 const safeDescriptions = {
 	boudoir: 'Lingerie, bodysuits, and bridal looks.',
 	'artistic-nude': 'Covered and implied fine-art portraits.',
 	'body-paint': 'Covered body-art and decorative jewelry portraits.',
 	'editorial-portrait': 'Portraits, fashion, and styled personal stories.'
 };
-const safeItems = galleryItemsFromPhotos(
-	`safe-${category.slug}`,
-	category.label,
-	safeDescriptions[category.slug],
-	SAFE_GALLERY_PHOTOS[category.slug],
-	category.slug
-);
+const safeItems = itemsFor('safe', safeDescriptions[category.slug]);
+const items = itemsFor('explicit', category.description);
 ---
 
 <!doctype html>
@@ -37,21 +49,21 @@ const safeItems = galleryItemsFromPhotos(
 	</head>
 	<body>
 		<Header />
-		<div id="gallery" data-explicit>
-			<GalleryCanvas title={category.label} description={category.description} items={items} storageKey={`mvp_gallery_positions_nsfw_${category.slug}`} />
-		</div>
-		<div data-safe>
+		{(!preview || preview === 'explicit') && <div id="gallery" data-explicit={preview ? undefined : true}>
+			<GalleryCanvas title={category.label} description={category.description} items={items} storageKey={`mvp_gallery_positions_${preview ? 'draft_' : ''}nsfw_${category.slug}`} />
+		</div>}
+		{(!preview || preview === 'safe') && <div data-safe={preview ? undefined : true}>
 			<GalleryCanvas
 				title={category.label}
 				description={safeDescriptions[category.slug]}
 				items={safeItems}
-				storageKey={`mvp_gallery_positions_sfw_${category.slug}`}
+				storageKey={`mvp_gallery_positions_${preview ? 'draft_' : ''}sfw_${category.slug}`}
 			/>
-		</div>
+		</div>}
 		<Footer />
-		<div id="ageGate" data-explicit>
+		{!preview && <div id="ageGate" data-explicit>
 			<AgeGate redirectTo="/gallery" />
-		</div>
+		</div>}
 		<script>
 			// Safari can block localStorage; the 18+ cookie set by the entry screen also counts.
 			let verified = document.cookie.indexOf('mvp_adult_access=granted') !== -1;
@@ -63,7 +75,7 @@ const safeItems = galleryItemsFromPhotos(
 			const ageGate = document.getElementById('ageGate');
 			const gallery = document.getElementById('gallery');
 			if (ageGate) ageGate.style.display = verified ? 'none' : 'block';
-			if (gallery) gallery.style.display = verified ? 'block' : 'none';
+			if (gallery && ageGate) gallery.style.display = verified ? 'block' : 'none';
 		</script>
 	</body>
 </html>

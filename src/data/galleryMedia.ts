@@ -19,6 +19,8 @@ export type GalleryItem = {
 	sensitive: boolean;
 	/** Landscape photo: spans two columns in the gallery grid. */
 	wide?: boolean;
+	pixelWidth?: number;
+	pixelHeight?: number;
 	x: number;
 	y: number;
 	w: number;
