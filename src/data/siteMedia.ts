@@ -178,11 +178,12 @@ const IMPLIED_NUDE_PHOTOS = [
 ];
 
 export const PORTFOLIO_PHOTOS = {
-	boudoir: [...NSFW_BOUDOIR_PHOTOS, photo('20261130-nsfw-boudoir-wide.jpg'), ...IMPLIED_NUDE_PHOTOS],
+	boudoir: [...NSFW_BOUDOIR_PHOTOS, photo('20261130-nsfw-boudoir-wide.jpg'), ...IMPLIED_NUDE_PHOTOS, photo('20261201-5b1a4152.jpg'), photo('20261201-5b1a4147.jpg'), photo('20261201-5b1a0670.jpg'), photo('20261201-5b1a0664.jpg'), photo('20261201-5b1a0663.jpg'), photo('20261201-5b1a0273.jpg'), photo('20261201-5b1a0272.jpg')],
 	artisticNude: [
 		photo('IMG_1982.JPG'),
 		...NOVEMBER_NSFW_STILLS.filter(({ number }) => ARTISTIC_NUDE_STILL_NUMBERS.has(number)).map(({ image }) => image),
-		...['boudoir-03.jpg', 'boudoir-04.jpg', '20261130-nsfw-body-paint.jpg'].map((file) => photo(file))
+		...['boudoir-03.jpg', 'boudoir-04.jpg', '20261130-nsfw-body-paint.jpg'].map((file) => photo(file)),
+		photo('20261201-5b1a4154.jpg'), photo('20261201-5b1a4150.jpg'), photo('20261201-5b1a0267.jpg'), photo('20261201-5b1a0264.jpg')
 	],
 	// Files ending in -wide.jpg are landscape and take two columns in the gallery.
 	// Editorial Portrait is shown without an 18+ gate, so it only takes photos with no nudity.
@@ -231,6 +232,16 @@ export const PORTFOLIO_PHOTOS = {
 		'uv-bodypaint-img_3606.jpeg',
 		'uv-bodypaint-img_3658.jpeg',
 		'uv-bodypaint-img_5836.jpeg',
+		'20261201-img_3505.jpeg',
+		'20261201-img_3501.jpeg',
+		'20261201-img_5726.jpg',
+		'20261201-dsc05483.jpg',
+		'20261201-dsc05479.jpg',
+		'20261201-dsc05229.jpg',
+		'20261201-dsc05125.jpg',
+		'20261201-dsc05117.jpg',
+		'20261201-dsc05109.jpg',
+		'20261201-dsc05104.jpg',
 	].map((file) => photo(file))
 };
 
@@ -242,7 +253,7 @@ export const SAFE_BOUDOIR_GALLERIES: { id: string; title: string; description: s
 		id: 'boudoir',
 		title: 'Boudoir',
 		description: 'Lingerie, bodysuits, and bridal looks.',
-		photos: [...SAFE_BOUDOIR_PHOTOS, photo('20261130-sfw-boudoir.jpg')]
+		photos: [...SAFE_BOUDOIR_PHOTOS, photo('20261130-sfw-boudoir.jpg'), photo('20261201-5b1a0813.jpg'), photo('20261201-5b1a0809.jpg')]
 	}
 ];
 
@@ -259,7 +270,8 @@ export const SAFE_GALLERY_PHOTOS = {
 
 export const NSFW_EDITORIAL_PHOTOS = [
 	...PORTFOLIO_PHOTOS.editorial,
-	photo('20261130-nsfw-editorial.jpg')
+	photo('20261130-nsfw-editorial.jpg'),
+	photo('20261201-5b1a1044.jpg'), photo('20261201-5b1a1038.jpg'), photo('20261201-5b1a1036.jpg')
 ];
 
 /**
