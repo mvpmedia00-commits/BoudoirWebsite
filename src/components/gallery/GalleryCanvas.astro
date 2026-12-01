@@ -374,6 +374,29 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 
 	computeLayout();
 	cards.forEach((card) => setupCard(card));
+
+	// Use the decoded dimensions for uploads whose filename has no orientation hint.
+	let orientationFrame = 0;
+	for (const card of cards) {
+		const image = card.querySelector('img');
+		const item = galleryItems[Number(card.dataset.index)];
+		if (!image || !item) continue;
+		const applyOrientation = () => {
+			if (!image.naturalWidth || !image.naturalHeight) return;
+			const wide = image.naturalWidth > image.naturalHeight;
+			if (card.classList.contains('is-wide') === wide) return;
+			item.wide = wide;
+			card.classList.toggle('is-wide', wide);
+			if (isMobile || orientationFrame) return;
+			orientationFrame = requestAnimationFrame(() => {
+				orientationFrame = 0;
+				computeLayout();
+				cards.forEach(placeCard);
+			});
+		};
+		image.addEventListener('load', applyOrientation, { once: true });
+		if (image.complete) applyOrientation();
+	}
 	if (stage instanceof HTMLElement) {
 		stage.dataset.layout = 'ready';
 		// Re-flow the grid when the window width changes.
@@ -496,6 +519,9 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		outline: none;
 		pointer-events: none;
 		-webkit-appearance: none;
+	}
+	.project-card.is-wide img {
+		object-fit: contain;
 	}
 	.shade {
 		display: none;
