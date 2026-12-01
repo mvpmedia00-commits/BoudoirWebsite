@@ -111,7 +111,7 @@ const homeSchema = {
 								muted
 								loop
 								playsinline
-								preload="auto"
+								preload="metadata"
 								poster="/media/hero/hero-light-poster.jpg"
 								aria-hidden="true"
 								data-hero-title-video
@@ -530,6 +530,10 @@ const homeSchema = {
 			new IntersectionObserver(([entry]) => {
 				const offscreen = !entry.isIntersecting;
 				heroWall.classList.toggle('is-offscreen', offscreen);
+				if (titleVideo) {
+					if (offscreen || stillsOnly) titleVideo.pause();
+					else void titleVideo.play().catch(() => {});
+				}
 				heroWall.querySelectorAll<HTMLVideoElement>('video[data-hydrated]').forEach((video) => {
 					if (offscreen) video.pause();
 					else void video.play().catch(() => {});

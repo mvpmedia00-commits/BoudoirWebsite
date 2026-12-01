@@ -21,7 +21,7 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		<p class="eyebrow"><a href="/gallery">Portfolio</a></p>
 		<h1>{title}</h1>
 		<p>{description}</p>
-		<p class="gallery-hint">Drag images to rearrange them. Select any image to view it larger.</p>
+		<p class="gallery-hint"><span class="drag-hint">Drag images to rearrange them. </span>Select a photo to see it full size.</p>
 	</section>
 
 	<section class="stage-shell">
@@ -293,9 +293,20 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		let moved = false;
 		const baseZ = Number(card.style.zIndex || 1);
 		let previousZ = baseZ;
+		let dragFrame = 0;
+		let maxX = 0;
+		let nextX = 0;
+		let nextY = 0;
+
+		const flushDrag = () => {
+			cancelAnimationFrame(dragFrame);
+			dragFrame = 0;
+			applyTransform(card, nextX, nextY);
+		};
 
 		card.addEventListener('pointerdown', (event: PointerEvent) => {
-			if (isMobile) return;
+			if (isMobile || event.button !== 0) return;
+			maxX = stage instanceof HTMLElement ? Math.max(0, stage.clientWidth - card.offsetWidth) : Infinity;
 			pointerId = event.pointerId;
 			startClientX = event.clientX;
 			startClientY = event.clientY;
@@ -315,8 +326,9 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 			if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
 			if (!moved) return;
 			// Keep the card inside the canvas: no sideways overflow, and not above the top edge.
-			const maxX = stage instanceof HTMLElement ? stage.clientWidth - card.offsetWidth : Infinity;
-			applyTransform(card, Math.min(Math.max(originX + dx, 0), Math.max(maxX, 0)), Math.max(originY + dy, 0));
+			nextX = Math.min(Math.max(originX + dx, 0), maxX);
+			nextY = Math.max(originY + dy, 0);
+			if (!dragFrame) dragFrame = requestAnimationFrame(flushDrag);
 			event.preventDefault();
 		});
 
@@ -326,6 +338,7 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 				card.releasePointerCapture?.(event.pointerId);
 			pointerId = -1;
 			if (moved) {
+				flushDrag();
 				saveCardPosition(card);
 				fitStageHeight(card);
 				return;
@@ -337,6 +350,9 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 
 		card.addEventListener('pointercancel', (event: PointerEvent) => {
 			if (event.pointerId !== pointerId) return;
+			cancelAnimationFrame(dragFrame);
+			dragFrame = 0;
+			if (moved) applyTransform(card, originX, originY);
 			card.classList.remove('dragging');
 				card.style.zIndex = String(previousZ);
 			pointerId = -1;
@@ -344,10 +360,11 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 
 		card.addEventListener('click', (event: MouseEvent) => {
 			event.preventDefault();
+			if (isMobile) openLightbox(galleryItems[Number(card.dataset.index)], card);
 		});
 
 		card.addEventListener('keydown', (event: KeyboardEvent) => {
-			if (event.key === 'Enter' || event.key === ' ') {
+			if (!isMobile && (event.key === 'Enter' || event.key === ' ')) {
 				event.preventDefault();
 				const idx = Number(card.dataset.index || -1);
 				openLightbox(galleryItems[idx], card);
@@ -459,6 +476,7 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 	}
 	.project-card.dragging {
 		cursor: grabbing;
+		will-change: transform;
 	}
 	.media-wrap {
 		position: relative;
@@ -524,6 +542,7 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		position: relative;
 		width: min(1200px, calc(100% - 2rem));
 		max-height: calc(100vh - 2rem);
+		max-height: calc(100dvh - 2rem);
 		overflow: hidden;
 		background: #111;
 		border: 1px solid rgba(255, 255, 255, 0.14);
@@ -567,6 +586,7 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		height: 100%;
 		max-width: 100%;
 		max-height: calc(100vh - 2rem);
+		max-height: calc(100dvh - 2rem);
 		object-fit: contain;
 	}
 	.lightbox-media {
@@ -575,6 +595,7 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		justify-content: center;
 		background: #0a0a0a;
 		min-height: calc(100vh - 2rem);
+		min-height: calc(100dvh - 2rem);
 		overflow: hidden;
 	}
 	.sr-only {
@@ -588,7 +609,7 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		white-space: nowrap;
 		border: 0;
 	}
-	body.lightbox-open {
+	:global(body.lightbox-open) {
 		overflow: hidden;
 	}
 	@media (max-width: 980px) {
@@ -631,13 +652,15 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		}
 		.lightbox-media img {
 			max-height: calc(100vh - 2rem);
+			max-height: calc(100dvh - 2rem);
 		}
 	}
 	@media (max-width: 620px) {
+		.drag-hint { display: none; }
 		.stage {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: 0.65rem 0.35rem;
-			padding: 0 0.7rem;
+			gap: 0.9rem 0.65rem;
+			padding: 0 0.85rem;
 		}
 	}
 	@keyframes spin {
