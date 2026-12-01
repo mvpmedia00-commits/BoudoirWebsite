@@ -1,0 +1,144 @@
+---
+import { GALLERY_CATEGORIES } from '../../data/galleryMedia';
+import { PORTFOLIO_PHOTOS, SAFE_GALLERY_PHOTOS, coverForSlug } from '../../data/siteMedia';
+import { galleryPreview, gallerySrcset } from '../../lib/galleryImages';
+
+const explicitCovers = {
+	boudoir: PORTFOLIO_PHOTOS.boudoir[0],
+	'artistic-nude': coverForSlug('artistic-nude')!,
+	'body-paint': PORTFOLIO_PHOTOS.bodyPaint[0],
+	'editorial-portrait': PORTFOLIO_PHOTOS.editorial[1]
+};
+---
+<div class="selector" data-portfolio-selector aria-label="Gallery selector">
+	<div class="viewport">
+		<div class="wheel">
+			{GALLERY_CATEGORIES.map(({ slug, label }, index) => {
+				const explicit = explicitCovers[slug];
+				const safe = slug === 'editorial-portrait' ? explicit : SAFE_GALLERY_PHOTOS[slug][0];
+				return (
+					<a class="gallery-card" href={`/gallery/${slug}`} style={`--face:${index * 90}deg`}
+						data-gallery-face data-track data-track-element={`home_category_${slug.replaceAll('-', '_')}`}>
+						{explicit !== safe && <img data-explicit src={galleryPreview(explicit, 640)} srcset={gallerySrcset(explicit)} sizes="(max-width: 600px) 56vw, 290px" alt="" loading="lazy" decoding="async" />}
+						<img data-safe={explicit !== safe || undefined} src={galleryPreview(safe, 640)} srcset={gallerySrcset(safe)} sizes="(max-width: 600px) 56vw, 290px" alt="" loading="lazy" decoding="async" />
+						<span>{label}</span>
+					</a>
+				);
+			})}
+		</div>
+	</div>
+	<div class="controls" data-controls hidden>
+		<button type="button" data-turn="-1" aria-label="Previous gallery">←</button>
+		<div class="choices" aria-label="Choose a gallery">
+			{GALLERY_CATEGORIES.map(({ label }, index) => <button type="button" data-choice={index} aria-label={label} aria-pressed={index === 0}><span></span></button>)}
+		</div>
+		<button type="button" data-turn="1" aria-label="Next gallery">→</button>
+	</div>
+	<p class="sr-only" aria-live="polite" data-current></p>
+</div>
+
+<script>
+	for (const selector of document.querySelectorAll<HTMLElement>('[data-portfolio-selector]')) {
+		const wheel = selector.querySelector<HTMLElement>('.wheel')!;
+		const cards = [...wheel.querySelectorAll<HTMLAnchorElement>('[data-gallery-face]')];
+		const choices = [...selector.querySelectorAll<HTMLButtonElement>('[data-choice]')];
+		const current = selector.querySelector<HTMLElement>('[data-current]')!;
+		let turn = 0;
+
+		function rotate(step: number) {
+			turn += step;
+			const active = (turn % cards.length + cards.length) % cards.length;
+			wheel.style.setProperty('--turn', `${-turn * 90}deg`);
+			cards.forEach((card, i) => {
+				card.toggleAttribute('data-current-face', i === active);
+				card.inert = i !== active;
+			});
+			choices.forEach((choice, i) => choice.setAttribute('aria-pressed', String(i === active)));
+			current.textContent = choices[active].getAttribute('aria-label');
+		}
+		for (const button of selector.querySelectorAll<HTMLButtonElement>('[data-turn]')) {
+			button.addEventListener('click', () => rotate(Number(button.dataset.turn)));
+		}
+		choices.forEach((choice, index) => choice.addEventListener('click', () => {
+			const active = (turn % cards.length + cards.length) % cards.length;
+			const offset = index - active;
+			rotate(offset > 2 ? offset - cards.length : offset < -2 ? offset + cards.length : offset);
+		}));
+		selector.addEventListener('keydown', (event) => {
+			if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+			event.preventDefault();
+			const refocus = cards.includes(document.activeElement as HTMLAnchorElement);
+			rotate(event.key === 'ArrowRight' ? 1 : -1);
+			if (refocus) wheel.querySelector<HTMLAnchorElement>('[data-current-face]')?.focus();
+		});
+		rotate(0);
+		selector.dataset.ready = '';
+		selector.querySelector<HTMLElement>('[data-controls]')!.hidden = false;
+	}
+</script>
+
+<style>
+	.selector { margin-top: 1.2rem; }
+	.wheel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+	.gallery-card {
+		position: relative;
+		display: block;
+		aspect-ratio: 4 / 5;
+		background: #16100e;
+		color: #fff1d0;
+		border: 1px solid #a88043;
+		text-decoration: none;
+	}
+	.gallery-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+	.gallery-card span {
+		position: absolute;
+		inset: auto 0 0;
+		padding: 1.7rem .75rem .6rem;
+		background: linear-gradient(transparent, #100c0be8);
+		font: 600 clamp(1.15rem, 4vw, 1.85rem) 'Cormorant Garamond', Georgia, serif;
+		text-align: center;
+	}
+	[data-ready] { --card: clamp(9rem, 52vw, 18rem); --radius: calc(var(--card) * .55); }
+	[data-ready] .viewport {
+		display: grid;
+		place-items: center;
+		perspective: 850px;
+		overflow: hidden;
+		padding: .85rem 0;
+	}
+	[data-ready] .wheel {
+		width: var(--card);
+		aspect-ratio: 4 / 5;
+		position: relative;
+		display: block;
+		transform-style: preserve-3d;
+		transform: translateZ(calc(-1 * var(--radius))) rotateY(calc(var(--turn, 0deg) - 13deg));
+		transition: transform 640ms cubic-bezier(.2,.72,.2,1);
+	}
+	[data-ready] .gallery-card {
+		position: absolute;
+		inset: 0;
+		transform: rotateY(var(--face)) translateZ(var(--radius));
+		backface-visibility: hidden;
+		box-shadow: 0 14px 24px #0008;
+	}
+	.controls:not([hidden]), .choices { display: flex; align-items: center; justify-content: center; gap: .4rem; }
+	.controls { margin-top: .5rem; }
+	.controls button {
+		display: grid;
+		place-items: center;
+		min-width: 44px;
+		min-height: 44px;
+		border: 1px solid #a88043;
+		border-radius: 50%;
+		color: #fff1d0;
+		background: #201611;
+		cursor: pointer;
+	}
+	.choices button { border-color: transparent; background: transparent; }
+	.choices button span { width: .5rem; height: .5rem; border-radius: 50%; background: #987e64; }
+	.choices button[aria-pressed='true'] span { background: #f9d488; box-shadow: 0 0 0 3px #846137; }
+	.controls button:focus-visible, .gallery-card:focus-visible { outline: 2px solid #f9d488; outline-offset: 3px; }
+	@media (max-width: 600px) { .wheel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+	@media (prefers-reduced-motion: reduce) { [data-ready] .wheel { transition: none; } }
+</style>

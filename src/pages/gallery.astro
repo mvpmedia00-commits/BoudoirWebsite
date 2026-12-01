@@ -6,7 +6,7 @@ import { SITE_TITLE } from '../consts';
 import { GALLERY_CATEGORIES } from '../data/galleryMedia';
 import ExplicitLock from '../components/ui/ExplicitLock.astro';
 import StripMedia from '../components/ui/StripMedia.astro';
-import { PORTFOLIO_PHOTOS, coverForSlug, SAFE_GALLERY_PHOTOS, SITE_MEDIA, STRIP_MEDIA } from '../data/siteMedia';
+import { PORTFOLIO_PHOTOS, PROCESS_VIDEO, coverForSlug, SAFE_GALLERY_PHOTOS, SITE_MEDIA, STRIP_MEDIA } from '../data/siteMedia';
 
 import { galleryPreview, gallerySrcset } from '../lib/galleryImages';
 import { publicPortfolio } from '../lib/portfolioStorage';
@@ -58,6 +58,12 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		<main class="gallery-index">
 			<section class="gallery-atmosphere">
 				<img class="atmosphere-still" src={SITE_MEDIA.about} alt="" loading="eager" />
+				{PROCESS_VIDEO.mp4 && (
+					<video class="gallery-cover-video" data-cover-video data-explicit={PROCESS_VIDEO.mature || undefined}
+						data-mature={String(PROCESS_VIDEO.mature)} data-poster={PROCESS_VIDEO.poster}
+						data-mp4={PROCESS_VIDEO.mp4} data-webm={PROCESS_VIDEO.webm} muted loop playsinline preload="none"
+						aria-hidden="true"></video>
+				)}
 				<div class="gallery-atmosphere-overlay"></div>
 				<div class="gallery-lead fade-up">
 					<p class="eyebrow">Portfolio</p>
@@ -68,6 +74,7 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 					</p>
 					<p class="lead-note">Categories marked 18+ ask you to confirm your age before viewing.</p>
 				</div>
+				<button type="button" class="cover-playback" data-cover-playback hidden>Play cover video</button>
 			</section>
 
 			<section class="gallery-grid fade-up">
@@ -128,6 +135,58 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 	</body>
 </html>
 
+<script>
+	const video = document.querySelector<HTMLVideoElement>('[data-cover-video]');
+	const control = document.querySelector<HTMLButtonElement>('[data-cover-playback]');
+	if (video && control) {
+		const root = document.documentElement;
+		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+		let visible = !('IntersectionObserver' in window);
+		let preference: boolean | undefined;
+
+		const sync = () => {
+			const allowed = video.dataset.mature !== 'true' ||
+				(root.classList.contains('explicit') && root.classList.contains('age-confirmed'));
+			control.hidden = !allowed;
+			video.style.visibility = allowed ? 'visible' : 'hidden';
+			if (!allowed || !visible) {
+				video.pause();
+				return;
+			}
+			if (video.dataset.poster && !video.poster) video.poster = video.dataset.poster;
+			if (!(preference ?? !reducedMotion.matches)) {
+				video.pause();
+				return;
+			}
+			if (!video.querySelector('source')) {
+				for (const [format, src] of [['webm', video.dataset.webm], ['mp4', video.dataset.mp4]]) {
+					if (!src) continue;
+					const source = document.createElement('source');
+					source.type = 'video/' + format;
+					source.src = src;
+					video.append(source);
+				}
+			}
+			void video.play().catch(() => {});
+		};
+		control.addEventListener('click', () => {
+			preference = video.paused;
+			sync();
+		});
+		video.addEventListener('play', () => { control.textContent = 'Pause cover video'; });
+		video.addEventListener('pause', () => { control.textContent = 'Play cover video'; });
+		new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });
+		reducedMotion.addEventListener('change', sync);
+		if ('IntersectionObserver' in window) {
+			new IntersectionObserver(([entry]) => {
+				visible = entry.isIntersecting;
+				sync();
+			}).observe(video.parentElement!);
+		}
+		sync();
+	}
+</script>
+
 <style>
 	.gallery-index {
 		padding: 0 1rem 3rem;
@@ -162,10 +221,31 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		border-radius: 0;
 		filter: saturate(1.04) contrast(1.03);
 	}
+	.gallery-cover-video {
+		position: absolute;
+		inset: 0 0 0 auto;
+		width: min(100%, 46rem);
+		height: 100%;
+		object-fit: contain;
+		object-position: center right;
+		visibility: hidden;
+	}
+	.cover-playback {
+		position: absolute;
+		z-index: 2;
+		top: .75rem;
+		right: .75rem;
+		border: 1px solid #d5be96;
+		background: #140f0de8;
+		color: #fff3dc;
+		padding: .5rem .75rem;
+		cursor: pointer;
+	}
 	.gallery-atmosphere-overlay {
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(170deg, rgba(196, 106, 123, 0.2), rgba(6, 6, 6, 0.72));
+		background: linear-gradient(90deg, #090707c9, #10070719), linear-gradient(0deg, #090707a6, transparent);
+		pointer-events: none;
 	}
 	.gallery-lead {
 		position: relative;

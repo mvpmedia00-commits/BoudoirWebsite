@@ -297,11 +297,7 @@ export const photosForSlug = (slug: string): string[] =>
 		'editorial-portrait': PORTFOLIO_PHOTOS.editorial
 	})[slug] ?? [];
 
-/**
- * Video beside "From consultation to delivery" on the homepage (vertical 9:16 clip). Host these on
- * an adult-friendly CDN (Bunny.net storage) and paste the https URLs here; until mp4 is set, the
- * section keeps its photo. mature: true plays it only in Explicit mode (PG-13 mode shows SAFE_MEDIA.process).
- */
+/** Vertical session film used as the gallery cover in 18+ mode. */
 export const PROCESS_VIDEO = {
 	// Converted from the original iPhone clip (IMG_3581, HEVC HDR) so it plays in every browser.
 	mp4: 'https://boudoir123mvp.b-cdn.net/process-body-paint.mp4',
