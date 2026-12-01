@@ -6,18 +6,17 @@ interface Props {
 	title: string;
 	description: string;
 	items: GalleryItem[];
-	openingTrio?: boolean;
 	/** Keeps dragged positions separate when more than one gallery is on the page. */
 	storageKey?: string;
 }
 
-const { title, description, items, openingTrio = false, storageKey = 'mvp_gallery_positions_v3' } = Astro.props;
+const { title, description, items, storageKey = 'mvp_gallery_positions_v3' } = Astro.props;
 const extraCanvasDepth = 1000;
 const stageHeight = items.length ? Math.max(...items.map((item) => item.y + item.h)) + extraCanvasDepth : 480;
 const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 ---
 
-<div class="gallery-root" data-gallery-root data-opening-trio={openingTrio ? 'true' : undefined} data-storage-key={storageKey}>
+<div class="gallery-root" data-gallery-root data-storage-key={storageKey}>
 <main class="gallery-main">
 	<section class="gallery-head">
 		<p class="eyebrow"><a href="/gallery">Portfolio</a></p>
@@ -32,7 +31,7 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 			{items.map((item, index) => (
 				<button
 					type="button"
-					class:list={['project-card', { 'is-wide': item.wide, 'opening-photo': openingTrio && index < 3 }]}
+					class:list={['project-card', { 'is-wide': item.wide }]}
 					data-draggable-card
 					data-index={index}
 					data-id={item.id}
@@ -44,11 +43,10 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 				>
 					<div class="media-wrap" style={`height:${item.h}px;`}>
 						<img src={galleryPreview(item.image, 640)} srcset={gallerySrcset(item.image, item.pixelWidth)}
-							sizes={openingTrio && index === 0
-								? '(max-width: 980px) 95vw, 60vw'
-								: item.wide ? '(max-width: 980px) 90vw, 450px' : '(max-width: 980px) 45vw, 240px'}
-							width={item.pixelWidth} height={item.pixelHeight} alt={item.title} loading="lazy" decoding="async" draggable="false" />
-						<div class="shade"></div>
+							sizes={item.wide ? '(max-width: 660px) 90vw, 450px' : '(max-width: 660px) 45vw, 240px'}
+							width={item.pixelWidth} height={item.pixelHeight}
+							style={item.pixelWidth && item.pixelHeight ? `--photo-ratio:${item.pixelWidth / item.pixelHeight}` : undefined}
+							alt={item.title} loading="lazy" decoding="async" draggable="false" />
 					</div>
 					<p>{item.title}</p>
 				</button>
@@ -121,8 +119,6 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 	// Desktop default layout: a grid of five columns sized to the canvas width, filling row by row.
 	// Wide (landscape) photos span two columns. Cards the visitor has dragged keep their saved spot.
 	const COLUMNS = 5;
-	const openingTrio = root.dataset.openingTrio === 'true';
-	const openingGap = openingTrio ? 24 : 0;
 	const GAP = 18;
 	const PAD = 24;
 	const CAPTION = 34;
@@ -136,21 +132,19 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		const colW = (inner - GAP * (COLUMNS - 1)) / COLUMNS;
 		const mediaH = Math.round(colW * 1.25);
 		const rowH = mediaH + CAPTION + GAP;
-		const openingHeight = openingTrio ? Math.round(colW * 1.75) : mediaH;
-		const openingOffset = openingHeight - mediaH + openingGap;
 		let col = 0;
 		let row = 0;
-		slots = galleryItems.map((item, index) => {
-			const span = openingTrio && index === 0 ? 3 : item.wide ? 2 : 1;
+		slots = galleryItems.map((item) => {
+			const span = item.wide ? 2 : 1;
 			if (col + span > COLUMNS) {
 				col = 0;
 				row += 1;
 			}
 			const slot = {
 				x: Math.round(PAD + col * (colW + GAP)),
-				y: PAD + row * rowH + (row > 0 ? openingOffset : 0),
+				y: PAD + row * rowH,
 				w: Math.round(span * colW + (span - 1) * GAP),
-				h: row === 0 ? openingHeight : mediaH
+				h: mediaH
 			};
 			col += span;
 			if (col >= COLUMNS) {
@@ -160,7 +154,7 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 			return slot;
 		});
 		const rows = col === 0 ? row : row + 1;
-		stage.style.minHeight = `${PAD * 2 + rows * rowH - GAP + CREDIT_SPACE + (rows > 0 ? openingHeight - mediaH : 0) + (rows > 1 ? openingGap : 0)}px`;
+		stage.style.minHeight = `${PAD * 2 + rows * rowH - GAP + CREDIT_SPACE}px`;
 	};
 
 	// Grow the canvas if a card was dropped below the current bottom.
@@ -393,6 +387,7 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		if (!image || !item) continue;
 		const applyOrientation = () => {
 			if (!image.naturalWidth || !image.naturalHeight) return;
+			image.style.setProperty('--photo-ratio', String(image.naturalWidth / image.naturalHeight));
 			const wide = image.naturalWidth > image.naturalHeight;
 			if (card.classList.contains('is-wide') === wide) return;
 			item.wide = wide;
@@ -494,7 +489,7 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		outline: none;
 		-webkit-tap-highlight-color: transparent;
 	}
-	.project-card:focus-visible .media-wrap {
+	.project-card:focus-visible img {
 		outline: 2px solid var(--brand-hover);
 		outline-offset: 3px;
 	}
@@ -511,18 +506,9 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		will-change: transform;
 	}
 	.media-wrap {
-		position: relative;
-		overflow: hidden;
-		border-radius: 0;
-		background: transparent;
-	}
-	.media-wrap::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		border: 2px solid transparent;
-		border-image: linear-gradient(135deg, var(--brand-hover), var(--brand-deep) 48%, var(--brand-strong) 75%, var(--brand-hover)) 1;
-		pointer-events: none;
+		display: grid;
+		place-items: center;
+		container-type: size;
 	}
 	@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
 		.project-card:not(.dragging):hover .media-wrap {
@@ -530,23 +516,17 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		}
 	}
 	.project-card img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		border: 0;
+		/* Size the image to fit inside its slot, reserving space for the frame on each edge. */
+		box-sizing: content-box;
+		width: auto;
+		width: min(calc(100cqw - 4px), calc((100cqh - 4px) * var(--photo-ratio)));
+		height: auto;
+		max-width: calc(100% - 4px);
+		max-height: calc(100% - 4px);
+		border: 2px solid var(--brand-strong);
+		border-image: linear-gradient(135deg, var(--brand-hover), var(--brand-deep) 48%, var(--brand-strong) 75%, var(--brand-hover)) 1;
 		border-radius: 0;
-		background: transparent;
-		box-shadow: none;
-		outline: none;
 		pointer-events: none;
-		-webkit-appearance: none;
-	}
-	.project-card.is-wide img,
-	.project-card.opening-photo img {
-		object-fit: contain;
-	}
-	.shade {
-		display: none;
 	}
 	.project-card p {
 		margin: 0.35rem 0 0;
@@ -692,9 +672,6 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		}
 		.project-card.is-wide .media-wrap {
 			aspect-ratio: 3 / 2;
-		}
-		.opening-photo:not(.is-wide) {
-			margin-bottom: .8rem;
 		}
 		.credit {
 			position: static;

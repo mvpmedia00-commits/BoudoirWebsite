@@ -39,23 +39,7 @@ const safeDescriptions = {
 	'editorial-portrait': 'Portraits, fashion, and styled personal stories.'
 };
 const safeItems = itemsFor('safe', safeDescriptions[category.slug]);
-const explicitItems = itemsFor('explicit', category.description);
-const bodyPaintOpening = [
-	['bodypaint-02-wide.jpg', 'Under Blacklight'],
-	['bodypaint-04.jpg', 'Fluorescent Portrait'],
-	['uv-bodypaint-img_5836.jpeg', 'Paint in Detail']
-] as const;
-const openingPhotos = category.slug === 'body-paint' && !preview && portfolio.revision === 'built-in'
-	? bodyPaintOpening.flatMap(([filename, title]) => {
-		const item = explicitItems.find(({ image }) => image.split('?')[0].endsWith('/' + filename));
-		return item ? [{ ...item, title }] : [];
-	})
-	: [];
-const openingTrio = openingPhotos.length === 3;
-const openingIds = new Set(openingPhotos.map(({ id }) => id));
-const items = openingTrio
-	? [...openingPhotos, ...explicitItems.filter(({ id }) => !openingIds.has(id))]
-	: explicitItems;
+const items = itemsFor('explicit', category.description);
 ---
 
 <!doctype html>
@@ -66,7 +50,7 @@ const items = openingTrio
 	<body>
 		<Header />
 		{(!preview || preview === 'explicit') && <div id="gallery" data-explicit={preview ? undefined : true}>
-			<GalleryCanvas title={category.label} description={category.description} items={items} openingTrio={openingTrio} storageKey={`mvp_gallery_positions_${preview ? 'draft_' : ''}nsfw_${category.slug}`} />
+			<GalleryCanvas title={category.label} description={category.description} items={items} storageKey={`mvp_gallery_positions_${preview ? 'draft_' : ''}nsfw_${category.slug}`} />
 		</div>}
 		{(!preview || preview === 'safe') && <div data-safe={preview ? undefined : true}>
 			<GalleryCanvas
