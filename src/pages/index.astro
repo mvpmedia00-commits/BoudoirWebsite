@@ -2,13 +2,14 @@
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
-import PortfolioSelector from '../components/gallery/PortfolioSelector.astro';
+import ExplicitLock from '../components/ui/ExplicitLock.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import {
 	ART_DIRECTION,
 	BUNNY_STORAGE_ORIGIN,
 	HERO_COLUMNS,
 	PORTFOLIO_PHOTOS,
+	coverForSlug,
 	SAFE_HERO_COLUMNS,
 	SAFE_MEDIA,
 	SECTION_VIDEOS,
@@ -144,7 +145,47 @@ const homeSchema = {
 						<p class="section-kicker">Portfolio</p>
 						<h2 class="heading-accent">Explore the portfolio</h2>
 					</div>
-					<PortfolioSelector />
+					<div class="category-grid">
+						<a class="category-card" href="/gallery/boudoir" data-track data-track-element="home_category_boudoir">
+							<div class="art-frame">
+								<img data-explicit src={PORTFOLIO_PHOTOS.boudoir[0]} alt="Boudoir category preview" loading="lazy" />
+								<img data-safe src={SAFE_MEDIA.boudoirCover} alt="Boudoir category preview" loading="lazy" />
+							</div>
+							<div class="category-copy">
+								<h3>Boudoir</h3>
+								<p>Private sessions with intentional direction and discreet delivery.</p>
+							</div>
+						</a>
+						<a class="category-card" href="/gallery/artistic-nude" data-track data-track-element="home_category_artistic_nude">
+							<div class="art-frame">
+								<img data-explicit src={coverForSlug('artistic-nude')} alt="Artistic nude category preview" loading="lazy" />
+								<ExplicitLock label="Artistic Nude" />
+							</div>
+							<div class="category-copy">
+								<h3>Artistic Nude</h3>
+								<p>Fine-art portraiture built around composition, form, and cinematic mood.</p>
+							</div>
+						</a>
+						<a class="category-card" href="/gallery/body-paint" data-track data-track-element="home_category_body_paint">
+							<div class="art-frame">
+								<img data-explicit src={PORTFOLIO_PHOTOS.bodyPaint[0]} alt="Body paint category preview" loading="lazy" />
+								<ExplicitLock label="Body Paint" />
+							</div>
+							<div class="category-copy">
+								<h3>Body Paint</h3>
+								<p>Creative body-art concepts with styling and editorial production value.</p>
+							</div>
+						</a>
+						<a class="category-card" href="/gallery/editorial-portrait" data-track data-track-element="home_category_editorial_portrait">
+							<div class="art-frame">
+								<img src={PORTFOLIO_PHOTOS.editorial[1]} alt="Editorial portrait category preview" loading="lazy" />
+							</div>
+							<div class="category-copy">
+								<h3>Editorial Portrait</h3>
+								<p>Portraits for creators, brands, and personal stories, with no nudity.</p>
+							</div>
+						</a>
+					</div>
 				</section>
 
 				<section class="immersive-reel section--rose fade-up">
@@ -860,6 +901,46 @@ const homeSchema = {
 	}
 	.identity-moodboard .art-frame {
 		aspect-ratio: 4 / 5;
+	}
+	.category-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem;
+		margin-top: 0.95rem;
+	}
+	.category-card {
+		background: transparent;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+		color: #eaeaea;
+		text-decoration: none;
+		display: grid;
+		grid-template-columns: 0.95fr 1.05fr;
+		min-height: 220px;
+	}
+	.category-card .art-frame {
+		aspect-ratio: 4 / 5;
+		border-radius: 0;
+		box-shadow: none;
+	}
+	.category-copy {
+		padding: 0.95rem;
+		display: grid;
+		align-content: center;
+		gap: 0.45rem;
+	}
+	.category-copy h3 {
+		margin: 0;
+		font-size: 1.35rem;
+		font-family: 'Cormorant Garamond', 'Times New Roman', serif;
+		color: #d5be96;
+	}
+	.category-copy p {
+		margin: 0;
+		font-size: 0.86rem;
+		line-height: 1.6;
+		color: #b7b7b7;
 	}
 	.privacy-block {
 		background: #151515;
@@ -1579,8 +1660,13 @@ const homeSchema = {
 		.case-strip {
 			min-height: auto;
 		}
+		.category-grid,
 		.process-block > .process-grid {
 			grid-template-columns: 1fr;
+		}
+		.category-card {
+			grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+			min-height: auto;
 		}
 		.statement-band {
 			padding: 1rem 0.85rem;

@@ -297,7 +297,7 @@ export const photosForSlug = (slug: string): string[] =>
 		'editorial-portrait': PORTFOLIO_PHOTOS.editorial
 	})[slug] ?? [];
 
-/** Vertical session film beside the homepage gallery choices in 18+ mode. */
+/** Vertical body-paint session film for 18+ use. */
 export const PROCESS_VIDEO = {
 	// Converted from the original iPhone clip (IMG_3581, HEVC HDR) so it plays in every browser.
 	mp4: 'https://boudoir123mvp.b-cdn.net/process-body-paint.mp4',
