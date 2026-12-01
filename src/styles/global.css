@@ -503,3 +503,16 @@ video {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+
+@keyframes image-hover-bounce {
+  0%, 100% { translate: 0 0; }
+  38% { translate: 0 -5px; }
+  67% { translate: 0 1px; }
+  84% { translate: 0 -1px; }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  img:hover:not([data-draggable-card] img) {
+    animation: image-hover-bounce 440ms ease-out;
+  }
+}

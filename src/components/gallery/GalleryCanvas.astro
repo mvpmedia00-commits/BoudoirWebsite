@@ -487,10 +487,9 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		outline: none;
 		-webkit-tap-highlight-color: transparent;
 	}
-	.project-card:focus,
-	.project-card:focus-visible {
-		outline: none;
-		box-shadow: none;
+	.project-card:focus-visible .media-wrap {
+		outline: 2px solid #fff0c4;
+		outline-offset: 3px;
 	}
 	.project-card::before,
 	.project-card::after {
@@ -509,7 +508,19 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		overflow: hidden;
 		border-radius: 0;
 		background: transparent;
-		box-shadow: none;
+	}
+	.media-wrap::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border: 2px solid transparent;
+		border-image: linear-gradient(135deg, #f4d68c, #9c712f 48%, #d2a652 75%, #f2cd78) 1;
+		pointer-events: none;
+	}
+	@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+		.project-card:not(.dragging):hover .media-wrap {
+			animation: image-hover-bounce 440ms ease-out;
+		}
 	}
 	.project-card img {
 		width: 100%;
