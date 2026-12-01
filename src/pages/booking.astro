@@ -41,7 +41,8 @@ const steps = [
 						answered privately.
 					</p>
 
-					<h2>Sessions</h2>
+					<h2>Sessions and pricing</h2>
+					<p>Share the session you have in mind and we’ll send a custom quote before you choose a date. Your quote will outline the shoot, any styling or location costs, and what’s included in delivery.</p>
 					<ul class="sessions">
 						{sessions.map((session) => (
 							<li>
@@ -55,9 +56,23 @@ const steps = [
 					<ol class="steps">
 						{steps.map((step) => <li>{step}</li>)}
 					</ol>
+					<h2>First-session questions</h2>
+					<details>
+						<summary>Do I need posing experience?</summary>
+						<p>No. We guide you through poses and adjust them to what feels comfortable for you.</p>
+					</details>
+					<details>
+						<summary>What should I bring?</summary>
+						<p>Bring outfit ideas you feel comfortable in. During the consultation we’ll discuss wardrobe, styling, and anything the set requires.</p>
+					</details>
+					<details>
+						<summary>How will I receive my photos?</summary>
+						<p>Your finished images are delivered privately. We’ll confirm the delivery timeline and what’s included before you book.</p>
+					</details>
 				</div>
 
 				<div class="booking-form">
+					<p>We’ll discuss privacy and any permission to share images before your session.</p>
 					<LeadForm niche="boudoir" source="booking-page" chooseSession />
 					<p class="direct">Prefer email? Write to <a href="mailto:hello@mvpmedia.studio">hello@mvpmedia.studio</a>.</p>
 				</div>
