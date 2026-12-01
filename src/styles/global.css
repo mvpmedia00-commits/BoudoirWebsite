@@ -1,19 +1,23 @@
 :root {
-  --bg: #050505;
-  --surface: #0c0c0c;
-  --surface-elevated: #121212;
-  --text-primary: #f2f2f2;
-  --text-muted: #a1a1a1;
-  --brand-strong: #d4c2a1;
-  --brand-deep: #9d875f;
-  --brand-rose: #c46a7b;
-  --brand-amber: #f0a45d;
-  --stroke: rgba(255, 255, 255, 0.12);
+  --bg: #110e0c;
+  --surface: #191411;
+  --surface-elevated: #241c17;
+  --surface-hover: #30241d;
+  --text-primary: #f7eee6;
+  --text-muted: #c2b2a6;
+  --brand-strong: #dfbf88;
+  --brand-deep: #ba9b71;
+  --brand-hover: #f2d9ad;
+  --brand-ink: #20160e;
+  --brand-rose: #bd8790;
+  --brand-amber: #d1a16b;
+  --stroke: #dfbf8829;
+  --stroke-accent: #dfbf887a;
   --radius: 18px;
   --shadow-soft: 0 18px 42px rgba(0, 0, 0, 0.45);
-  --bg-warm-gradient: radial-gradient(circle at top, #1b1410 0%, #050505 55%, #020202 100%);
-  --bg-rose-gradient: linear-gradient(135deg, #1a1013 0%, #2a1518 40%, #050505 100%);
-  --bg-amber-gradient: linear-gradient(135deg, #1b140c 0%, #2b1b10 40%, #050505 100%);
+  --bg-warm-gradient: radial-gradient(ellipse at top, #241a14, var(--bg) 65%);
+  --bg-rose-gradient: linear-gradient(135deg, #2a1a1d, var(--surface) 80%);
+  --bg-amber-gradient: linear-gradient(135deg, #2b2017, var(--surface) 85%);
 }
 
 @font-face {
@@ -85,11 +89,11 @@ section + section {
 }
 
 .section--dark {
-  background: radial-gradient(circle at bottom, #000 0%, #050505 40%, #020202 100%);
+  background: var(--bg);
 }
 
 .section--statement {
-  background: radial-gradient(circle at top, #2b1518 0%, #050505 55%, #020202 100%);
+  background: var(--bg-rose-gradient);
   text-align: center;
 }
 
@@ -135,7 +139,12 @@ a {
 }
 
 a:hover {
-  color: #f2dec0;
+  color: var(--brand-hover);
+}
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--brand-hover);
+  outline-offset: 3px;
 }
 
 img {
@@ -258,12 +267,12 @@ video {
 
 .btn-solid {
   background: var(--brand-strong);
-  color: #090909;
+  color: var(--brand-ink);
 }
 
 .btn-solid:hover {
-  background: #f1dfbe;
-  color: #090909;
+  background: var(--brand-hover);
+  color: var(--brand-ink);
 }
 
 .btn-ghost {

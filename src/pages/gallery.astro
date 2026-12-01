@@ -131,7 +131,7 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 <style>
 	.gallery-index {
 		padding: 0 1rem 3rem;
-		background: radial-gradient(circle at top, #1b1410 0%, #050505 55%, #020202 100%);
+		background: var(--bg-warm-gradient);
 		position: relative;
 	}
 	.gallery-index::before {
@@ -139,8 +139,8 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		position: absolute;
 		inset: 0;
 		background:
-			radial-gradient(circle at 20% 0%, rgba(196, 106, 123, 0.23), transparent 55%),
-			radial-gradient(circle at 80% 100%, rgba(240, 164, 93, 0.16), transparent 55%);
+			radial-gradient(circle at 20% 0%, #bd879020, transparent 55%),
+			radial-gradient(circle at 80% 100%, #d1a16b18, transparent 55%);
 		mix-blend-mode: soft-light;
 		pointer-events: none;
 	}
@@ -187,7 +187,7 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		font-size: 0.8rem;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
-		color: #d5be96;
+		color: var(--brand-strong);
 	}
 	.gallery-grid {
 		position: relative;
@@ -199,10 +199,10 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		gap: 1rem;
 	}
 	.category-card {
-		background: #131313;
-		border: 1px solid rgba(213, 190, 150, 0.22);
+		background: var(--surface);
+		border: 1px solid var(--stroke);
 		text-decoration: none;
-		color: #e5e5e5;
+		color: var(--text-primary);
 		display: grid;
 		grid-template-columns: 1fr;
 		overflow: hidden;
@@ -238,35 +238,35 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		margin: 0;
 		font-family: 'Cormorant Garamond', 'Times New Roman', serif;
 		font-size: clamp(1.5rem, 3vw, 2.2rem);
-		color: #d5be96;
+		color: var(--brand-strong);
 	}
 	.category-card p {
 		margin: 0;
 		line-height: 1.55;
-		color: #bdbdbd;
+		color: var(--text-muted);
 	}
 	.category-card .card-kicker {
 		font-size: 0.65rem;
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
-		color: #d5be96;
+		color: var(--brand-strong);
 	}
 	.category-card .category-mood {
 		font-size: 0.82rem;
-		color: #c4b6af;
+		color: var(--text-muted);
 	}
 	.category-card span {
 		font-size: 0.73rem;
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
-		color: #f6f6f6;
+		color: var(--text-primary);
 		transform: translateY(4px);
 		opacity: 0.84;
 		transition: transform 220ms ease, opacity 220ms ease;
 	}
 	.category-card:hover {
-		border-color: rgba(213, 190, 150, 0.46);
-		background: #1a1a1a;
+		border-color: var(--stroke-accent);
+		background: var(--surface-hover);
 	}
 	.category-card:hover .category-media img {
 		transform: scale(1.04);
@@ -285,7 +285,7 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		margin: 0 auto 1.7rem;
 		overflow: hidden;
 		border: 1px solid rgba(213, 190, 150, 0.2);
-		background: #101010;
+		background: var(--surface);
 	}
 	.featured-track {
 		display: flex;
@@ -308,7 +308,7 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		margin: 0 auto 1.8rem;
 		padding: 1.15rem 1rem;
 		border: 1px solid rgba(196, 106, 123, 0.24);
-		background: linear-gradient(135deg, #2a1518 0%, #0c0c0c 100%);
+		background: var(--bg-rose-gradient);
 	}
 	.creator-reassurance h2 {
 		margin: 0;
@@ -352,11 +352,11 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		margin: 0;
 		font-family: 'Cormorant Garamond', 'Times New Roman', serif;
 		font-size: clamp(1.6rem, 3.4vw, 2.6rem);
-		color: #d5be96;
+		color: var(--brand-strong);
 	}
 	.category-cta p {
 		margin: 0.5rem 0 0.8rem;
-		color: #b9b9b9;
+		color: var(--text-muted);
 		max-width: 68ch;
 	}
 	.fade-up {

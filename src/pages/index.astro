@@ -525,7 +525,7 @@ const homeSchema = {
 		padding-top: 0;
 	}
 	.homepage {
-		background: radial-gradient(circle at top, #1b1410 0%, #050505 55%, #020202 100%);
+		background: var(--bg-warm-gradient);
 		position: relative;
 	}
 	.homepage::before {
@@ -534,8 +534,8 @@ const homeSchema = {
 		inset: 0;
 		pointer-events: none;
 		background:
-			radial-gradient(circle at 20% 0%, rgba(196, 106, 123, 0.22), transparent 55%),
-			radial-gradient(circle at 80% 100%, rgba(240, 164, 93, 0.16), transparent 55%);
+			radial-gradient(circle at 20% 0%, #bd879020, transparent 55%),
+			radial-gradient(circle at 80% 100%, #d1a16b18, transparent 55%);
 		mix-blend-mode: soft-light;
 	}
 	.hero {
@@ -544,7 +544,7 @@ const homeSchema = {
 		border-bottom: 1px solid var(--stroke);
 		overflow: hidden;
 		padding: 5.6rem 1rem 2.8rem;
-		background: #070707;
+		background: var(--bg);
 	}
 	.hero-media-wall {
 		position: absolute;
@@ -613,12 +613,12 @@ const homeSchema = {
 	.hero-glow-left {
 		left: -18rem;
 		top: -18rem;
-		background: rgba(255, 110, 128, 0.24);
+		background: #bd879027;
 	}
 	.hero-glow-right {
 		right: -16rem;
 		bottom: -20rem;
-		background: rgba(180, 140, 88, 0.2);
+		background: #d1a16b24;
 	}
 	.hero-content-wrap {
 		position: relative;
@@ -655,7 +655,7 @@ const homeSchema = {
 		text-transform: uppercase;
 		letter-spacing: 0.18em;
 		font-size: 0.68rem;
-		color: #d5be96;
+		color: var(--brand-strong);
 		padding-left: 1rem;
 	}
 	.hero-strap {
@@ -663,13 +663,13 @@ const homeSchema = {
 		text-transform: uppercase;
 		letter-spacing: 0.09em;
 		font-size: 0.7rem;
-		color: #9f9f9f;
+		color: var(--text-muted);
 		padding-left: 1rem;
 	}
 	.hero-location {
 		margin: 0 0 0.85rem;
 		font-size: 0.7rem;
-		color: #7f7f7f;
+		color: var(--text-muted);
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
 		padding-left: 1rem;
@@ -698,7 +698,7 @@ const homeSchema = {
 		display: grid;
 		place-items: start;
 		margin-bottom: 0.7rem;
-		background: #0c0c0c;
+		background: var(--surface);
 		width: min(900px, 100%);
 		margin-left: 1rem;
 	}
@@ -719,7 +719,7 @@ const homeSchema = {
 	.hero-sub {
 		max-width: 57ch;
 		font-size: 0.96rem;
-		color: #b6b6b6;
+		color: var(--text-muted);
 		margin: 0 0 0.7rem;
 		line-height: 1.7;
 		padding-left: 1rem;
@@ -741,13 +741,13 @@ const homeSchema = {
 		padding-bottom: 0.82rem;
 	}
 	.hero-actions .btn-solid {
-		background: #d5be96;
-		color: #0e0e0e;
-		border-color: #d5be96;
+		background: var(--brand-strong);
+		color: var(--brand-ink);
+		border-color: var(--brand-strong);
 	}
 	.hero-actions .btn-solid:hover {
-		background: #e0cda9;
-		border-color: #e0cda9;
+		background: var(--brand-hover);
+		border-color: var(--brand-hover);
 	}
 	.hero-actions .btn-ghost {
 		background: rgba(0, 0, 0, 0.18);
@@ -775,7 +775,7 @@ const homeSchema = {
 	.hero-meta span {
 		background: transparent;
 		border: 0;
-		color: #adadad;
+		color: var(--text-muted);
 		padding: 0;
 		font-size: 0.68rem;
 		letter-spacing: 0.14em;
@@ -808,7 +808,7 @@ const homeSchema = {
 		font-size: 0.66rem;
 		text-transform: uppercase;
 		letter-spacing: 0.14em;
-		color: #d5be96;
+		color: var(--brand-strong);
 	}
 	.section-head h2 {
 		margin: 0;
@@ -835,7 +835,7 @@ const homeSchema = {
 	.immersive-reel {
 		padding: 1rem;
 		border: 1px solid rgba(196, 106, 123, 0.26);
-		background: linear-gradient(135deg, #2a1518 0%, #090909 100%);
+		background: var(--bg-rose-gradient);
 	}
 	.reel-grid {
 		display: grid;
@@ -884,8 +884,8 @@ const homeSchema = {
 	}
 	.identity-statement {
 		padding: 1.1rem;
-		border: 1px solid rgba(213, 190, 150, 0.22);
-		background: linear-gradient(135deg, #101010 0%, #070707 100%);
+		border: 1px solid var(--stroke);
+		background: linear-gradient(135deg, var(--surface-elevated), var(--bg));
 	}
 	.identity-statement p {
 		margin: 0.65rem 0 0;
@@ -913,7 +913,7 @@ const homeSchema = {
 		border: 0;
 		border-radius: 0;
 		box-shadow: none;
-		color: #eaeaea;
+		color: var(--text-primary);
 		text-decoration: none;
 		display: grid;
 		grid-template-columns: 0.95fr 1.05fr;
@@ -934,17 +934,17 @@ const homeSchema = {
 		margin: 0;
 		font-size: 1.35rem;
 		font-family: 'Cormorant Garamond', 'Times New Roman', serif;
-		color: #d5be96;
+		color: var(--brand-strong);
 	}
 	.category-copy p {
 		margin: 0;
 		font-size: 0.86rem;
 		line-height: 1.6;
-		color: #b7b7b7;
+		color: var(--text-muted);
 	}
 	.privacy-block {
-		background: #151515;
-		border: 1px solid rgba(213, 190, 150, 0.22);
+		background: var(--surface);
+		border: 1px solid var(--stroke);
 		padding: 1rem;
 		display: grid;
 		gap: 0.7rem;
@@ -953,7 +953,7 @@ const homeSchema = {
 		margin: 0;
 		font-size: 0.9rem;
 		line-height: 1.65;
-		color: #bcbcbc;
+		color: var(--text-muted);
 	}
 	.privacy-block ul {
 		margin: 0;
@@ -970,7 +970,7 @@ const homeSchema = {
 		margin-top: 0.95rem;
 	}
 	.process-grid article {
-		background: #171717;
+		background: var(--surface-elevated);
 		border: 1px solid rgba(255, 255, 255, 0.1);
 		padding: 0.85rem;
 		display: grid;
@@ -981,18 +981,18 @@ const homeSchema = {
 		font-size: 0.66rem;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
-		color: #d5be96;
+		color: var(--brand-strong);
 	}
 	.process-grid h3 {
 		margin: 0;
 		font-size: 0.98rem;
-		color: #f0f0f0;
+		color: var(--text-primary);
 	}
 	.process-grid p {
 		margin: 0;
 		font-size: 0.82rem;
 		line-height: 1.55;
-		color: #b5b5b5;
+		color: var(--text-muted);
 	}
 	.process-block {
 		display: grid;
@@ -1059,7 +1059,7 @@ const homeSchema = {
 	.creator-focus {
 		padding: 1.1rem;
 		border: 1px solid rgba(213, 190, 150, 0.2);
-		background: linear-gradient(135deg, #1b1410 0%, #0b0b0b 100%);
+		background: var(--bg-amber-gradient);
 	}
 	.creator-grid {
 		display: grid;
@@ -1090,7 +1090,7 @@ const homeSchema = {
 		margin-top: 0.9rem;
 	}
 	.testimonials-grid article {
-		background: #151515;
+		background: var(--surface);
 		border: 1px solid rgba(213, 190, 150, 0.18);
 		padding: 0.95rem;
 		display: grid;
@@ -1107,7 +1107,7 @@ const homeSchema = {
 		font-size: 0.74rem;
 		text-transform: uppercase;
 		letter-spacing: 0.12em;
-		color: #d5be96;
+		color: var(--brand-strong);
 	}
 	.final-cta {
 		padding: 1.1rem;
@@ -1123,12 +1123,12 @@ const homeSchema = {
 		font-family: 'Cormorant Garamond', 'Times New Roman', serif;
 		font-size: clamp(1.7rem, 4.3vw, 3rem);
 		line-height: 0.96;
-		color: #d5be96;
+		color: var(--brand-strong);
 	}
 	.final-cta p {
 		margin: 0.5rem 0 0;
 		font-size: 0.9rem;
-		color: #bcbcbc;
+		color: var(--text-muted);
 	}
 	.final-cta-actions {
 		display: flex;
@@ -1140,7 +1140,7 @@ const homeSchema = {
 		margin: 0 auto;
 		padding: 1.3rem 1.1rem;
 		border: 1px solid rgba(196, 106, 123, 0.28);
-		background: linear-gradient(135deg, #2a1518 0%, #050505 100%);
+		background: var(--bg-rose-gradient);
 	}
 	.statement-band h2 {
 		margin: 0;
@@ -1187,7 +1187,7 @@ const homeSchema = {
 		line-height: 0.92;
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
-		color: #d5be96;
+		color: var(--brand-strong);
 	}
 	.intro-copy {
 		display: grid;
@@ -1209,7 +1209,7 @@ const homeSchema = {
 		display: grid;
 		grid-template-columns: 2.1fr 0.9fr;
 		min-height: 220px;
-		background: #151515;
+		background: var(--surface);
 		border: 1px solid rgba(213, 190, 150, 0.18);
 	}
 	.case-strip.reverse {
@@ -1238,7 +1238,7 @@ const homeSchema = {
 		font-size: 0.66rem;
 		text-transform: uppercase;
 		letter-spacing: 0.12em;
-		color: #d5be96;
+		color: var(--brand-strong);
 	}
 	.case-note h3 {
 		margin: 0;
@@ -1257,13 +1257,13 @@ const homeSchema = {
 		padding-bottom: 0.16rem;
 	}
 	.case-note a:hover {
-		color: #d5be96;
-		border-bottom-color: #d5be96;
+		color: var(--brand-strong);
+		border-bottom-color: var(--brand-strong);
 	}
 	.manifesto {
 		max-width: 1240px;
 		margin: 2rem auto 0;
-		background: #151515;
+		background: var(--surface);
 		border-top: 1px solid rgba(213, 190, 150, 0.3);
 		border-bottom: 1px solid rgba(213, 190, 150, 0.3);
 		padding: 1.4rem 1rem 1.3rem;
@@ -1275,12 +1275,12 @@ const homeSchema = {
 		letter-spacing: 0.08em;
 		font-size: clamp(1.4rem, 3.6vw, 2.8rem);
 		font-family: 'Cormorant Garamond', 'Times New Roman', serif;
-		color: #d5be96;
+		color: var(--brand-strong);
 	}
 	.manifesto p {
 		margin: 0;
 		font-size: 0.86rem;
-		color: #b7b7b7;
+		color: var(--text-muted);
 	}
 	.editorial-split {
 		max-width: 1240px;
@@ -1297,7 +1297,7 @@ const homeSchema = {
 		line-height: 0.98;
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
-		color: #d5be96;
+		color: var(--brand-strong);
 		font-family: 'Cormorant Garamond', 'Times New Roman', serif;
 	}
 	.split-collage {
@@ -1323,7 +1323,7 @@ const homeSchema = {
 		font-size: 0.7rem;
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
-		color: #d5be96;
+		color: var(--brand-strong);
 		text-decoration: none;
 		border-bottom: 1px solid rgba(213, 190, 150, 0.5);
 		padding-bottom: 0.16rem;
@@ -1340,7 +1340,7 @@ const homeSchema = {
 		font-size: clamp(1.5rem, 3.5vw, 2.8rem);
 		text-transform: uppercase;
 		letter-spacing: 0.06em;
-		color: #d5be96;
+		color: var(--brand-strong);
 		text-align: center;
 	}
 	.stories-grid {
@@ -1349,7 +1349,7 @@ const homeSchema = {
 		gap: 1rem;
 	}
 	.stories-grid article {
-		background: #171717;
+		background: var(--surface-elevated);
 		border: 1px solid rgba(213, 190, 150, 0.18);
 		padding: 0.8rem;
 	}
@@ -1415,11 +1415,11 @@ const homeSchema = {
 		font-size: 0.7rem;
 		text-transform: uppercase;
 		letter-spacing: 0.12em;
-		color: #d4bc97;
+		color: var(--brand-strong);
 	}
 	.kind-words p {
 		margin: 0;
-		color: #b7b7b7;
+		color: var(--text-muted);
 		font-size: 0.9rem;
 		line-height: 1.64;
 		max-width: 74ch;
@@ -1429,7 +1429,7 @@ const homeSchema = {
 		margin: 0 auto 2.2rem;
 		display: grid;
 		grid-template-columns: 1.2fr 0.75fr 0.85fr;
-		background: #151515;
+		background: var(--surface);
 		border: 1px solid rgba(213, 190, 150, 0.18);
 	}
 	.connect-portfolio {
@@ -1456,7 +1456,7 @@ const homeSchema = {
 		font-size: 0.68rem;
 		text-transform: uppercase;
 		letter-spacing: 0.1em;
-		color: #d5be96;
+		color: var(--brand-strong);
 	}
 	.connect-copy p {
 		margin: 0 0 0.5rem;
@@ -1491,7 +1491,7 @@ const homeSchema = {
 		text-transform: uppercase;
 		letter-spacing: 0.08em;
 		font-size: 1.1rem;
-		color: #d5be96;
+		color: var(--brand-strong);
 	}
 	.connect-center p,
 	.connect-form p {
@@ -1617,7 +1617,7 @@ const homeSchema = {
 		.hero-media-col {
 			border: 0;
 			border-radius: 0;
-			background: #070707;
+			background: var(--bg);
 		}
 		.hero-media-track {
 			gap: 0;
