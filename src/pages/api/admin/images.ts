@@ -21,9 +21,13 @@ export const PUT: APIRoute = async ({ request, cookies, url }) => {
 	}
 
 	try {
-		const document = normalizeImageDocument(body);
-		const result = await commitImageDocument(document);
-		return json({ ok: true, unchanged: result.unchanged, document });
+		const update = body as { document?: unknown; revision?: unknown } | null;
+		if (!update || typeof update.revision !== 'string' || !/^[a-f0-9]{40}$/.test(update.revision)) {
+			return json({ error: 'Reload the admin page before saving.' }, 409);
+		}
+		const document = normalizeImageDocument(update.document);
+		const result = await commitImageDocument(document, update.revision);
+		return json({ ok: true, unchanged: result.unchanged, revision: result.revision, document });
 	} catch (error) {
 		if (error instanceof ImageContentError) return json({ error: error.message }, 400);
 		if (error instanceof GithubError) return json({ error: error.message }, 502);

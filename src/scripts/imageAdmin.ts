@@ -21,7 +21,7 @@ type Item = {
 	height?: number;
 };
 type Doc = { version: 1; sections: Record<string, { images: Item[] }> };
-type Payload = { sections: Spec[]; document: Doc; note: string; maxUploadBytes: number };
+type Payload = { sections: Spec[]; document: Doc; note: string; maxUploadBytes: number; revision: string | null };
 
 const ACCEPT = '.jpg,.jpeg,.png,.webp,.avif,image/jpeg,image/png,image/webp,image/avif';
 const TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
@@ -35,6 +35,7 @@ export function startImageAdmin(root: HTMLElement) {
 	let doc = structuredClone(payload.document) as Doc;
 	let baseline = structuredClone(doc) as Doc;
 	let active = sections[0]?.id ?? '';
+	let revision = payload.revision;
 	let dirty = false;
 	let busy = false;
 	let replaceAt = 0;
@@ -62,6 +63,7 @@ export function startImageAdmin(root: HTMLElement) {
 	const zone = required(root.querySelector<HTMLElement>('#drop-zone'));
 	const addInput = required(root.querySelector<HTMLInputElement>('#add-files'));
 	const replaceInput = required(root.querySelector<HTMLInputElement>('#replace-file'));
+	const editorControls = required(root.querySelector<HTMLFieldSetElement>('#editor-controls'));
 	const note = required(root.querySelector<HTMLElement>('#source-note'));
 
 	note.textContent = payload.note;
@@ -77,7 +79,8 @@ export function startImageAdmin(root: HTMLElement) {
 	};
 
 	const syncActions = () => {
-		save.disabled = busy || !dirty;
+		editorControls.disabled = busy;
+		save.disabled = busy || !dirty || revision === null;
 		reset.disabled = busy;
 		pick.disabled = busy;
 		urlButton.disabled = busy;
@@ -137,7 +140,7 @@ export function startImageAdmin(root: HTMLElement) {
 		} catch {
 			throw new Error(`${file.name} could not be reduced in the browser. Export it as a JPEG under 4 MB and try again.`);
 		}
-		const keepAlpha = file.type === 'image/png' || file.type === 'image/webp';
+		const keepAlpha = file.type === 'image/png' || file.type === 'image/webp' || file.type === 'image/avif' || /\.(png|webp|avif)$/i.test(file.name);
 		const type = keepAlpha ? 'image/webp' : 'image/jpeg';
 		let edge = 2560;
 		let quality = 0.85;
@@ -154,7 +157,7 @@ export function startImageAdmin(root: HTMLElement) {
 				if (!context) throw new Error('Could not prepare that image.');
 				context.drawImage(bitmap, 0, 0, width, height);
 				blob = await canvasBlob(canvas, type, quality);
-				if (!blob && type !== 'image/jpeg') blob = await canvasBlob(canvas, 'image/jpeg', quality);
+				if (keepAlpha && blob?.type !== 'image/webp') throw new Error('This browser cannot preserve transparency while reducing this file. Upload a PNG or WebP under 3.6 MB.');
 				if (blob && blob.size <= REQUEST_LIMIT) break;
 				if (quality > 0.5) quality -= 0.12;
 				else edge = Math.round(edge * 0.75);
@@ -187,11 +190,16 @@ export function startImageAdmin(root: HTMLElement) {
 	}
 
 	async function uploadOne(file: File) {
+		if (busy) return '';
+		busy = true;
+		syncActions();
 		let prepared: File;
 		try {
 			prepared = await prepareUpload(file);
 		} catch (error) {
 			setStatus(error instanceof Error ? error.message : 'Could not prepare that image.');
+			busy = false;
+			syncActions();
 			return '';
 		}
 		const body = new FormData();
@@ -356,7 +364,7 @@ export function startImageAdmin(root: HTMLElement) {
 			card.append(controls);
 
 			card.addEventListener('dragstart', (event) => {
-				if (!canAdd()) return;
+				if (busy || !canAdd()) { event.preventDefault(); return; }
 				event.dataTransfer?.setData('application/x-admin-image', String(index));
 				if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
 			});
@@ -367,6 +375,7 @@ export function startImageAdmin(root: HTMLElement) {
 				event.stopPropagation();
 			});
 			card.addEventListener('drop', (event) => {
+				if (busy) { event.preventDefault(); return; }
 				const files = event.dataTransfer?.files;
 				if (files && files.length > 0) {
 					event.preventDefault();
@@ -514,6 +523,7 @@ export function startImageAdmin(root: HTMLElement) {
 	});
 	zone.addEventListener('dragleave', () => zone.classList.remove('is-dropping'));
 	zone.addEventListener('drop', (event) => {
+		if (busy) { event.preventDefault(); return; }
 		if (event.target instanceof HTMLElement && event.target.closest('.card')) return;
 		const files = event.dataTransfer?.files;
 		if (!files || files.length === 0) return;
@@ -539,12 +549,13 @@ export function startImageAdmin(root: HTMLElement) {
 				const response = await fetch('/api/admin/images', {
 					method: 'PUT',
 					headers: { 'content-type': 'application/json' },
-					body: JSON.stringify(doc)
+					body: JSON.stringify({ document: doc, revision })
 				});
 				const result = (await response.json().catch(() => ({}))) as {
 					error?: string;
 					unchanged?: boolean;
 					document?: Doc;
+					revision?: string;
 				};
 				if (response.status === 401) {
 					dirty = false;
@@ -555,11 +566,13 @@ export function startImageAdmin(root: HTMLElement) {
 					setStatus(result.error || 'Save failed.');
 					return;
 				}
+				if (result.revision) revision = result.revision;
 				if (result.document) {
 					doc = result.document;
 					baseline = structuredClone(doc);
 				}
 				dirty = false;
+				busy = false;
 				render();
 				setStatus(
 					result.unchanged
