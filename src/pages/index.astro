@@ -5,6 +5,7 @@ import Header from '../components/Header.astro';
 import ExplicitLock from '../components/ui/ExplicitLock.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import {
+	ART_DIRECTION,
 	BUNNY_STORAGE_ORIGIN,
 	HERO_COLUMNS,
 	PORTFOLIO_PHOTOS,
@@ -256,10 +257,10 @@ const homeSchema = {
 					</p>
 					<div class="identity-moodboard">
 						<div class="art-frame">
-							<img src="/images/footer-1039.webp" alt="MVP Media white lace portrait" loading="lazy" decoding="async" />
+							<img src={ART_DIRECTION.feathers} alt="Portrait framed by white feather wings against a glowing backdrop" loading="lazy" decoding="async" />
 						</div>
 						<div class="art-frame">
-							<img src="/images/footer-1038.webp" alt="MVP Media body jewelry portrait" loading="lazy" decoding="async" />
+							<img src={ART_DIRECTION.crown} alt="Crowned portrait in front of a sunburst backdrop" loading="lazy" decoding="async" />
 						</div>
 						<div class="art-frame">
 							<video data-safe data-home-session-video data-clip-src={`${BUNNY_STORAGE_ORIGIN}/home-sfw-12s.mp4`}
@@ -936,17 +937,13 @@ const homeSchema = {
 	}
 	.identity-moodboard .art-frame {
 		aspect-ratio: 4 / 5;
-		background: #fff;
-	}
-	.identity-moodboard .art-frame img,
-	.identity-moodboard .art-frame video {
-		object-fit: contain;
 	}
 	.identity-moodboard .art-frame video {
 		position: absolute;
 		inset: 0;
 		width: 100%;
 		height: 100%;
+		object-fit: contain;
 		border-radius: 0;
 		background: #111;
 	}
