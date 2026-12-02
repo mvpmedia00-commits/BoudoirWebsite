@@ -5,6 +5,7 @@ import Header from '../components/Header.astro';
 import ExplicitLock from '../components/ui/ExplicitLock.astro';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import {
+	ART_DIRECTION,
 	BUNNY_STORAGE_ORIGIN,
 	HERO_COLUMNS,
 	PORTFOLIO_PHOTOS,
@@ -20,7 +21,6 @@ import { sectionImages } from '../lib/siteImages';
 
 export const prerender = true;
 
-const everyFrame = sectionImages('every-frame');
 const consultationImage = sectionImages('consultation')[0];
 const editorialCard = PORTFOLIO_PHOTOS.editorial[1] ?? PORTFOLIO_PHOTOS.editorial[0];
 if (!consultationImage || !editorialCard) {
@@ -263,19 +263,20 @@ const homeSchema = {
 						around atmosphere, confidence, and intention.
 					</p>
 					<div class="identity-moodboard">
-						{
-							everyFrame.map((image) => (
-								<img src={image.src} alt={image.alt ?? ''} loading="lazy" decoding="async" />
-							))
-						}
-					</div>
-					<div class="homepage-session-film">
-						<video data-safe data-home-session-video data-clip-src={`${BUNNY_STORAGE_ORIGIN}/home-sfw-12s.mp4`}
-							data-clip-poster={`${BUNNY_STORAGE_ORIGIN}/home-sfw-12s.webp`} muted loop playsinline controls preload="none"
-							aria-label="MVP Media session film"></video>
-						<video data-explicit data-home-session-video data-clip-src={`${BUNNY_STORAGE_ORIGIN}/home-nsfw-21s.mp4`}
-							data-clip-poster={`${BUNNY_STORAGE_ORIGIN}/home-nsfw-21s.webp`} muted loop playsinline controls preload="none"
-							aria-label="MVP Media 18 plus session film"></video>
+						<div class="art-frame">
+							<img src={ART_DIRECTION.feathers} alt="Portrait framed by white feather wings against a glowing backdrop" loading="lazy" decoding="async" />
+						</div>
+						<div class="art-frame">
+							<img src={ART_DIRECTION.crown} alt="Crowned portrait in front of a sunburst backdrop" loading="lazy" decoding="async" />
+						</div>
+						<div class="art-frame">
+							<video data-safe data-home-session-video data-clip-src={`${BUNNY_STORAGE_ORIGIN}/home-sfw-12s.mp4`}
+								poster={`${BUNNY_STORAGE_ORIGIN}/home-sfw-12s.webp`} autoplay muted loop playsinline preload="metadata"
+								aria-label="MVP Media session film"></video>
+							<video data-explicit data-home-session-video data-clip-src={`${BUNNY_STORAGE_ORIGIN}/home-nsfw-21s.mp4`}
+								poster={`${BUNNY_STORAGE_ORIGIN}/home-nsfw-21s.webp`} autoplay muted loop playsinline preload="metadata"
+								aria-label="MVP Media 18 plus session film"></video>
+						</div>
 					</div>
 				</section>
 
@@ -400,15 +401,25 @@ const homeSchema = {
 	const sessionVideos = [...document.querySelectorAll<HTMLVideoElement>('[data-home-session-video]')];
 	const sessionMotion = matchMedia('(prefers-reduced-motion: reduce)');
 	const activeVideos = new Set<HTMLVideoElement>();
+	const showPoster = (video: HTMLVideoElement) => {
+		video.pause();
+		if (video.getAttribute('src')) {
+			video.removeAttribute('src');
+			video.load();
+		}
+	};
 	const syncSessionVideos = () => {
 		for (const video of sessionVideos) {
-			if (!video.getClientRects().length) { video.pause(); continue; }
-			if (!activeVideos.has(video)) continue;
-			if (!video.poster) video.poster = video.dataset.clipPoster || '';
-			if (!video.getAttribute('src')) {
-				video.src = video.dataset.clipSrc || '';
-				if (!sessionMotion.matches) void video.play().catch(() => {});
+			const onScreen = video.getClientRects().length > 0 && activeVideos.has(video);
+			if (sessionMotion.matches || !onScreen) {
+				if (sessionMotion.matches) showPoster(video);
+				else video.pause();
+				continue;
 			}
+			video.muted = true;
+			video.playsInline = true;
+			if (!video.getAttribute('src')) video.src = video.dataset.clipSrc || '';
+			if (video.paused) void video.play().catch(() => {});
 		}
 	};
 	if ('IntersectionObserver' in window) {
@@ -423,6 +434,7 @@ const homeSchema = {
 		sessionVideos.forEach((video) => observer.observe(video));
 	} else { sessionVideos.forEach((video) => activeVideos.add(video)); }
 	new MutationObserver(syncSessionVideos).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+	sessionMotion.addEventListener('change', syncSessionVideos);
 	syncSessionVideos();
 
 	document.addEventListener('click', (event) => {
@@ -944,15 +956,22 @@ const homeSchema = {
 	}
 	.identity-moodboard {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 1rem;
-		align-items: end;
-		margin: 1.5rem auto;
-		max-width: 700px;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.8rem;
+		margin-top: 1rem;
 	}
-	.identity-moodboard img { width: 100%; height: auto; border-radius: 0; }
-	.homepage-session-film { width: min(100%, 340px); margin: 1.5rem auto 0; }
-	.homepage-session-film video { display: block; width: 100%; height: auto; aspect-ratio: 512 / 910; object-fit: contain; }
+	.identity-moodboard .art-frame {
+		aspect-ratio: 4 / 5;
+	}
+	.identity-moodboard .art-frame video {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		border-radius: 0;
+		background: #111;
+	}
 	.category-grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1725,7 +1744,8 @@ const homeSchema = {
 		.process-grid {
 			grid-template-columns: 1fr;
 		}
-		.reel-grid {
+		.reel-grid,
+		.identity-moodboard {
 			grid-template-columns: none;
 			grid-auto-flow: column;
 			grid-auto-columns: 78%;

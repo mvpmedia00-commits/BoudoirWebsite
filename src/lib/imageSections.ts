@@ -51,7 +51,7 @@ export const IMAGE_SECTIONS = [
 		title: 'Every frame, considered',
 		page: 'Home and About',
 		description:
-			'The portraits under Art Direction on the homepage. The About page footer shows the same photos, in this order.',
+			'The portraits in the About page footer, in this order. The homepage Art Direction frame uses the feather and crown stills.',
 		kind: 'list',
 		editableAlt: true
 	},
