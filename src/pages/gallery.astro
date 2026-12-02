@@ -9,11 +9,9 @@ import StripMedia from '../components/ui/StripMedia.astro';
 import { PORTFOLIO_PHOTOS, coverForSlug, SAFE_GALLERY_PHOTOS, STRIP_MEDIA } from '../data/siteMedia';
 
 import { galleryPreview, gallerySrcset } from '../lib/galleryImages';
-import { publicPortfolio } from '../lib/portfolioStorage';
 
 const heroVideo = 'https://boudoir123mvp.b-cdn.net/gallery-hero.mp4';
 const heroPoster = 'https://boudoir123mvp.b-cdn.net/gallery-hero-poster.jpg';
-const portfolio = await publicPortfolio();
 const categoryVisuals = {
 	// safe: PG-13 cover when the Explicit switch is off; null shows a "turn on Explicit" card.
 	boudoir: {
@@ -39,11 +37,8 @@ const categoryVisuals = {
 } as const;
 
 // The strip is drawn twice for a seamless loop; one loop must be wider than the strip (1,220px).
-const cover = (slug: keyof typeof categoryVisuals, mode: 'safe' | 'explicit') => {
-	if (portfolio.revision === 'built-in') return categoryVisuals[slug][mode === 'safe' ? 'safe' : 'image'];
-	const photos = portfolio.photos.filter((photo) => photo.category === slug && photo.mode === mode);
-	return (photos.find((photo) => photo.cover) ?? photos[0])?.image;
-};
+const cover = (slug: keyof typeof categoryVisuals, mode: 'safe' | 'explicit') =>
+	categoryVisuals[slug][mode === 'safe' ? 'safe' : 'image'];
 const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 ---
 

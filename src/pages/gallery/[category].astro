@@ -7,8 +7,10 @@ import AgeGate from '../../components/AgeGate.astro';
 import { SITE_TITLE } from '../../consts';
 import { GALLERY_CATEGORIES, galleryItemsFromPhotos } from '../../data/galleryMedia';
 import { hasAdminAccess } from '../../lib/access';
-import { publicPortfolio, readPortfolio } from '../../lib/portfolioStorage';
-import type { Mode } from '../../lib/portfolioData';
+import { readPortfolio } from '../../lib/portfolioStorage';
+import { builtInPortfolio, type Mode } from '../../lib/portfolioData';
+
+export const prerender = false;
 
 const category = GALLERY_CATEGORIES.find((entry) => entry.slug === Astro.params.category);
 
@@ -22,7 +24,8 @@ if (preview) {
 	Astro.response.headers.set('Cache-Control', 'private, no-store');
 	Astro.response.headers.set('X-Robots-Tag', 'noindex');
 }
-const portfolio = preview ? await readPortfolio('draft') : await publicPortfolio();
+// The public gallery reads the built-in lists in src/content/images.json. ?preview= still shows a portfolio draft.
+const portfolio = preview ? await readPortfolio('draft') : builtInPortfolio;
 const itemsFor = (mode: Mode, description: string) => {
 	const photos = portfolio.photos.filter((photo) => photo.mode === mode && photo.category === category.slug);
 	return galleryItemsFromPhotos(mode, category.label, description, photos.map(({ image }) => image), category.slug)

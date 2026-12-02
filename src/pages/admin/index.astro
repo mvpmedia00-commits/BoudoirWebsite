@@ -1,0 +1,315 @@
+---
+export const prerender = false;
+
+import BaseHead from '../../components/BaseHead.astro';
+import { loadEditableImages } from '../../lib/githubImages';
+import { hasImageAdminSession, imageAdminConfigured } from '../../lib/imageAdminAccess';
+import { IMAGE_SECTIONS, MAX_UPLOAD_BYTES } from '../../lib/imageSections';
+
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Content-Type-Options', 'nosniff');
+
+const configured = imageAdminConfigured();
+const signedIn = configured && hasImageAdminSession(Astro.cookies);
+const errorCode = Astro.url.searchParams.get('error');
+const loginError =
+	errorCode === 'credentials'
+		? 'That password is incorrect.'
+		: errorCode === 'rate'
+			? 'Too many attempts. Wait a few minutes and try again.'
+			: errorCode === 'config'
+				? 'Sign-in is not configured on this deployment.'
+				: '';
+
+let payload = '';
+if (signedIn) {
+	const editor = await loadEditableImages();
+	payload = JSON.stringify({
+		sections: IMAGE_SECTIONS,
+		document: editor.document,
+		note: editor.note,
+		maxUploadBytes: MAX_UPLOAD_BYTES
+	}).replaceAll('<', '\\u003c');
+}
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title="Site images | MVP Media" description="Private image library." noIndex={true} />
+	</head>
+	<body>
+		<main class="admin">
+			{
+				!configured ? (
+					<section class="gate">
+						<p class="eyebrow">Private</p>
+						<h1>Site images</h1>
+						<p>Sign-in is not configured on this deployment.</p>
+					</section>
+				) : !signedIn ? (
+					<section class="gate">
+						<p class="eyebrow">Private</p>
+						<h1>Site images</h1>
+						<p>Sign in to change the photos on the site.</p>
+						{loginError && <p class="error" role="alert">{loginError}</p>}
+						<form method="post" action="/api/admin/login">
+							<label>
+								Password
+								<input type="password" name="password" autocomplete="current-password" required maxlength="200" />
+							</label>
+							<button type="submit">Sign in</button>
+						</form>
+					</section>
+				) : (
+					<div class="app" data-image-admin>
+						<header>
+							<div>
+								<p class="eyebrow">Private</p>
+								<h1>Site images</h1>
+								<p id="source-note"></p>
+							</div>
+							<div class="header-actions">
+								<a href="/">View site</a>
+								<form method="post" action="/api/admin/logout">
+									<button type="submit">Sign out</button>
+								</form>
+							</div>
+						</header>
+						<p class="standing">
+							Save writes the image file to main. Vercel then rebuilds the site. Removing a photo takes it off the
+							page and leaves the file in Bunny storage.
+						</p>
+						<div class="layout">
+							<nav id="section-nav" aria-label="Image sections"></nav>
+							<div class="panel">
+								<p id="section-page" class="eyebrow"></p>
+								<h2 id="section-title"></h2>
+								<p id="section-description"></p>
+								<div class="save-bar">
+									<button type="button" id="save">Save changes</button>
+									<button type="button" id="reset" class="ghost">Reset this section</button>
+								</div>
+								<div id="drop-zone">
+									<p id="drop-label"></p>
+									<div class="row">
+										<button type="button" id="pick-files">Choose images</button>
+									</div>
+									<form id="url-form" class="row">
+										<label id="slot-picker">
+											Slot
+											<select id="slot-select"></select>
+										</label>
+										<label class="grow">
+											Image address
+											<input id="url-input" type="url" inputmode="url" placeholder="https://…" />
+										</label>
+										<button type="submit" id="url-button">Add address</button>
+									</form>
+								</div>
+								<p id="status" role="status"></p>
+								<ol id="image-list"></ol>
+							</div>
+						</div>
+						<input id="add-files" type="file" hidden />
+						<input id="replace-file" type="file" hidden />
+						<script id="image-admin-data" type="application/json" set:html={payload} />
+					</div>
+				)
+			}
+		</main>
+	</body>
+</html>
+
+<script>
+	import { startImageAdmin } from '../../scripts/imageAdmin';
+
+	const root = document.querySelector<HTMLElement>('[data-image-admin]');
+	if (root) startImageAdmin(root);
+</script>
+
+<style is:global>
+	.admin {
+		max-width: 1180px;
+		margin: 0 auto;
+		padding: 2rem clamp(1rem, 3vw, 2rem) 4rem;
+	}
+	.admin [hidden] {
+		display: none !important;
+	}
+	.admin .eyebrow {
+		margin: 0 0 0.35rem;
+		color: var(--brand-strong);
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		font-size: 0.75rem;
+	}
+	.admin h1,
+	.admin h2 {
+		font-family: 'Cormorant Garamond', Georgia, serif;
+		font-weight: 500;
+		line-height: 1.1;
+		margin: 0;
+	}
+	.admin h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); }
+	.admin h2 { font-size: 2rem; }
+	.gate {
+		max-width: 28rem;
+		margin: 8vh auto 0;
+	}
+	.gate p,
+	#source-note,
+	#section-description,
+	.standing {
+		color: var(--text-muted);
+	}
+	.admin form label,
+	.admin .card label {
+		display: grid;
+		gap: 0.35rem;
+		margin: 1rem 0;
+	}
+	.admin input,
+	.admin select,
+	.admin button,
+	.admin .header-actions a {
+		font: inherit;
+		color: var(--text-primary);
+	}
+	.admin input,
+	.admin select {
+		background: var(--surface);
+		border: 1px solid var(--stroke-accent);
+		border-radius: 10px;
+		padding: 0.7rem 0.8rem;
+	}
+	.admin button,
+	.admin .header-actions a {
+		background: var(--brand-strong);
+		color: var(--brand-ink);
+		border: 0;
+		border-radius: 999px;
+		padding: 0.7rem 1.1rem;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.admin button:disabled { opacity: 0.45; cursor: not-allowed; }
+	.admin .ghost,
+	.admin .header-actions a,
+	.admin .controls button {
+		background: transparent;
+		color: var(--text-primary);
+		border: 1px solid var(--stroke-accent);
+	}
+	.error { color: #e7b4b4; }
+	header,
+	.header-actions,
+	.row,
+	.save-bar,
+	.controls {
+		display: flex;
+		gap: 0.75rem;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+	header { justify-content: space-between; align-items: end; margin-bottom: 1rem; }
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+		gap: 1.5rem;
+		align-items: start;
+	}
+	#section-nav {
+		display: grid;
+		gap: 0.35rem;
+		position: sticky;
+		top: 1rem;
+	}
+	.group {
+		margin: 0.8rem 0 0.2rem;
+		color: var(--text-muted);
+		font-size: 0.75rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+	#section-nav button {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.75rem;
+		width: 100%;
+		text-align: left;
+		border-radius: 12px;
+		background: transparent;
+		color: var(--text-primary);
+		border: 1px solid transparent;
+	}
+	#section-nav button.is-active {
+		border-color: var(--stroke-accent);
+		background: var(--surface-elevated);
+	}
+	.count { color: var(--text-muted); }
+	.panel { min-width: 0; }
+	#drop-zone {
+		margin: 1rem 0;
+		padding: 1rem;
+		border: 1px dashed var(--stroke-accent);
+		border-radius: 16px;
+		background: rgba(255, 255, 255, 0.02);
+	}
+	#drop-zone.is-dropping { border-color: var(--brand-strong); background: rgba(223, 191, 136, 0.08); }
+	.grow { flex: 1; min-width: 12rem; margin: 0; }
+	#slot-picker { margin: 0; }
+	#image-list {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+		gap: 1rem;
+		list-style: none;
+		padding: 0;
+		margin: 1rem 0 2rem;
+	}
+	.card {
+		background: var(--surface);
+		border: 1px solid var(--stroke);
+		border-radius: 16px;
+		padding: 0.7rem;
+		min-width: 0;
+	}
+	.card[draggable='true'] { cursor: grab; }
+	.frame { position: relative; }
+	.card img {
+		width: 100%;
+		aspect-ratio: 3 / 4;
+		object-fit: cover;
+		background: #000;
+		border-radius: 10px;
+	}
+	.badge {
+		position: absolute;
+		left: 0.4rem;
+		top: 0.4rem;
+		background: rgba(0, 0, 0, 0.7);
+		border-radius: 999px;
+		padding: 0.15rem 0.5rem;
+		font-size: 0.75rem;
+	}
+	.slot-name { margin: 0.6rem 0 0; }
+	.src {
+		margin: 0.45rem 0 0;
+		color: var(--text-muted);
+		font-size: 0.75rem;
+		overflow-wrap: anywhere;
+	}
+	.card label { margin: 0.6rem 0 0; }
+	.card input { width: 100%; }
+	.controls { margin-top: 0.7rem; }
+	.controls button { padding: 0.35rem 0.6rem; border-radius: 8px; }
+	.save-bar {
+		margin: 1rem 0;
+	}
+	#status:empty { display: none; }
+	@media (max-width: 800px) {
+		.admin .layout { grid-template-columns: 1fr; }
+		.admin #section-nav { position: static; }
+	}
+</style>
