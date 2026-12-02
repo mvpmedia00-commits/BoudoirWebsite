@@ -264,10 +264,10 @@ const homeSchema = {
 						</div>
 						<div class="art-frame">
 							<video data-safe data-home-session-video data-clip-src={`${BUNNY_STORAGE_ORIGIN}/home-sfw-12s.mp4`}
-								data-clip-poster={`${BUNNY_STORAGE_ORIGIN}/home-sfw-12s.webp`} muted loop playsinline controls preload="none"
+								poster={`${BUNNY_STORAGE_ORIGIN}/home-sfw-12s.webp`} autoplay muted loop playsinline preload="metadata"
 								aria-label="MVP Media session film"></video>
 							<video data-explicit data-home-session-video data-clip-src={`${BUNNY_STORAGE_ORIGIN}/home-nsfw-21s.mp4`}
-								data-clip-poster={`${BUNNY_STORAGE_ORIGIN}/home-nsfw-21s.webp`} muted loop playsinline controls preload="none"
+								poster={`${BUNNY_STORAGE_ORIGIN}/home-nsfw-21s.webp`} autoplay muted loop playsinline preload="metadata"
 								aria-label="MVP Media 18 plus session film"></video>
 						</div>
 					</div>
@@ -387,15 +387,25 @@ const homeSchema = {
 	const sessionVideos = [...document.querySelectorAll<HTMLVideoElement>('[data-home-session-video]')];
 	const sessionMotion = matchMedia('(prefers-reduced-motion: reduce)');
 	const activeVideos = new Set<HTMLVideoElement>();
+	const showPoster = (video: HTMLVideoElement) => {
+		video.pause();
+		if (video.getAttribute('src')) {
+			video.removeAttribute('src');
+			video.load();
+		}
+	};
 	const syncSessionVideos = () => {
 		for (const video of sessionVideos) {
-			if (!video.getClientRects().length) { video.pause(); continue; }
-			if (!activeVideos.has(video)) continue;
-			if (!video.poster) video.poster = video.dataset.clipPoster || '';
-			if (!video.getAttribute('src')) {
-				video.src = video.dataset.clipSrc || '';
-				if (!sessionMotion.matches) void video.play().catch(() => {});
+			const onScreen = video.getClientRects().length > 0 && activeVideos.has(video);
+			if (sessionMotion.matches || !onScreen) {
+				if (sessionMotion.matches) showPoster(video);
+				else video.pause();
+				continue;
 			}
+			video.muted = true;
+			video.playsInline = true;
+			if (!video.getAttribute('src')) video.src = video.dataset.clipSrc || '';
+			if (video.paused) void video.play().catch(() => {});
 		}
 	};
 	if ('IntersectionObserver' in window) {
@@ -410,6 +420,7 @@ const homeSchema = {
 		sessionVideos.forEach((video) => observer.observe(video));
 	} else { sessionVideos.forEach((video) => activeVideos.add(video)); }
 	new MutationObserver(syncSessionVideos).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+	sessionMotion.addEventListener('change', syncSessionVideos);
 	syncSessionVideos();
 
 	document.addEventListener('click', (event) => {
