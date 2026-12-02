@@ -3,6 +3,10 @@ import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import { SITE_TITLE } from '../consts';
+import { sectionImages } from '../lib/siteImages';
+
+const portrait = sectionImages('about-portrait')[0];
+if (!portrait) throw new Error('The about portrait is missing.');
 ---
 
 <!doctype html>
@@ -18,8 +22,8 @@ import { SITE_TITLE } from '../consts';
 		<main>
 			<section class="about-grid">
 				<div class="about-photo">
-					<img src="/images/matthew-phillips-about.webp" width="1556" height="1008"
-						alt="Matthew Phillips with two models in winged costumes for an MVP Media fantasy session" fetchpriority="high" />
+					<img src={portrait.src} width={portrait.width} height={portrait.height}
+						alt={portrait.alt ?? ''} fetchpriority="high" />
 				</div>
 				<div>
 					<p class="eyebrow">Meet the Photographer</p>

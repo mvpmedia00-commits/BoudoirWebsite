@@ -1,6 +1,6 @@
 # MVP Media
 
-Astro 5 site for MVP Media, a fine art figure, boudoir, body paint, and editorial photography studio. It is server-rendered on Vercel, stores leads and analytics in PocketBase, and hosts media on Cloudinary.
+Astro 5 site for MVP Media, a fine art figure, boudoir, body paint, and editorial photography studio. It is deployed on Vercel. Pages are static except the routes that check a password, a vault code, or an age-gate cookie. Leads and analytics are stored in PocketBase. Photos and video are hosted on Bunny.net. The photos in each section of the site are listed in `src/content/images.json`.
 
 ## Local development
 
@@ -28,8 +28,16 @@ Set these in `.env` locally and in Vercel → Settings → Environment Variables
 | `PUBLIC_SITE_URL`        | No                  | Canonical URL. Defaults to `https://boudoir-website.vercel.app`. |
 | `POCKETBASE_URL`         | For leads and media | PocketBase base URL                                              |
 | `POCKETBASE_ADMIN_TOKEN` | For leads and media | PocketBase auth token                                            |
-| `ADMIN_DASH_TOKEN`       | For `/admin/feed`   | Admin sign-in token                                              |
+| `ADMIN_DASH_TOKEN`       | For `/admin/feed`   | Admin sign-in token for the lead feed                            |
 | `VAULT_ACCESS_CODE`      | For `/vault`        | Members vault code. `PUBLIC_VAULT_CODE` is still accepted.       |
+| `ADMIN_PASSWORD`         | For `/admin`        | Password for the image library. Checked on the server only.     |
+| `ADMIN_SESSION_SECRET`   | For `/admin`        | Signs the image-admin session cookie. Use a long random value.  |
+| `BUNNY_STORAGE_ZONE`     | For uploads         | Bunny Storage zone name                                          |
+| `BUNNY_STORAGE_API_KEY`  | For uploads         | Storage zone password. Never exposed to the browser.            |
+| `BUNNY_STORAGE_REGION`   | No                  | Storage region (`ny`, `la`, `uk`, …). Empty uses the main endpoint. |
+| `BUNNY_CDN_BASE_URL`     | For uploads         | Pull zone origin, such as `https://boudoir123mvp.b-cdn.net`     |
+| `GITHUB_CONTENT_TOKEN`   | For saving images   | GitHub token that can read and write repository contents        |
+| `GITHUB_REPO`            | No                  | `owner/name`. Defaults to `mvpmedia00-commits/BoudoirWebsite`.   |
 
 Without PocketBase, the site still renders: lead submissions fail with a friendly message and media falls back to the built-in images.
 
@@ -46,10 +54,11 @@ src/
 │   ├── land/[slug]        Niche landing pages (mature ones are age-gated)
 │   ├── blog/              Blog index, posts, tag and category pages
 │   ├── vault/             Members vault (access checked on the server)
+│   ├── admin/index.astro  Image library (password, server only)
 │   ├── admin/feed.astro   Lead CRM (access checked on the server)
-│   └── api/               leads, events, media, adult-access endpoints
+│   └── api/               leads, events, media, adult-access, image admin
 ├── components/            Shared layout and UI components
-├── content/               Markdown collections: blog/, vault/, store/
+├── content/               images.json plus Markdown collections: blog/, vault/, store/
 ├── data/                  Static gallery and site media lists
 ├── lib/
 │   ├── access.ts          Vault, admin, and age-gate cookies (server only)
@@ -63,7 +72,16 @@ backend/                   PocketBase Dockerfile, Fly config, schema
 
 - **Vault:** `/vault` posts the code to the server. A correct code sets an httpOnly cookie, and `/vault/library` and every vault post check that cookie before rendering. Changing `VAULT_ACCESS_CODE` signs everyone out.
 - **Admin feed:** open `/admin/feed?token=<ADMIN_DASH_TOKEN>` once. The token is exchanged for a 12-hour httpOnly cookie and removed from the URL. Editing leads (`PATCH /api/leads`) requires that cookie.
+- **Image library:** open `/admin` and enter `ADMIN_PASSWORD`. A correct password sets a 12-hour httpOnly cookie signed with `ADMIN_SESSION_SECRET`. On production the cookie is `Secure`. Failed attempts are delayed, and repeated failures are refused for a while. `/admin` and `/api/admin` send `noindex` and are omitted from the sitemap.
 - **Age gate:** landing pages use a server cookie; gallery pages use a browser-side confirmation.
+
+## Image library
+
+`/admin` edits the photos in each section of the site: the homepage (including Every frame, considered), the About portrait, the gallery categories in both 18+ and PG-13, the Films strips, and the shared stills used on Films and landing pages. Drag photos to reorder them, or use the file picker. New files upload to Bunny Storage from the server. JPEG, PNG, WebP, and AVIF files up to 20 MB are accepted.
+
+Save commits `src/content/images.json` to `main`. That push starts a Vercel rebuild, which is when the public site updates. Removing a photo only removes it from the page. The file stays in Bunny Storage.
+
+The homepage hero clips, section videos, and the older lead feed stay separate from this library. The public gallery reads `images.json`. A `?preview=` link on a gallery category still shows a draft from the older portfolio manager for someone signed in to `/admin/feed`.
 
 ## Store
 

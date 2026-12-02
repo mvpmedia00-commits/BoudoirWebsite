@@ -3,6 +3,8 @@ import { hasAdminAccess } from '../../../../../lib/access';
 import { previewWidths } from '../../../../../lib/galleryImages';
 import { portfolioStorage, readPortfolio } from '../../../../../lib/portfolioStorage';
 
+export const prerender = false;
+
 export const GET: APIRoute = async ({ params, cookies }) => {
 	const id = params.id ?? '';
 	const variant = params.width ?? 'original';

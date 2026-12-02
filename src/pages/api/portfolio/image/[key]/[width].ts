@@ -4,6 +4,8 @@ import { BUNNY_STORAGE_ORIGIN } from '../../../../../data/siteMedia';
 import { previewWidths } from '../../../../../lib/galleryImages';
 import { builtInImages } from '../../../../../lib/portfolioData';
 
+export const prerender = false;
+
 export const GET: APIRoute = async ({ params }) => {
 	const url = builtInImages.get(params.key ?? '');
 	const width = previewWidths.find((value) => String(value) === params.width);
