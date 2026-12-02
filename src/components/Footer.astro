@@ -2,6 +2,9 @@
 import { SITE_TITLE } from '../consts';
 import { getStoreItems } from '../lib/store';
 
+interface Props { showAboutPhoto?: boolean; }
+const { showAboutPhoto = false } = Astro.props;
+
 const hasStore = (await getStoreItems()).length > 0;
 
 const year = new Date().getFullYear();
@@ -10,6 +13,8 @@ const year = new Date().getFullYear();
 <footer class="site-footer">
 	<div class="footer-shell">
 		<div class="footer-brand">
+			{showAboutPhoto && <img class="footer-photo" src="/images/about-body-jewelry.webp" width="1049" height="1536"
+				alt="Winged costume and body jewelry portrait from an MVP Media session" loading="lazy" decoding="async" />}
 			<a class="brand" href="/">{SITE_TITLE}</a>
 			<p>Fine art boudoir, artistic nude, body paint, and editorial portraiture. Photographed with discretion across the United States.</p>
 		</div>
@@ -38,6 +43,13 @@ const year = new Date().getFullYear();
 </footer>
 
 <style>
+	.footer-photo {
+		width: min(100%, 120px);
+		height: auto;
+		margin-bottom: 1rem;
+		border-radius: 0;
+	}
+
 	.site-footer {
 		background: var(--bg);
 		border-top: 1px solid var(--stroke);
