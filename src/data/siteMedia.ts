@@ -180,7 +180,6 @@ const IMPLIED_NUDE_PHOTOS = [
 export const PORTFOLIO_PHOTOS = {
 	boudoir: [...NSFW_BOUDOIR_PHOTOS, photo('20261130-nsfw-boudoir-wide.jpg'), ...IMPLIED_NUDE_PHOTOS, photo('20261201-5b1a4152.jpg'), photo('20261201-5b1a4147.jpg'), photo('20261201-5b1a0670.jpg'), photo('20261201-5b1a0664.jpg'), photo('20261201-5b1a0663.jpg'), photo('20261201-5b1a0273.jpg'), photo('20261201-5b1a0272.jpg')],
 	artisticNude: [
-		photo('IMG_1982.JPG'),
 		...NOVEMBER_NSFW_STILLS.filter(({ number }) => ARTISTIC_NUDE_STILL_NUMBERS.has(number)).map(({ image }) => image),
 		...['boudoir-03.jpg', 'boudoir-04.jpg', '20261130-nsfw-body-paint.jpg'].map((file) => photo(file)),
 		photo('20261201-5b1a4154.jpg'), photo('20261201-5b1a4150.jpg'), photo('20261201-5b1a0267.jpg'), photo('20261201-5b1a0264.jpg')
@@ -275,19 +274,8 @@ export const NSFW_EDITORIAL_PHOTOS = [
 	photo('20261201-5b1a1044.jpg'), photo('20261201-5b1a1038.jpg'), photo('20261201-5b1a1036.jpg')
 ];
 
-/**
- * Which photo in each portfolio is its cover (homepage category card, Portfolio page, landing page
- * hero), counted from 1 like the gallery. Categories not listed use their first photo.
- */
-const COVER_NUMBER: Record<string, number> = {
-	'artistic-nude': 2
-};
-
-/** The cover photo for a landing page or gallery slug. */
-export const coverForSlug = (slug: string): string | undefined => {
-	const photos = photosForSlug(slug);
-	return photos[(COVER_NUMBER[slug] ?? 1) - 1] ?? photos[0];
-};
+/** The first photo in each portfolio serves as its cover. */
+export const coverForSlug = (slug: string): string | undefined => photosForSlug(slug)[0];
 
 /** Real photos for a landing page or gallery slug, if any have been uploaded. */
 export const photosForSlug = (slug: string): string[] =>

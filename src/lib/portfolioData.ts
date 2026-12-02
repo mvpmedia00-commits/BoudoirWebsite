@@ -8,13 +8,17 @@ export type PortfolioPhoto = { id: string; image: string; category: GalleryCateg
 export type PortfolioState = { revision: string; photos: PortfolioPhoto[] };
 export const builtInPortfolio: PortfolioState = {
 	revision: 'built-in',
-	photos: GALLERY_CATEGORIES.flatMap(({ slug }) => modes.flatMap((mode) => {
+	photos: GALLERY_CATEGORIES.flatMap(({ slug, label }) => modes.flatMap((mode) => {
 		const images = mode === 'safe' ? SAFE_GALLERY_PHOTOS[slug] : getGalleryItemsByCategory(slug).map(({ image }) => image);
 		const cover = slug === 'editorial-portrait' ? PORTFOLIO_PHOTOS.editorial[1] :
 			mode === 'explicit' ? coverForSlug(slug) : images[0];
+		// The removed first Artistic Nude photo leaves its ID reserved so saved card positions stay valid.
+		const firstNumber = slug === 'artistic-nude' && mode === 'explicit' ? 2 : 1;
 		return images.map((image, index) => {
 			const [width, height] = galleryDimensions(image) ?? [];
-			return { id: `${mode === 'safe' ? 'safe-' : ''}${slug}-${String(index + 1).padStart(2, '0')}`, image, mode, category: slug, cover: index === images.indexOf(cover ?? ''), width, height };
+			const number = String(index + firstNumber).padStart(2, '0');
+			const title = firstNumber === 2 ? `${label} No. ${number}` : undefined;
+			return { id: `${mode === 'safe' ? 'safe-' : ''}${slug}-${number}`, image, mode, category: slug, cover: index === images.indexOf(cover ?? ''), width, height, title };
 		});
 	}))
 };

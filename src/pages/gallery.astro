@@ -6,11 +6,12 @@ import { SITE_TITLE } from '../consts';
 import { GALLERY_CATEGORIES } from '../data/galleryMedia';
 import ExplicitLock from '../components/ui/ExplicitLock.astro';
 import StripMedia from '../components/ui/StripMedia.astro';
-import { PORTFOLIO_PHOTOS, coverForSlug, SAFE_GALLERY_PHOTOS, SITE_MEDIA, STRIP_MEDIA } from '../data/siteMedia';
+import { BUNNY_STORAGE_ORIGIN, PORTFOLIO_PHOTOS, coverForSlug, SAFE_GALLERY_PHOTOS, STRIP_MEDIA } from '../data/siteMedia';
 
 import { galleryPreview, gallerySrcset } from '../lib/galleryImages';
 import { publicPortfolio } from '../lib/portfolioStorage';
 
+const heroMedia = `${BUNNY_STORAGE_ORIGIN}/mvp-gallery-hero-20261202`;
 const portfolio = await publicPortfolio();
 const categoryVisuals = {
 	// safe: PG-13 cover when the Explicit switch is off; null shows a "turn on Explicit" card.
@@ -57,8 +58,10 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		<Header />
 		<main class="gallery-index">
 			<section class="gallery-atmosphere">
-				<img class="atmosphere-still" src={SITE_MEDIA.about} alt="" loading="eager" />
-				<div class="gallery-atmosphere-overlay"></div>
+				<video class="gallery-hero-video" data-gallery-hero-video
+					src={`${heroMedia}.mp4`} poster={`${heroMedia}.webp`}
+					width="1280" height="720" muted loop playsinline controls preload="none"
+					aria-label="MVP Media studio introduction"></video>
 				<div class="gallery-lead fade-up">
 					<p class="eyebrow">Portfolio</p>
 					<h1>Every body tells a story.</h1>
@@ -128,6 +131,16 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 	</body>
 </html>
 
+<script>
+	const hero = document.querySelector<HTMLVideoElement>('[data-gallery-hero-video]');
+	const motion = matchMedia('(prefers-reduced-motion: reduce)');
+	const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+	if (hero && !motion.matches && !connection?.saveData) {
+		hero.muted = true;
+		void hero.play().catch(() => {});
+	}
+</script>
+
 <style>
 	.gallery-index {
 		padding: 0 1rem 3rem;
@@ -147,32 +160,23 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 	.gallery-atmosphere {
 		position: relative;
 		margin: 0 -1rem 1.2rem;
-		min-height: 44vh;
-		display: grid;
-		align-items: end;
-		background: linear-gradient(140deg, rgba(17, 10, 10, 0.6), rgba(7, 7, 7, 0.88));
-		overflow: hidden;
+		background: var(--bg);
 	}
-	.atmosphere-still {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		border-radius: 0;
-		filter: saturate(1.04) contrast(1.03);
-	}
-	.gallery-atmosphere-overlay {
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(170deg, rgba(196, 106, 123, 0.2), rgba(6, 6, 6, 0.72));
+	.gallery-hero-video {
+		display: block;
+		width: min(100%, 68rem, 112svh);
+		height: auto;
+		aspect-ratio: 16 / 9;
+		margin: 0 auto;
+		object-fit: contain;
+		background: #000;
 	}
 	.gallery-lead {
 		position: relative;
 		z-index: 1;
 		max-width: 860px;
 		margin: 0 auto;
-		padding: 3.8rem 1rem 1.4rem;
+		padding: 1.3rem 1rem 1.4rem;
 	}
 	.gallery-lead h1 {
 		font-size: clamp(2rem, 6vw, 4rem);
@@ -377,9 +381,6 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		animation-delay: 360ms;
 	}
 	@media (max-width: 760px) {
-		.gallery-atmosphere {
-			min-height: 38vh;
-		}
 		.gallery-grid {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: 0.75rem;
