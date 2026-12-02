@@ -10,7 +10,7 @@ const hasStore = (await getStoreItems()).length > 0;
 const year = new Date().getFullYear();
 ---
 
-<footer class="site-footer">
+<footer class:list={['site-footer', { 'has-portrait': showAboutPhoto }]}>
 	<div class="footer-shell">
 		<div class="footer-brand">
 			{showAboutPhoto && <img class="footer-photo" src="/images/about-body-jewelry.webp" width="1049" height="1536"
@@ -43,16 +43,24 @@ const year = new Date().getFullYear();
 </footer>
 
 <style>
+	.footer-brand {
+		width: min(100%, 38ch);
+		min-width: 0;
+	}
+	.footer-col { min-width: 0; }
+	.footer-col a { overflow-wrap: anywhere; }
+	.has-portrait .footer-shell { align-items: end; }
+
 	.footer-photo {
 		width: min(100%, 38ch);
 		font-size: inherit;
 		height: auto;
-		margin-bottom: 1rem;
+		margin-bottom: 1.4rem;
 		border-radius: 0;
 	}
 
 	.site-footer {
-		background: var(--bg);
+		background: linear-gradient(145deg, var(--surface), var(--bg) 65%);
 		border-top: 1px solid var(--stroke);
 		color: var(--text-muted);
 		font-size: 0.92rem;
@@ -60,15 +68,17 @@ const year = new Date().getFullYear();
 	.footer-shell {
 		max-width: 1320px;
 		margin: 0 auto;
-		padding: 3.5rem clamp(1rem, 3vw, 2rem) 2.5rem;
+		padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 3vw, 2rem) 2.5rem;
 		display: grid;
-		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-		gap: 2.5rem;
+		grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.2fr);
+		gap: clamp(1.5rem, 4vw, 3.5rem);
 	}
 	.brand {
 		color: var(--text-primary);
 		text-decoration: none;
+		display: inline-block;
 		font-weight: 700;
+		font-size: 1.1rem;
 		letter-spacing: 0.18em;
 		text-transform: uppercase;
 	}
@@ -79,7 +89,7 @@ const year = new Date().getFullYear();
 	}
 	h2 {
 		margin: 0 0 0.9rem;
-		color: var(--text-primary);
+		color: var(--brand-strong);
 		font-size: 0.75rem;
 		letter-spacing: 0.18em;
 		text-transform: uppercase;
@@ -89,11 +99,13 @@ const year = new Date().getFullYear();
 		padding: 0;
 		list-style: none;
 		display: grid;
-		gap: 0.55rem;
+		gap: 0.25rem;
 	}
 	a {
 		color: var(--text-muted);
 		text-decoration: none;
+		display: inline-block;
+		padding-block: .45rem;
 		transition: color 0.2s ease;
 	}
 	a:hover {
@@ -109,6 +121,7 @@ const year = new Date().getFullYear();
 		justify-content: space-between;
 		gap: 0.5rem 2rem;
 		font-size: 0.8rem;
+		color: var(--text-muted);
 	}
 	.footer-legal p {
 		margin: 0;
@@ -120,5 +133,6 @@ const year = new Date().getFullYear();
 		.footer-brand {
 			grid-column: 1 / -1;
 		}
+		.has-portrait .footer-shell { align-items: start; }
 	}
 </style>
