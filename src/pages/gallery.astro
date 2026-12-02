@@ -61,7 +61,12 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 				<video class="gallery-hero-video" data-gallery-hero-video
 					src={`${heroMedia}.mp4`} poster={`${heroMedia}.webp`}
 					width="1280" height="720" muted loop playsinline controls preload="none"
-					aria-label="MVP Media studio introduction"></video>
+					id="gallery-hero-video" aria-label="MVP Media studio introduction"></video>
+				<div class="gallery-atmosphere-overlay" aria-hidden="true"></div>
+				<div class="gallery-hero-controls" data-gallery-hero-controls hidden>
+					<button type="button" data-gallery-hero-play aria-controls="gallery-hero-video">Play video</button>
+					<button type="button" data-gallery-hero-sound aria-controls="gallery-hero-video">Unmute</button>
+				</div>
 				<div class="gallery-lead fade-up">
 					<p class="eyebrow">Portfolio</p>
 					<h1>Every body tells a story.</h1>
@@ -133,11 +138,25 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 
 <script>
 	const hero = document.querySelector<HTMLVideoElement>('[data-gallery-hero-video]');
+	const controls = document.querySelector<HTMLElement>('[data-gallery-hero-controls]');
+	const play = controls?.querySelector<HTMLButtonElement>('[data-gallery-hero-play]');
+	const sound = controls?.querySelector<HTMLButtonElement>('[data-gallery-hero-sound]');
 	const motion = matchMedia('(prefers-reduced-motion: reduce)');
 	const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-	if (hero && !motion.matches && !connection?.saveData) {
+	if (hero && controls && play && sound) {
+		const playVideo = () => { void hero.play().catch(() => {}); };
 		hero.muted = true;
-		void hero.play().catch(() => {});
+		hero.controls = false;
+		controls.hidden = false;
+		play.addEventListener('click', () => {
+			if (hero.paused) playVideo();
+			else hero.pause();
+		});
+		sound.addEventListener('click', () => { hero.muted = !hero.muted; });
+		hero.addEventListener('playing', () => { play.textContent = 'Pause video'; });
+		hero.addEventListener('pause', () => { play.textContent = 'Play video'; });
+		hero.addEventListener('volumechange', () => { sound.textContent = hero.muted ? 'Unmute' : 'Mute'; });
+		if (!motion.matches && !connection?.saveData) playVideo();
 	}
 </script>
 
@@ -160,23 +179,48 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 	.gallery-atmosphere {
 		position: relative;
 		margin: 0 -1rem 1.2rem;
+		min-height: 44vh;
+		display: grid;
+		align-items: end;
 		background: var(--bg);
+		overflow: hidden;
 	}
 	.gallery-hero-video {
-		display: block;
-		width: min(100%, 68rem, 112svh);
-		height: auto;
-		aspect-ratio: 16 / 9;
-		margin: 0 auto;
-		object-fit: contain;
-		background: #000;
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: center;
+	}
+	.gallery-atmosphere-overlay {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(180deg, transparent 15%, #08050533 42%, #080505eb 100%);
+		pointer-events: none;
+	}
+	.gallery-hero-controls:not([hidden]) {
+		position: absolute;
+		top: .65rem;
+		right: .65rem;
+		z-index: 2;
+		display: flex;
+		gap: .35rem;
+	}
+	.gallery-hero-controls button {
+		min-height: 44px;
+		padding: .35rem .65rem;
+		border: 1px solid var(--stroke-accent);
+		background: #110e0ce8;
+		color: var(--text-primary);
+		cursor: pointer;
 	}
 	.gallery-lead {
 		position: relative;
 		z-index: 1;
 		max-width: 860px;
 		margin: 0 auto;
-		padding: 1.3rem 1rem 1.4rem;
+		padding: 3.8rem 1rem 1.4rem;
 	}
 	.gallery-lead h1 {
 		font-size: clamp(2rem, 6vw, 4rem);
@@ -381,6 +425,9 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		animation-delay: 360ms;
 	}
 	@media (max-width: 760px) {
+		.gallery-atmosphere {
+			min-height: 38vh;
+		}
 		.gallery-grid {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: 0.75rem;
