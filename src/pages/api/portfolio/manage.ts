@@ -7,6 +7,8 @@ import { previewWidths } from '../../../lib/galleryImages';
 import { modes, type PortfolioPhoto } from '../../../lib/portfolioData';
 import { portfolioConfigured, portfolioStorage, readPortfolio } from '../../../lib/portfolioStorage';
 
+export const prerender = false;
+
 const headers = { 'Cache-Control': 'no-store' };
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers });
 const maxBytes = 4 * 1024 * 1024;

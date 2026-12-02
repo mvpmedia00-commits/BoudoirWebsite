@@ -6,14 +6,24 @@ import sitemap from '@astrojs/sitemap';
 import { defineConfig, envField } from 'astro/config';
 import vercel from '@astrojs/vercel';
 
+const isPrivatePath = (/** @type {string} */ page) => {
+	try {
+		const path = new URL(page).pathname;
+		return path === '/admin' || path.startsWith('/admin/') || path.startsWith('/api/');
+	} catch {
+		return false;
+	}
+};
+
 const site = process.env.PUBLIC_SITE_URL || 'https://boudoir-website.vercel.app';
 
 // https://astro.build/config
 export default defineConfig({
   site,
-  integrations: [mdx(), sitemap()],
+  integrations: [mdx(), sitemap({ filter: (page) => !isPrivatePath(page) })],
   adapter: vercel(),
-  output: 'server',
+  // Static by default. Routes that check a cookie or a secret set `prerender = false`.
+  output: 'static',
   redirects: {
     '/hub': '/films',
     '/magazine': '/store/mvp-media-magazine',
@@ -37,6 +47,14 @@ export default defineConfig({
       POCKETBASE_ADMIN_TOKEN: envField.string({ context: 'server', access: 'secret', optional: true }),
       ADMIN_DASH_TOKEN: envField.string({ context: 'server', access: 'secret', optional: true }),
       VAULT_ACCESS_CODE: envField.string({ context: 'server', access: 'secret', optional: true }),
+      ADMIN_PASSWORD: envField.string({ context: 'server', access: 'secret', optional: true }),
+      ADMIN_SESSION_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
+      BUNNY_STORAGE_ZONE: envField.string({ context: 'server', access: 'secret', optional: true }),
+      BUNNY_STORAGE_API_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
+      BUNNY_STORAGE_REGION: envField.string({ context: 'server', access: 'secret', optional: true }),
+      BUNNY_CDN_BASE_URL: envField.string({ context: 'server', access: 'secret', optional: true }),
+      GITHUB_CONTENT_TOKEN: envField.string({ context: 'server', access: 'secret', optional: true }),
+      GITHUB_REPO: envField.string({ context: 'server', access: 'secret', optional: true }),
     },
   },
   vite: {

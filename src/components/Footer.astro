@@ -1,9 +1,11 @@
 ---
 import { SITE_TITLE } from '../consts';
+import { sectionImages } from '../lib/siteImages';
 import { getStoreItems } from '../lib/store';
 
 interface Props { showAboutPhoto?: boolean; }
 const { showAboutPhoto = false } = Astro.props;
+const portraits = sectionImages('every-frame');
 
 const hasStore = (await getStoreItems()).length > 0;
 
@@ -14,8 +16,9 @@ const year = new Date().getFullYear();
 	<div class="footer-shell">
 		<div class="footer-brand">
 			{showAboutPhoto && <div class="footer-photos">
-				<img class="footer-photo" src="/images/footer-1039-cutout.webp" alt="MVP Media portrait in white lace lingerie" loading="lazy" decoding="async" />
-				<img class="footer-photo" src="/images/footer-1038-cutout.webp" alt="MVP Media body jewelry portrait" loading="lazy" decoding="async" />
+				{portraits.map((image) => (
+					<img class="footer-photo" src={image.src} alt={image.alt ?? ''} loading="lazy" decoding="async" />
+				))}
 			</div>}
 			<a class="brand" href="/">{SITE_TITLE}</a>
 			<p>Fine art boudoir, artistic nude, body paint, and editorial portraiture. Photographed with discretion across the United States.</p>
