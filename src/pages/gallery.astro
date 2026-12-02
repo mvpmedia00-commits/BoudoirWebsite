@@ -6,12 +6,13 @@ import { SITE_TITLE } from '../consts';
 import { GALLERY_CATEGORIES } from '../data/galleryMedia';
 import ExplicitLock from '../components/ui/ExplicitLock.astro';
 import StripMedia from '../components/ui/StripMedia.astro';
-import { BUNNY_STORAGE_ORIGIN, PORTFOLIO_PHOTOS, coverForSlug, SAFE_GALLERY_PHOTOS, STRIP_MEDIA } from '../data/siteMedia';
+import { PORTFOLIO_PHOTOS, coverForSlug, SAFE_GALLERY_PHOTOS, STRIP_MEDIA } from '../data/siteMedia';
 
 import { galleryPreview, gallerySrcset } from '../lib/galleryImages';
 import { publicPortfolio } from '../lib/portfolioStorage';
 
-const heroMedia = `${BUNNY_STORAGE_ORIGIN}/mvp-gallery-hero-20261202`;
+const heroVideo = 'https://boudoir123mvp.b-cdn.net/gallery-hero.mp4';
+const heroPoster = 'https://boudoir123mvp.b-cdn.net/gallery-hero-poster.jpg';
 const portfolio = await publicPortfolio();
 const categoryVisuals = {
 	// safe: PG-13 cover when the Explicit switch is off; null shows a "turn on Explicit" card.
@@ -60,8 +61,8 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 			<section class="gallery-atmosphere">
 				<div class="gallery-hero-media">
 					<video class="gallery-hero-video" data-gallery-hero-video
-						src={`${heroMedia}.mp4`} poster={`${heroMedia}.webp`}
-						width="1280" height="720" muted loop playsinline controls preload="none"
+						src={heroVideo} poster={heroPoster}
+						width="1248" height="704" muted loop playsinline controls preload="none"
 						id="gallery-hero-video" aria-label="MVP Media studio introduction"></video>
 				</div>
 				<div class="gallery-atmosphere-overlay" aria-hidden="true"></div>
