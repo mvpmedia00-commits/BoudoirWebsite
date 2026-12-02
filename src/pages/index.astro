@@ -255,16 +255,20 @@ const homeSchema = {
 						around atmosphere, confidence, and intention.
 					</p>
 					<div class="identity-moodboard">
-						<img src="/images/footer-1039-cutout.webp" alt="MVP Media white lace portrait" loading="lazy" decoding="async" />
-						<img src="/images/footer-1038-cutout.webp" alt="MVP Media body jewelry portrait" loading="lazy" decoding="async" />
-					</div>
-					<div class="homepage-session-film">
-						<video data-safe data-home-session-video data-clip-src={`${BUNNY_STORAGE_ORIGIN}/home-sfw-12s.mp4`}
-							data-clip-poster={`${BUNNY_STORAGE_ORIGIN}/home-sfw-12s.webp`} muted loop playsinline controls preload="none"
-							aria-label="MVP Media session film"></video>
-						<video data-explicit data-home-session-video data-clip-src={`${BUNNY_STORAGE_ORIGIN}/home-nsfw-21s.mp4`}
-							data-clip-poster={`${BUNNY_STORAGE_ORIGIN}/home-nsfw-21s.webp`} muted loop playsinline controls preload="none"
-							aria-label="MVP Media 18 plus session film"></video>
+						<div class="art-frame">
+							<img src="/images/footer-1039.webp" alt="MVP Media white lace portrait" loading="lazy" decoding="async" />
+						</div>
+						<div class="art-frame">
+							<img src="/images/footer-1038.webp" alt="MVP Media body jewelry portrait" loading="lazy" decoding="async" />
+						</div>
+						<div class="art-frame">
+							<video data-safe data-home-session-video data-clip-src={`${BUNNY_STORAGE_ORIGIN}/home-sfw-12s.mp4`}
+								data-clip-poster={`${BUNNY_STORAGE_ORIGIN}/home-sfw-12s.webp`} muted loop playsinline controls preload="none"
+								aria-label="MVP Media session film"></video>
+							<video data-explicit data-home-session-video data-clip-src={`${BUNNY_STORAGE_ORIGIN}/home-nsfw-21s.mp4`}
+								data-clip-poster={`${BUNNY_STORAGE_ORIGIN}/home-nsfw-21s.webp`} muted loop playsinline controls preload="none"
+								aria-label="MVP Media 18 plus session film"></video>
+						</div>
 					</div>
 				</section>
 
@@ -926,15 +930,26 @@ const homeSchema = {
 	}
 	.identity-moodboard {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 1rem;
-		align-items: end;
-		margin: 1.5rem auto;
-		max-width: 700px;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.8rem;
+		margin-top: 1rem;
 	}
-	.identity-moodboard img { width: 100%; height: auto; border-radius: 0; }
-	.homepage-session-film { width: min(100%, 340px); margin: 1.5rem auto 0; }
-	.homepage-session-film video { display: block; width: 100%; height: auto; aspect-ratio: 512 / 910; object-fit: contain; }
+	.identity-moodboard .art-frame {
+		aspect-ratio: 4 / 5;
+		background: #fff;
+	}
+	.identity-moodboard .art-frame img,
+	.identity-moodboard .art-frame video {
+		object-fit: contain;
+	}
+	.identity-moodboard .art-frame video {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		border-radius: 0;
+		background: #111;
+	}
 	.category-grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1707,7 +1722,8 @@ const homeSchema = {
 		.process-grid {
 			grid-template-columns: 1fr;
 		}
-		.reel-grid {
+		.reel-grid,
+		.identity-moodboard {
 			grid-template-columns: none;
 			grid-auto-flow: column;
 			grid-auto-columns: 78%;
