@@ -1799,5 +1799,21 @@ const homeSchema = {
 			transform: translateY(-50%);
 		}
 	}
+
+  /* Keep the existing composition, with a quieter editorial type hierarchy. */
+  .hero-copy h1 { line-height: 1; letter-spacing: -0.025em; }
+  .post-hero-info { gap: var(--section-space); }
+  .post-hero-info h2 { text-transform: none; letter-spacing: -0.02em; line-height: 1.12; }
+  .hero-kicker, .hero-location, .hero-strap { font-size: 0.875rem; letter-spacing: 0.08em; }
+  .hero-sub, .reel-copy p { font-size: 1rem; line-height: 1.75; }
+  .reel-copy h3 { color: var(--text-primary); font-size: 1.5rem; }
+  .reel-copy p { color: var(--text-muted); }
+  .hero-actions .btn { border-radius: var(--button-radius); min-height: 48px; font-size: .9375rem; letter-spacing: .02em; text-transform: none; }
+  .reel-grid, .testimonials-grid { gap: clamp(1rem, 2vw, 1.5rem); }
+  @media (max-width: 640px) {
+    .hero-actions { gap: .75rem; }
+    .hero-actions .btn { min-width: 0; width: 100%; }
+    .hero-title-video-box { max-width: 100%; }
+  }
 </style>
 

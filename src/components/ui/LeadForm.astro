@@ -147,9 +147,9 @@ const SESSION_TYPES = [
 	}
 	label {
 		color: var(--text-primary);
-		font-size: 0.78rem;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
+		font-size: 0.875rem;
+		letter-spacing: 0.02em;
+		text-transform: none;
 	}
 	.optional {
 		color: var(--text-muted);
@@ -162,7 +162,7 @@ const SESSION_TYPES = [
 		width: 100%;
 		border: 1px solid #343434;
 		border-radius: 0.7rem;
-		background: #070707;
+		background: var(--bg);
 		color: #f4f4f4;
 		padding: 0.8rem 0.9rem;
 		font: inherit;
@@ -175,24 +175,24 @@ const SESSION_TYPES = [
 		border-color: var(--brand-deep);
 	}
 	textarea::placeholder {
-		color: #6f6f6f;
+		color: #a79a8d;
 	}
 	button {
 		border: 0;
-		border-radius: 999px;
+		border-radius: var(--button-radius);
 		background: var(--brand-strong);
 		color: #0a0a0a;
 		font: inherit;
-		font-size: 0.82rem;
+		font-size: 0.9375rem;
 		font-weight: 700;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
+		letter-spacing: 0.02em;
+		text-transform: none;
 		padding: 1rem 1.2rem;
 		cursor: pointer;
 		transition: background 0.2s ease;
 	}
 	button:hover {
-		background: #f1dfbe;
+		background: var(--brand-hover);
 	}
 	button:disabled {
 		opacity: 0.65;
@@ -200,7 +200,7 @@ const SESSION_TYPES = [
 	}
 	.form-note {
 		margin: 0;
-		font-size: 0.82rem;
+		font-size: 0.9375rem;
 		color: var(--text-muted);
 	}
 	.lead-feedback {

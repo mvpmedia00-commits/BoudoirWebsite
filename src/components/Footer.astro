@@ -54,14 +54,14 @@ const year = new Date().getFullYear();
 	}
 	.footer-col { min-width: 0; }
 	.footer-col a { overflow-wrap: anywhere; }
-	.has-portrait .footer-shell { align-items: end; }
+	.has-portrait .footer-shell { align-items: start; }
 
 	.footer-photos {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: .5rem;
-		align-items: start;
-		margin-bottom: 1.4rem;
+		align-items: end;
+		margin-bottom: 1.25rem;
 	}
 	.footer-photo {
 		width: 100%;
@@ -100,7 +100,9 @@ const year = new Date().getFullYear();
 	h2 {
 		margin: 0 0 0.9rem;
 		color: var(--brand-strong);
-		font-size: 0.75rem;
+		font-family: 'Atkinson', sans-serif;
+		font-weight: 700;
+		font-size: 0.875rem;
 		letter-spacing: 0.18em;
 		text-transform: uppercase;
 	}
@@ -115,7 +117,8 @@ const year = new Date().getFullYear();
 		color: var(--text-muted);
 		text-decoration: none;
 		display: inline-block;
-		padding-block: .45rem;
+		padding-block: .6rem;
+		min-height: 44px;
 		transition: color 0.2s ease;
 	}
 	a:hover {
@@ -130,7 +133,7 @@ const year = new Date().getFullYear();
 		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: 0.5rem 2rem;
-		font-size: 0.8rem;
+		font-size: 0.875rem;
 		color: var(--text-muted);
 	}
 	.footer-legal p {
@@ -145,4 +148,11 @@ const year = new Date().getFullYear();
 		}
 		.has-portrait .footer-shell { align-items: start; }
 	}
+
+  .footer-photo { object-fit: contain; background: transparent; }
+  .footer-brand p { font-size: 1rem; }
+  @media (max-width: 400px) {
+    .footer-shell { grid-template-columns: 1fr; gap: 1.75rem; }
+    .footer-photos { max-width: 320px; }
+  }
 </style>

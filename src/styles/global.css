@@ -1,19 +1,21 @@
 :root {
-  --bg: #110e0c;
-  --surface: #191411;
-  --surface-elevated: #241c17;
-  --surface-hover: #30241d;
-  --text-primary: #f7eee6;
-  --text-muted: #c2b2a6;
-  --brand-strong: #dfbf88;
-  --brand-deep: #ba9b71;
+  --bg: #11100f;
+  --surface: #1a1816;
+  --surface-elevated: #24201d;
+  --surface-hover: #302923;
+  --text-primary: #f5efe6;
+  --text-muted: #c7bdb2;
+  --brand-strong: #d8bd92;
+  --brand-deep: #c2a478;
   --brand-hover: #f2d9ad;
   --brand-ink: #20160e;
   --brand-rose: #bd8790;
   --brand-amber: #d1a16b;
   --stroke: #dfbf8829;
   --stroke-accent: #dfbf887a;
-  --radius: 18px;
+  --radius: 12px;
+  --button-radius: 999px;
+  --section-space: clamp(2.5rem, 5vw, 4.5rem);
   --shadow-soft: 0 18px 42px rgba(0, 0, 0, 0.45);
   --bg-warm-gradient: radial-gradient(ellipse at top, #241a14, var(--bg) 65%);
   --bg-rose-gradient: linear-gradient(135deg, #2a1a1d, var(--surface) 80%);
@@ -113,7 +115,9 @@ h5,
 h6 {
   font-family: 'Cormorant Garamond', 'Times New Roman', serif;
   margin: 0 0 0.7rem;
-  line-height: 1.05;
+  line-height: 1.12;
+  font-weight: 500;
+  text-wrap: balance;
   letter-spacing: -0.02em;
   color: var(--text-primary);
 }
@@ -123,7 +127,7 @@ h1 {
 }
 
 h2 {
-  font-size: clamp(1.3rem, 2.3vw, 2.55rem);
+  font-size: clamp(1.85rem, 3vw, 2.8rem);
 }
 
 p {
@@ -212,7 +216,7 @@ video {
   color: var(--brand-deep);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  font-size: 0.77rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -257,10 +261,17 @@ video {
 .btn {
   text-decoration: none;
   border-radius: 999px;
-  padding: 0.73rem 1.15rem;
-  font-size: 0.83rem;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  gap: 0.5rem;
+  padding: 0.8rem 1.35rem;
+  line-height: 1.35;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+  font-size: 0.9375rem;
+  text-transform: none;
+  letter-spacing: 0.02em;
   font-weight: 700;
   border: 1px solid transparent;
 }
@@ -515,8 +526,8 @@ video {
 
 @keyframes image-hover-bounce {
   0%, 100% { translate: 0 0; }
-  38% { translate: 0 -5px; }
-  67% { translate: 0 1px; }
+  38% { translate: 0 -4px; }
+  67% { translate: 0 0.5px; }
   84% { translate: 0 -1px; }
 }
 
@@ -524,4 +535,20 @@ video {
   img:hover:not([data-draggable-card] img) {
     animation: image-hover-bounce 440ms ease-out;
   }
+}
+
+/* Shared polish: readable controls, quieter motion, and consistent focus treatment. */
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+.btn-ghost { border-color: var(--stroke-accent); }
+.btn-ghost:hover { background: var(--surface-hover); border-color: var(--brand-deep); }
+h3 { line-height: 1.2; }
+@media (max-width: 620px) {
+  body { font-size: 16px; }
+  main { padding-inline: 1rem; }
+  input, select, textarea { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .fade-up { opacity: 1; transform: none; }
 }

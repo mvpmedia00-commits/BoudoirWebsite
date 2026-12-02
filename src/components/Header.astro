@@ -189,7 +189,7 @@ const links = [
 		position: sticky;
 		top: 0;
 		z-index: 50;
-		background: #110e0cf2;
+		background: rgba(17, 16, 15, 0.95);
 		backdrop-filter: blur(10px);
 		border-bottom: 1px solid var(--stroke);
 	}
@@ -219,16 +219,16 @@ const links = [
 	.internal-links {
 		display: flex;
 		align-items: center;
-		gap: 1.6rem;
+		gap: 1.35rem;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 	.internal-links :global(a) {
 		color: var(--text-muted);
-		font-size: 0.82rem;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
+		font-size: 0.9375rem;
+		letter-spacing: 0.025em;
+		text-transform: none;
 		text-decoration: none;
 		padding: 0.35rem 0;
 		border-bottom: 1px solid transparent;
@@ -243,11 +243,15 @@ const links = [
 		color: var(--brand-ink);
 		background: var(--brand-strong);
 		text-decoration: none;
-		font-size: 0.78rem;
+		font-size: 0.875rem;
 		font-weight: 700;
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
-		padding: 0.7rem 1.15rem;
+		padding: 0.8rem 1.2rem;
+		min-height: 48px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
 		border-radius: 999px;
 		white-space: nowrap;
 		transition: background 0.2s ease;
@@ -264,7 +268,7 @@ const links = [
 		border: 0;
 		color: var(--text-muted);
 		font: inherit;
-		font-size: 0.72rem;
+		font-size: 0.875rem;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
 		white-space: nowrap;
@@ -314,10 +318,11 @@ const links = [
 		border-radius: 999px;
 		color: var(--text-primary);
 		font: inherit;
-		font-size: 0.78rem;
+		font-size: 0.875rem;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
-		padding: 0.55rem 0.95rem;
+		padding: 0.65rem 1rem;
+		min-height: 44px;
 		cursor: pointer;
 	}
 	.menu-icon,
