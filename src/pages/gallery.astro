@@ -58,10 +58,12 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		<Header />
 		<main class="gallery-index">
 			<section class="gallery-atmosphere">
-				<video class="gallery-hero-video" data-gallery-hero-video
-					src={`${heroMedia}.mp4`} poster={`${heroMedia}.webp`}
-					width="1280" height="720" muted loop playsinline controls preload="none"
-					id="gallery-hero-video" aria-label="MVP Media studio introduction"></video>
+				<div class="gallery-hero-media">
+					<video class="gallery-hero-video" data-gallery-hero-video
+						src={`${heroMedia}.mp4`} poster={`${heroMedia}.webp`}
+						width="1280" height="720" muted loop playsinline controls preload="none"
+						id="gallery-hero-video" aria-label="MVP Media studio introduction"></video>
+				</div>
 				<div class="gallery-atmosphere-overlay" aria-hidden="true"></div>
 				<div class="gallery-hero-controls" data-gallery-hero-controls hidden>
 					<button type="button" data-gallery-hero-play aria-controls="gallery-hero-video">Play video</button>
@@ -185,11 +187,22 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		background: var(--bg);
 		overflow: hidden;
 	}
-	.gallery-hero-video {
+	.gallery-hero-media {
 		position: absolute;
 		inset: 0;
-		width: 100%;
-		height: 100%;
+		overflow: hidden;
+		container-type: size;
+	}
+	.gallery-hero-video {
+		position: absolute;
+		top: 0;
+		left: 50%;
+		translate: -50% 0;
+		/* Cover the hero at the file's own 16:9. Width and height are never both
+		   forced to the banner, which is wider than the video and would stretch it. */
+		width: max(100cqw, calc(100cqh * 16 / 9));
+		height: auto;
+		aspect-ratio: 16 / 9;
 		object-fit: cover;
 		object-position: center top;
 	}
