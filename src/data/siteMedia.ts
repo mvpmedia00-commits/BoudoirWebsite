@@ -242,6 +242,7 @@ export const PORTFOLIO_PHOTOS = {
 		'20261201-dsc05117.jpg',
 		'20261201-dsc05109.jpg',
 		'20261201-dsc05104.jpg',
+		'IMG_2610.webp',
 	].map((file) => photo(file))
 };
 
