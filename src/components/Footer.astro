@@ -13,8 +13,10 @@ const year = new Date().getFullYear();
 <footer class:list={['site-footer', { 'has-portrait': showAboutPhoto }]}>
 	<div class="footer-shell">
 		<div class="footer-brand">
-			{showAboutPhoto && <img class="footer-photo" src="/images/about-body-jewelry.webp" width="1049" height="1536"
-				alt="Winged costume and body jewelry portrait from an MVP Media session" loading="lazy" decoding="async" />}
+			{showAboutPhoto && <div class="footer-photos">
+				<img class="footer-photo" src="/images/footer-1039.webp" alt="MVP Media portrait in white lace lingerie" loading="lazy" decoding="async" />
+				<img class="footer-photo" src="/images/footer-1038.webp" alt="MVP Media body jewelry portrait" loading="lazy" decoding="async" />
+			</div>}
 			<a class="brand" href="/">{SITE_TITLE}</a>
 			<p>Fine art boudoir, artistic nude, body paint, and editorial portraiture. Photographed with discretion across the United States.</p>
 		</div>
@@ -51,11 +53,16 @@ const year = new Date().getFullYear();
 	.footer-col a { overflow-wrap: anywhere; }
 	.has-portrait .footer-shell { align-items: end; }
 
-	.footer-photo {
-		width: min(100%, 38ch);
-		font-size: inherit;
-		height: auto;
+	.footer-photos {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: .5rem;
+		align-items: start;
 		margin-bottom: 1.4rem;
+	}
+	.footer-photo {
+		width: 100%;
+		height: auto;
 		border-radius: 0;
 	}
 
