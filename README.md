@@ -77,7 +77,7 @@ backend/                   PocketBase Dockerfile, Fly config, schema
 
 ## Image library
 
-`/admin` edits the photos in each section of the site: the homepage (including Every frame, considered), the About portrait, the gallery categories in both 18+ and PG-13, the Films strips, and the shared stills used on Films and landing pages. Drag photos to reorder them, or use the file picker. New files upload to Bunny Storage from the server. JPEG, PNG, WebP, and AVIF files up to 20 MB are accepted.
+`/admin` edits the photos in each section of the site: the homepage (including Every frame, considered), the About portrait, the gallery categories in both 18+ and PG-13, the Films strips, and the shared stills used on Films and landing pages. Drag photos to reorder them, or use the file picker. New files upload to Bunny Storage from the server. JPEG, PNG, WebP, and AVIF are accepted. Photos larger than about 4 MB are reduced in the browser first, because the server cannot accept a request bigger than that.
 
 Save commits `src/content/images.json` to `main`. That push starts a Vercel rebuild, which is when the public site updates. Removing a photo only removes it from the page. The file stays in Bunny Storage.
 

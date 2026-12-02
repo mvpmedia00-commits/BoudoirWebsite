@@ -25,6 +25,8 @@ type Payload = { sections: Spec[]; document: Doc; note: string; maxUploadBytes: 
 
 const ACCEPT = '.jpg,.jpeg,.png,.webp,.avif,image/jpeg,image/png,image/webp,image/avif';
 const TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+// Vercel rejects a function request over about 4.5 MB before this app runs. Stay under that, including the multipart wrapper.
+const REQUEST_LIMIT = 3.6 * 1024 * 1024;
 
 export function startImageAdmin(root: HTMLElement) {
 	const dataEl = root.querySelector<HTMLScriptElement>('#image-admin-data');
@@ -89,12 +91,92 @@ export function startImageAdmin(root: HTMLElement) {
 	};
 
 	function fileProblem(file: File) {
-		if (file.size > payload.maxUploadBytes) return `${file.name} is larger than 20 MB.`;
+		if (file.size > 40 * 1024 * 1024) return `${file.name} is larger than 40 MB.`;
 		const extOk = /\.(jpe?g|png|webp|avif)$/i.test(file.name);
 		const named = /\.[a-z0-9]+$/i.test(file.name);
 		if (named && !extOk) return `${file.name} must be a JPEG, PNG, WebP, or AVIF image.`;
-		if (file.type && !TYPES.has(file.type)) return `${file.name} must be a JPEG, PNG, WebP, or AVIF image.`;
+		if (file.type && file.type !== 'image/jpg' && !TYPES.has(file.type)) {
+			return `${file.name} must be a JPEG, PNG, WebP, or AVIF image.`;
+		}
 		return '';
+	}
+
+	function failureText(value: string) {
+		return value
+			.replace(/<[^>]*>/g, ' ')
+			.replace(/accesskey\s*[:=]\s*\S+/gi, 'accesskey=[hidden]')
+			.replace(/\b(?:ghp_|github_pat_|Bearer\s+)[A-Za-z0-9._-]{8,}/gi, '[hidden]')
+			.replace(/\s+/g, ' ')
+			.trim()
+			.slice(0, 280);
+	}
+
+	async function failureMessage(response: Response) {
+		const text = await response.text().catch(() => '');
+		let detail = '';
+		try {
+			const parsed = JSON.parse(text) as { error?: unknown };
+			if (typeof parsed.error === 'string') detail = failureText(parsed.error);
+		} catch {
+			detail = failureText(text);
+		}
+		if (response.status === 413 && !detail) {
+			detail = 'The photo is larger than the server can accept.';
+		}
+		return `Upload failed (${response.status})${detail ? `: ${detail}` : ''}`;
+	}
+
+	function canvasBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
+		return new Promise<Blob | null>((resolve) => canvas.toBlob((blob) => resolve(blob), type, quality));
+	}
+
+	async function compressForUpload(file: File) {
+		let bitmap: ImageBitmap;
+		try {
+			bitmap = await createImageBitmap(file);
+		} catch {
+			throw new Error(`${file.name} could not be reduced in the browser. Export it as a JPEG under 4 MB and try again.`);
+		}
+		const keepAlpha = file.type === 'image/png' || file.type === 'image/webp';
+		const type = keepAlpha ? 'image/webp' : 'image/jpeg';
+		let edge = 2560;
+		let quality = 0.85;
+		let blob: Blob | null = null;
+		try {
+			for (let attempt = 0; attempt < 8; attempt++) {
+				const scale = Math.min(1, edge / Math.max(bitmap.width, bitmap.height));
+				const width = Math.max(1, Math.round(bitmap.width * scale));
+				const height = Math.max(1, Math.round(bitmap.height * scale));
+				const canvas = document.createElement('canvas');
+				canvas.width = width;
+				canvas.height = height;
+				const context = canvas.getContext('2d');
+				if (!context) throw new Error('Could not prepare that image.');
+				context.drawImage(bitmap, 0, 0, width, height);
+				blob = await canvasBlob(canvas, type, quality);
+				if (!blob && type !== 'image/jpeg') blob = await canvasBlob(canvas, 'image/jpeg', quality);
+				if (blob && blob.size <= REQUEST_LIMIT) break;
+				if (quality > 0.5) quality -= 0.12;
+				else edge = Math.round(edge * 0.75);
+			}
+		} finally {
+			bitmap.close();
+		}
+		if (!blob || blob.size > REQUEST_LIMIT) {
+			throw new Error(`${file.name} is still over 4 MB after reducing it. Try a smaller photo.`);
+		}
+		const usedType = blob.type || type;
+		const usedExt = usedType === 'image/webp' ? 'webp' : 'jpg';
+		const name = file.name.replace(/\.[^.]+$/i, '') || 'image';
+		return new File([blob], `${name}.${usedExt}`, { type: usedType });
+	}
+
+	async function prepareUpload(file: File) {
+		const problem = fileProblem(file);
+		if (problem) throw new Error(problem);
+		if (file.size <= REQUEST_LIMIT) return file;
+		setStatus(`Reducing ${file.name} so it can upload…`);
+		return compressForUpload(file);
 	}
 
 	function withSrc(item: Item, src: string): Item {
@@ -105,31 +187,39 @@ export function startImageAdmin(root: HTMLElement) {
 	}
 
 	async function uploadOne(file: File) {
-		const problem = fileProblem(file);
-		if (problem) {
-			setStatus(problem);
+		let prepared: File;
+		try {
+			prepared = await prepareUpload(file);
+		} catch (error) {
+			setStatus(error instanceof Error ? error.message : 'Could not prepare that image.');
 			return '';
 		}
 		const body = new FormData();
-		body.append('file', file);
+		body.append('file', prepared);
 		busy = true;
 		syncActions();
-		setStatus(`Uploading ${file.name}…`);
+		const reduced = prepared.size < file.size ? ` (reduced from ${Math.ceil(file.size / 1024)} KB)` : '';
+		setStatus(`Uploading ${prepared.name}${reduced}…`);
 		try {
-			const response = await fetch('/api/admin/upload', { method: 'POST', body });
-			const result = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
+			const response = await fetch('/api/admin/upload', { method: 'POST', body, credentials: 'same-origin' });
 			if (response.status === 401) {
 				dirty = false;
 				location.href = '/admin';
 				return '';
 			}
-			if (!response.ok || !result.url) {
-				setStatus(result.error || 'Upload failed.');
+			if (!response.ok) {
+				setStatus(await failureMessage(response));
+				return '';
+			}
+			const result = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
+			if (!result.url) {
+				setStatus(result.error ? `Upload failed: ${failureText(result.error)}` : 'Upload failed: the server did not return an image address.');
 				return '';
 			}
 			return result.url;
-		} catch {
-			setStatus('Upload failed.');
+		} catch (error) {
+			const detail = error instanceof Error ? failureText(error.message) : '';
+			setStatus(detail ? `Upload failed: ${detail}` : 'Upload failed.');
 			return '';
 		} finally {
 			busy = false;
@@ -315,8 +405,8 @@ export function startImageAdmin(root: HTMLElement) {
 		page.textContent = section.page;
 		const adding = canAdd();
 		dropLabel.textContent = adding
-			? 'Drop photos here, or choose files. JPEG, PNG, WebP, or AVIF up to 20 MB.'
-			: 'Drop a photo onto a card to replace it. JPEG, PNG, WebP, or AVIF up to 20 MB.';
+			? 'Drop photos here, or choose files. JPEG, PNG, WebP, or AVIF. Photos over about 4 MB are reduced in the browser before upload.'
+			: 'Drop a photo onto a card to replace it. JPEG, PNG, WebP, or AVIF. Photos over about 4 MB are reduced in the browser before upload.';
 		pick.hidden = false;
 		pick.textContent = adding ? 'Choose images' : 'Choose a replacement';
 		addInput.multiple = adding;

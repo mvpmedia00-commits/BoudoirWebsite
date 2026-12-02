@@ -27,6 +27,23 @@ export function storageHostname(region: string | undefined) {
 	throw new BunnyError('BUNNY_STORAGE_REGION is not a recognized Bunny storage region.');
 }
 
+/** https://ny.storage.bunnycdn.com/<zone>/<path> for region "ny". */
+export function storageEndpoint(zone: string, region: string | undefined, objectPath: string) {
+	const name = assertZoneName(zone.trim());
+	const host = storageHostname(region);
+	const path = objectPath.split('/').map((part) => encodeURIComponent(part)).join('/');
+	return `https://${host}/${name}/${path}`;
+}
+
+export function publicFailureDetail(value: string) {
+	return value
+		.replace(/accesskey\s*[:=]\s*\S+/gi, 'accesskey=[hidden]')
+		.replace(/\b(?:ghp_|github_pat_|Bearer\s+)[A-Za-z0-9._-]{8,}/gi, '[hidden]')
+		.replace(/\s+/g, ' ')
+		.trim()
+		.slice(0, 300);
+}
+
 export function sniffImage(bytes: Uint8Array): ImageMime | null {
 	if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
 	if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
@@ -104,29 +121,39 @@ export async function uploadImageToBunny(options: {
 	if (options.bytes.byteLength > MAX_UPLOAD_BYTES) throw new BunnyError('That image is larger than 20 MB.');
 	const mime = sniffImage(options.bytes);
 	if (!mime) throw new BunnyError('Upload a JPEG, PNG, WebP, or AVIF image.');
-	if (options.declaredType && options.declaredType !== 'application/octet-stream' && options.declaredType !== mime) {
-		throw new BunnyError('That file’s type does not match its contents.');
+	const declared = options.declaredType.toLowerCase() === 'image/jpg' ? 'image/jpeg' : options.declaredType.toLowerCase();
+	if (declared && declared !== 'application/octet-stream' && declared !== mime) {
+		throw new BunnyError(`That file’s type (${declared}) does not match its contents (${mime}).`);
 	}
 	if (!extensionAgrees(options.filename, mime)) throw new BunnyError('That file’s extension does not match its contents.');
 
-	const zone = assertZoneName(options.zone.trim());
-	const host = storageHostname(options.region);
 	const objectPath = imageObjectPath(options.filename, mime);
-	const endpoint = `https://${host}/${zone}/${objectPath}`;
+	const endpoint = storageEndpoint(options.zone, options.region, objectPath);
+	const bytes = Uint8Array.from(options.bytes);
 	let response: Response;
 	try {
 		response = await fetch(endpoint, {
 			method: 'PUT',
-			headers: { AccessKey: options.apiKey, 'Content-Type': mime },
-			body: Buffer.from(options.bytes),
+			headers: {
+				AccessKey: options.apiKey,
+				'Content-Type': mime,
+				'Content-Length': String(bytes.byteLength)
+			},
+			body: bytes,
 			redirect: 'error',
 			signal: AbortSignal.timeout(30_000)
 		});
-	} catch {
-		throw new BunnyError('Bunny storage could not store the image.');
+	} catch (error) {
+		const detail = publicFailureDetail(error instanceof Error ? error.message : 'network error');
+		console.error(`admin upload bunny request failed: ${detail}`);
+		throw new BunnyError(`Bunny storage could not store the image (${detail}).`);
 	}
-	if (response.status === 401) throw new BunnyError('Bunny storage rejected the API key.');
-	if (response.status === 404) throw new BunnyError('The Bunny storage zone was not found.');
-	if (!response.ok) throw new BunnyError('Bunny storage could not store the image.');
+	if (!response.ok) {
+		const detail = publicFailureDetail(await response.text().catch(() => ''));
+		console.error(`admin upload bunny response ${response.status} for ${endpoint}: ${detail || '(empty body)'}`);
+		if (response.status === 401) throw new BunnyError(`Bunny storage rejected the API key (${response.status}).`);
+		if (response.status === 404) throw new BunnyError(`The Bunny storage zone was not found (${response.status}).`);
+		throw new BunnyError(`Bunny storage returned ${response.status}${detail ? `: ${detail}` : ''}.`);
+	}
 	return { url: publicImageUrl(options.cdnBase, objectPath), path: objectPath };
 }
