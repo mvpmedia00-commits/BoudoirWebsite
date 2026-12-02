@@ -396,7 +396,8 @@ const productSchema = {
 		scroll-margin-top: calc(var(--header-h, 70px) + 1rem);
 	}
 	/* Hide the section if none of the pages could load. */
-	.look-inside:not(:has(.preview-page)) {
+	.look-inside:not(:has(.preview-page)),
+	.product-page:not(:has(.preview-page)) .look-link {
 		display: none;
 	}
 	.look-head h2 {
