@@ -1,0 +1,669 @@
+{
+  "version": 1,
+  "sections": {
+    "site-photos": {
+      "images": [
+        {
+          "id": "one",
+          "src": "https://mvp-media-media.b-cdn.net/douekbaqn/image/upload/f_auto,q_auto,w_900,c_fill/v1771009257/5B1A0245_yo4xcf.jpg"
+        },
+        {
+          "id": "two",
+          "src": "https://mvp-media-media.b-cdn.net/douekbaqn/image/upload/f_auto,q_auto,w_900,c_fill/v1771009327/84BC53CD-AC43-4BC4-8C9F-1E2C86489101_m2jwtm.jpg"
+        },
+        {
+          "id": "three",
+          "src": "https://mvp-media-media.b-cdn.net/douekbaqn/image/upload/f_auto,q_auto,w_900,c_fill/v1771009327/84BC53CD-AC43-4BC4-8C9F-1E2C86489101_m2jwtm.jpg"
+        },
+        {
+          "id": "four",
+          "src": "https://mvp-media-media.b-cdn.net/douekbaqn/image/upload/f_auto,q_auto,w_1200,c_fill/v1771009257/5B1A0245_yo4xcf.jpg"
+        },
+        {
+          "id": "five",
+          "src": "https://mvp-media-media.b-cdn.net/douekbaqn/image/upload/f_auto,q_auto,w_1200,c_fill/v1771009327/84BC53CD-AC43-4BC4-8C9F-1E2C86489101_m2jwtm.jpg"
+        },
+        {
+          "id": "about",
+          "src": "https://mvp-media-media.b-cdn.net/douekbaqn/image/upload/f_auto,q_auto,w_1200,c_fill/v1771009257/5B1A0245_yo4xcf.jpg"
+        }
+      ]
+    },
+    "every-frame": {
+      "images": [
+        {
+          "src": "/images/footer-1039-cutout.webp",
+          "alt": "MVP Media white lace portrait"
+        },
+        {
+          "src": "/images/footer-1038-cutout.webp",
+          "alt": "MVP Media body jewelry portrait"
+        }
+      ]
+    },
+    "consultation": {
+      "images": [
+        {
+          "src": "/images/consultation-to-delivery.webp",
+          "alt": "Studio camera, planning notebook, and finished MVP Media portrait prints laid out on a walnut table",
+          "width": 768,
+          "height": 1152
+        }
+      ]
+    },
+    "about-portrait": {
+      "images": [
+        {
+          "src": "/images/matthew-phillips-about.webp",
+          "alt": "Matthew Phillips with two models in winged costumes for an MVP Media fantasy session",
+          "width": 1556,
+          "height": 1008
+        }
+      ]
+    },
+    "safe-standins": {
+      "images": [
+        {
+          "id": "boudoirCover",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-boudoir-01.jpg"
+        },
+        {
+          "id": "cinematic",
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-04-wide.jpg?width=1200"
+        },
+        {
+          "id": "process",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-boudoir-02.jpg"
+        }
+      ]
+    },
+    "safe-hero": {
+      "images": [
+        {
+          "id": "c1a",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-boudoir-01.jpg"
+        },
+        {
+          "id": "c1b",
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-03.jpg?width=1200"
+        },
+        {
+          "id": "c2a",
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-02.jpg?width=1200"
+        },
+        {
+          "id": "c2b",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-boudoir-02.jpg"
+        },
+        {
+          "id": "c3a",
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-06.jpg?width=1200"
+        },
+        {
+          "id": "c3b",
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-08.jpg?width=1200"
+        },
+        {
+          "id": "c4a",
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-05.jpg?width=1200"
+        },
+        {
+          "id": "c4b",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-boudoir-03.jpg"
+        },
+        {
+          "id": "c4c",
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-07-wide.jpg?width=1200"
+        }
+      ]
+    },
+    "gallery-boudoir-explicit": {
+      "images": [
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-01.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-02.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-05.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-06.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-07.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-08.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-09.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-24.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261130-nsfw-boudoir-wide.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/artistic-nude-01.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/5B1A4081.JPG?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/5B1A4143.JPG?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/5B1A4145.JPG?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261130-nsfw-artistic-nude.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-05.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-07.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-21.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-29.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-32.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-33.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-01.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-05.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-06.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-07.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-08.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-11.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-12.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-18.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-19.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-20.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-21.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-22.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-24.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-29.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-30.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-31.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-35.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-5b1a4152.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-5b1a4147.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-5b1a0670.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-5b1a0664.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-5b1a0663.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-5b1a0273.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-5b1a0272.jpg?width=1200"
+        }
+      ]
+    },
+    "gallery-boudoir-safe": {
+      "images": [
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-06.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-13.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-14.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-15.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-16.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-17.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-18.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-19.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-20.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-22.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-23.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-30.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-34.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-35.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261130-sfw-boudoir.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-5b1a0813.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-5b1a0809.jpg?width=1200"
+        }
+      ]
+    },
+    "gallery-artistic-nude-explicit": {
+      "images": [
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-02.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-03.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-04.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-09.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-10.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-13.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-14.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-15.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-16.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-17.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-23.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-25.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-26.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-27.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-28.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-32.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-33.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-34.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-03.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-04.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261130-nsfw-body-paint.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-5b1a4154.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-5b1a4150.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-5b1a0267.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-5b1a0264.jpg?width=1200"
+        }
+      ]
+    },
+    "gallery-artistic-nude-safe": {
+      "images": [
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261130-sfw-artistic-nude.jpg?width=1200"
+        }
+      ]
+    },
+    "gallery-body-paint-explicit": {
+      "images": [
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/bodypaint-01.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/bodypaint-02-wide.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/bodypaint-03.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/bodypaint-04.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/bodypaint-05.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-dsc05428.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-dsc05437.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-dsc05448.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-dsc05449.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-dsc05462.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-dsc05472.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_2542.jpeg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_2544.jpeg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_2545.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_2547.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_2567.jpeg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_2571.jpeg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_2642.jpeg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_2644.jpeg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_2645.jpeg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_2647.jpeg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_2855.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_2856.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_2858.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_2860.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_2862.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_3599.jpeg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_3606.jpeg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_3658.jpeg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/uv-bodypaint-img_5836.jpeg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-img_3505.jpeg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-img_3501.jpeg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-img_5726.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-dsc05483.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-dsc05479.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-dsc05229.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-dsc05125.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-dsc05117.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-dsc05109.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-dsc05104.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/IMG_2610.webp?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/site/2026/12/dbe4a1b49fc3-ffdfe41b-b7fc-4dcc-8297-a3a4606c9d33.jpg"
+        }
+      ]
+    },
+    "gallery-body-paint-safe": {
+      "images": [
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261130-sfw-body-paint.jpg?width=1200"
+        }
+      ]
+    },
+    "gallery-editorial-safe": {
+      "images": [
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-01-wide.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-02.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-03.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-05.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-04-wide.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-06.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-07-wide.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-08.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-03.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-04.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-25.jpg?width=1200"
+        }
+      ]
+    },
+    "gallery-editorial-explicit": {
+      "images": [
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-01-wide.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-02.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-03.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-05.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-04-wide.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-06.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-07-wide.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/editorial-08.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-03.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-04.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-25.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261130-nsfw-editorial.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-5b1a1044.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-5b1a1038.jpg?width=1200"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/20261201-5b1a1036.jpg?width=1200"
+        }
+      ]
+    },
+    "boudoir-film-strip": {
+      "images": [
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/strip-boudoir-01.jpg"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/strip-boudoir-02.jpg"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/strip-boudoir-03.jpg"
+        }
+      ]
+    },
+    "featured-strip": {
+      "images": [
+        {
+          "kind": "image",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-01.jpg",
+          "mature": true
+        },
+        {
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-bts.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/strip-bts.jpg",
+          "mature": true
+        },
+        {
+          "kind": "image",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-02.jpg",
+          "mature": true
+        },
+        {
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-photographer.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/strip-photographer.jpg"
+        },
+        {
+          "kind": "image",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-03.jpg"
+        },
+        {
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-blacklight.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/strip-blacklight.jpg",
+          "mature": true
+        }
+      ]
+    }
+  }
+}
