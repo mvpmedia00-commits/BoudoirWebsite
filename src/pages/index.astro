@@ -908,8 +908,10 @@ const homeSchema = {
 	.reel-card > video,
 	.reel-card > .art-frame {
 		aspect-ratio: 4 / 5;
-		border-radius: 0;
-		box-shadow: none;
+		border: 2px solid var(--brand-deep);
+		border-radius: 0.8rem;
+		overflow: hidden;
+		box-shadow: 0 10px 24px rgba(0, 0, 0, .24);
 	}
 	.reel-copy {
 		padding: 0.85rem;
@@ -1099,7 +1101,8 @@ const homeSchema = {
 		position: relative;
 		min-height: 420px;
 		overflow: hidden;
-		border: 1px solid rgba(196, 106, 123, 0.28);
+		border: 2px solid var(--brand-deep);
+		border-radius: 0.8rem;
 	}
 	.signature-moment video {
 		position: absolute;

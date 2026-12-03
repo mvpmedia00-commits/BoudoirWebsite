@@ -17,9 +17,9 @@
   --button-radius: 999px;
   --section-space: clamp(2.5rem, 5vw, 4.5rem);
   --shadow-soft: 0 18px 42px rgba(0, 0, 0, 0.45);
-  --bg-warm-gradient: radial-gradient(ellipse at top, #241a14, var(--bg) 65%);
-  --bg-rose-gradient: linear-gradient(135deg, #2a1a1d, var(--surface) 80%);
-  --bg-amber-gradient: linear-gradient(135deg, #2b2017, var(--surface) 85%);
+  --bg-warm-gradient: radial-gradient(ellipse at 18% 8%, rgba(209, 161, 107, .17), transparent 44%), radial-gradient(ellipse at 88% 65%, rgba(189, 135, 144, .12), transparent 50%), var(--bg);
+  --bg-rose-gradient: radial-gradient(ellipse at 85% 18%, rgba(189, 135, 144, .2), transparent 55%), linear-gradient(135deg, #2a1a1d, var(--surface) 80%);
+  --bg-amber-gradient: radial-gradient(ellipse at 12% 16%, rgba(209, 161, 107, .2), transparent 54%), linear-gradient(135deg, #2b2017, var(--surface) 85%);
 }
 
 @font-face {
@@ -91,7 +91,7 @@ section + section {
 }
 
 .section--dark {
-  background: var(--bg);
+  background: radial-gradient(ellipse at 88% 25%, rgba(209, 161, 107, .09), transparent 52%), var(--bg);
 }
 
 .section--statement {
@@ -182,11 +182,11 @@ video {
 
 .art-frame {
   position: relative;
-  border: 0;
-  border-radius: 0;
+  border: 2px solid var(--brand-deep);
+  border-radius: 0.8rem;
   overflow: hidden;
   background: transparent;
-  box-shadow: none;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .24), inset 0 0 0 1px rgba(255, 224, 160, .25);
   isolation: isolate;
 }
 
