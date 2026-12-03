@@ -160,7 +160,7 @@ const steps = [
 <script>
 	const mood = new URLSearchParams(location.search).get('mood');
 	const idea = document.querySelector<HTMLTextAreaElement>('#session-inquiry textarea[name="message"]');
-	if (idea && !idea.value && mood && ['Bold', 'Intimate', 'Cinematic'].includes(mood)) {
+	if (idea && !idea.value && mood && ['Bold', 'Intimate', 'Cinematic', 'Boudoir', 'Body Paint', 'Editorial'].includes(mood)) {
 		idea.value = 'I’m interested in the ' + mood + ' mood for my session.';
 	}
 </script>

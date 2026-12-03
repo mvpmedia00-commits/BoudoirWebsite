@@ -12,6 +12,7 @@ import {
 	coverForSlug,
 	SAFE_HERO_COLUMNS,
 	SAFE_MEDIA,
+	SAFE_GALLERY_PHOTOS,
 	SECTION_VIDEOS,
 	type HeroTile,
 	SITE_MEDIA
@@ -46,7 +47,10 @@ const heroWalls = [
 const moods = [
 	{ name: 'Bold', detail: 'Movement & presence', caption: 'Turn toward the light. Drop a shoulder. Let the next frame catch you moving.', film: SECTION_VIDEOS.editorial, still: SECTION_VIDEOS.editorial.poster },
 	{ name: 'Intimate', detail: 'Soft light & closeness', caption: 'A hand at the collarbone. The texture of lace. A moment you might otherwise miss.', film: SECTION_VIDEOS.luxury, still: SECTION_VIDEOS.luxury.poster },
-	{ name: 'Cinematic', detail: 'Atmosphere & story', caption: 'Imagine the two of you in falling water, holding still while everything around you moves.', film: SECTION_VIDEOS.cinematic, still: SAFE_MEDIA.cinematic }
+	{ name: 'Cinematic', detail: 'Atmosphere & story', caption: 'Imagine the two of you in falling water, holding still while everything around you moves.', film: SECTION_VIDEOS.cinematic, still: SAFE_MEDIA.cinematic },
+	{ name: 'Boudoir', detail: 'Lace & quiet confidence', caption: 'A private portrait session shaped around your comfort, your style, and the details you love.', still: SAFE_MEDIA.boudoirCover },
+	{ name: 'Body Paint', detail: 'Color on skin', caption: 'Color becomes part of the portrait, with light and movement bringing the artwork to life.', still: SAFE_GALLERY_PHOTOS['body-paint'][0] ?? SAFE_MEDIA.boudoirCover },
+	{ name: 'Editorial', detail: 'Style & expression', caption: 'A portrait built around fashion, gesture, and a point of view that feels distinctly yours.', still: editorialCard }
 ];
 const homeSchema = {
 	'@context': 'https://schema.org',
@@ -210,7 +214,7 @@ const homeSchema = {
 							<p class="mood-choices-label">Explore a mood</p>
 							<div class="mood-list" role="group" aria-label="Session moods">
 								{moods.map((m, i) => (
-									<button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-mood={m.name} data-film={m.film.src} data-poster={m.film.poster} data-caption={m.caption}>
+									<button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-mood={m.name} data-film={m.film?.src} data-poster={m.film?.poster} data-image={m.still} data-caption={m.caption}>
 										<img src={m.still} alt="" loading="lazy" decoding="async" />
 										<span class="mood-choice-copy"><strong>{m.name}</strong><span>{m.detail}</span></span>
 									</button>
@@ -219,7 +223,7 @@ const homeSchema = {
 						</aside>
 						<div class="mood-preview">
 							<div class="mood-screen">
-								<video id="mood-film" controls muted playsinline preload="none" poster={moods[0].still} src={moods[0].film.src} aria-label="Bold session film"></video>
+								<video id="mood-film" controls muted playsinline preload="metadata" poster={moods[0].still} src={moods[0].film.src} aria-label="Bold session film"></video>
 								<img id="mood-still" hidden src={SAFE_MEDIA.cinematic} alt="Couple portrait in falling water" loading="lazy" />
 							</div>
 							<div class="mood-story" aria-live="polite">
@@ -1827,18 +1831,26 @@ const homeSchema = {
 	const still = document.querySelector<HTMLImageElement>('#mood-still')!;
 	const booking = document.querySelector<HTMLAnchorElement>('#mood-book')!;
 	const choices = document.querySelectorAll<HTMLButtonElement>('button[data-mood]');
+	film.addEventListener('loadedmetadata', () => {
+		if (film.videoWidth && film.videoHeight) film.style.setProperty('--media-ratio', String(film.videoWidth / film.videoHeight));
+	});
 	for (const choice of choices) {
 		choice.addEventListener('click', () => {
-			const { mood, poster, caption, film: src } = choice.dataset;
-			const photo = mood === 'Cinematic' && !document.documentElement.classList.contains('explicit');
+			const { mood, poster, image, caption, film: src } = choice.dataset;
+			const photo = !src || (mood === 'Cinematic' && !document.documentElement.classList.contains('explicit'));
 			film.pause();
 			film.hidden = photo;
 			still.hidden = !photo;
+			if (photo && image) {
+				still.src = image;
+				still.alt = mood + ' portrait by MVP Media';
+			}
 			if (photo) {
 				film.removeAttribute('src');
 				film.load();
 			} else {
 				film.poster = poster!;
+				film.style.removeProperty('--media-ratio');
 				film.src = src!;
 				film.setAttribute('aria-label', mood + ' session film');
 				if (!matchMedia('(prefers-reduced-motion: reduce)').matches) film.play().catch(() => {});
@@ -1914,7 +1926,9 @@ const homeSchema = {
 		background: #100f0e;
 		box-shadow: 0 12px 34px rgba(0, 0, 0, .32);
 	}
-	.mood-screen > video, .mood-screen > img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #100f0e; border-radius: .48rem; }
+	.mood-screen { display: flex; align-items: center; justify-content: center; min-height: 12rem; }
+	.mood-screen > video { display: block; width: min(100%, calc(38rem * var(--media-ratio, 1))); aspect-ratio: var(--media-ratio, 1); max-height: 38rem; height: auto; object-fit: contain; background: #100f0e; border-radius: .48rem; }
+	.mood-screen > img { display: block; width: auto; height: auto; max-width: 100%; max-height: 38rem; object-fit: contain; border-radius: .48rem; }
 	.mood-board [hidden] { display: none; }
 	.mood-story { display: flex; justify-content: space-between; align-items: end; gap: 1.5rem; margin-top: 1.4rem; }
 	.mood-story-label { margin-bottom: .35rem; }
@@ -1935,7 +1949,7 @@ const homeSchema = {
 		.mood-list img { height: 4.2rem; }
 		.mood-choice-copy strong { font-size: 1.3rem; }
 		.mood-choice-copy span { display: none; }
-		.mood-screen > video, .mood-screen > img { aspect-ratio: 4 / 5; }
+		.mood-screen > video, .mood-screen > img { max-height: 60vh; }
 		.mood-story h3 { font-size: 2rem; }
 		#mood-book { width: 100%; }
 	}
