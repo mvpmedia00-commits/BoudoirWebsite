@@ -628,10 +628,10 @@ const homeSchema = {
 		width: 100%;
 		aspect-ratio: 3 / 4;
 		object-fit: cover;
-		border-radius: 0;
-		border: 0;
+		border-radius: 0.8rem;
+		border: 2px solid #b99a60;
 		background: transparent;
-		box-shadow: none;
+		box-shadow: 0 0 0 1px rgba(31, 22, 16, 0.78), inset 0 0 0 1px rgba(255, 224, 160, 0.38);
 		outline: none;
 	}
 	.post-hero-info > section {
@@ -1699,12 +1699,8 @@ const homeSchema = {
 			background: var(--bg);
 		}
 		.hero-media-track {
-			gap: 0;
-			padding: 0;
-		}
-		.hero-media-track video {
-			border: 0;
-			border-radius: 0;
+			gap: 0.5rem;
+			padding: 0.5rem;
 		}
 		.hero-media-wall::after {
 			content: '';
