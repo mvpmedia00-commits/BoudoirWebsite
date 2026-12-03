@@ -206,15 +206,17 @@ const homeSchema = {
 						<h2 class="heading-accent">How do you want your session to feel?</h2>
 					</div>
 					<div class="mood-board">
-						<video id="mood-film" controls muted playsinline preload="none" poster={moods[0].still} src={moods[0].film.src} aria-label="Bold session film"></video>
-						<img id="mood-still" hidden src={SAFE_MEDIA.cinematic} alt="Couple portrait in falling water" loading="lazy" />
 						<div class="mood-choices" role="group" aria-label="Choose a session mood">
 							{moods.map((m, i) => <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-mood={m.name} data-film={m.film.src} data-poster={m.film.poster} data-caption={m.caption}>
 								<img src={m.still} alt="" loading="lazy" /><span>{m.name}</span>
 							</button>)}
 						</div>
+						<div class="mood-preview">
+<video id="mood-film" controls muted playsinline preload="none" poster={moods[0].still} src={moods[0].film.src} aria-label="Bold session film"></video>
+						<img id="mood-still" hidden src={SAFE_MEDIA.cinematic} alt="Couple portrait in falling water" loading="lazy" />
 						<p id="mood-caption" aria-live="polite">{moods[0].caption}</p>
 						<a id="mood-book" class="btn btn-solid" href="/booking?mood=Bold#session-inquiry">Plan a session with this mood</a>
+</div>
 					</div>
 				</section>
 
@@ -1836,14 +1838,49 @@ const homeSchema = {
 	}
 </script>
 <style>
-	.mood-board { max-width: 54rem; margin-inline: auto; text-align: center; }
-	.mood-board > video, .mood-board > img { display: block; width: 100%; aspect-ratio: 16/10; object-fit: contain; background: #191613; border-radius: 1rem; }
+	.mood-board {
+		display: grid;
+		grid-template-columns: clamp(5rem, 21vw, 14rem) minmax(0, 1fr);
+		max-width: 68rem;
+		margin-inline: auto;
+		background: #191715;
+		color: #fff4df;
+		border-radius: 1rem;
+		overflow: hidden;
+	}
+	.mood-choices {
+		display: flex;
+		flex-direction: column;
+		gap: .35rem;
+		padding: .65rem;
+		border-right: 1px solid #53483a;
+		background: #25211e;
+	}
+	.mood-choices button {
+		display: flex;
+		align-items: center;
+		gap: .65rem;
+		min-height: 3.25rem;
+		padding: .45rem;
+		border: 0;
+		border-radius: .6rem;
+		background: transparent;
+		color: #fff4df;
+		font: inherit;
+		cursor: pointer;
+	}
+	.mood-choices img { width: 2.5rem; height: 2.5rem; border-radius: 50%; object-fit: cover; }
+	.mood-choices button:hover { background: #38312b; }
+	.mood-choices button[aria-pressed="true"] { background: #483e31; box-shadow: inset 3px 0 #d8b576; }
+	.mood-choices button:focus-visible { outline: 2px solid #ffe8bc; outline-offset: 1px; }
+	.mood-preview { min-width: 0; padding: clamp(.65rem, 2vw, 1.5rem); }
+	.mood-preview > video, .mood-preview > img { display: block; width: 100%; aspect-ratio: 16/10; object-fit: contain; background: #100f0e; border-radius: .65rem; }
 	.mood-board [hidden] { display: none; }
-	.mood-choices { display: flex; justify-content: center; gap: .65rem; margin: 1rem auto; }
-	.mood-choices button { flex: 0 1 7rem; min-width: 0; padding: .25rem; border: 2px solid transparent; border-radius: .65rem; background: #191613; color: ivory; cursor: pointer; }
-	.mood-choices img { display: block; width: 100%; height: clamp(3rem, 9vw, 4rem); object-fit: cover; border-radius: .35rem; }
-	.mood-choices span { display: block; padding: .3rem 0; }
-	.mood-choices button[aria-pressed="true"] { border-color: #b99a60; }
-	.mood-choices button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-	#mood-caption { margin: 1rem auto; max-width: 44ch; }
+	#mood-caption { margin: 1rem 0; max-width: 48ch; color: #fff4df; }
+	#mood-book { max-width: 100%; white-space: normal; text-align: center; }
+	@media (max-width: 600px) {
+		.mood-choices { padding: .4rem .2rem; }
+		.mood-choices button { flex-direction: column; gap: .2rem; font-size: .78rem; }
+		.mood-preview > video, .mood-preview > img { aspect-ratio: 4/5; }
+	}
 </style>
