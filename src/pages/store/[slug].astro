@@ -5,6 +5,7 @@ import { getEntry, render } from 'astro:content';
 import BaseHead from '../../components/BaseHead.astro';
 import Footer from '../../components/Footer.astro';
 import Header from '../../components/Header.astro';
+import ExplicitLock from '../../components/ui/ExplicitLock.astro';
 import ProductCover from '../../components/store/ProductCover.astro';
 import { SITE_MEDIA } from '../../data/siteMedia';
 import { SITE_TITLE } from '../../consts';
@@ -50,14 +51,16 @@ const productSchema = {
 		<BaseHead
 			title={`${pageTitle} | ${SITE_TITLE}`}
 			description={data.summary}
-			image={isAllowed && images[0] ? images[0] : SITE_MEDIA.one}
+			image={!data.mature && images[0] ? images[0] : SITE_MEDIA.one}
 			noIndex={data.mature}
-			jsonLd={isAllowed ? productSchema : null}
+			jsonLd={!data.mature ? productSchema : null}
 		/>
 	</head>
 	<body>
 		<Header />
 		<main class="product-page">
+            {data.mature && <ExplicitLock action label={data.title} />}
+            <div data-explicit={data.mature || undefined}>
 			<p class="crumb"><a href="/store">Store</a> / {data.category}</p>
 			{
 				isAllowed ? (
@@ -132,6 +135,18 @@ const productSchema = {
 							</div>
 						</section>
 
+						{data.previewVideo && (
+                            <section class="magazine-film" aria-labelledby="magazine-film-title">
+                                <p class="eyebrow">Video preview</p>
+                                <h2 id="magazine-film-title">Explore this issue</h2>
+                                <p>Play, pause, or scrub through the magazine at your own pace.</p>
+                                <video controls playsinline preload="none" poster={images[0]} aria-label={`${data.title} video preview`}>
+                                    <source src={data.previewVideo} type="video/mp4" />
+                                    Your browser does not support embedded video.
+                                </video>
+                            </section>
+                        )}
+
 						{previewPages.length > 0 && (
 							<section class="look-inside" id="look-inside" aria-labelledby="look-inside-title">
 								<div class="look-head">
@@ -181,7 +196,8 @@ const productSchema = {
 					</section>
 				)
 			}
-		</main>
+		</div>
+        </main>
 		<Footer />
 		{isAllowed && previewPages.length > 0 && (
 			<dialog class="reader" data-reader aria-label={`${data.title} preview`}>
@@ -559,4 +575,7 @@ const productSchema = {
 			max-width: 440px;
 		}
 	}
+
+    .magazine-film { margin-top: var(--section-space); padding-top: 2rem; border-top: 1px solid var(--stroke); }
+    .magazine-film video { display: block; width: min(100%, 680px); max-height: 80dvh; aspect-ratio: 816 / 1056; margin: 1.5rem auto 0; object-fit: contain; background: #090909; border: 1px solid var(--stroke-accent); border-radius: 6px; }
 </style>

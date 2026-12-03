@@ -47,6 +47,8 @@ const store = defineCollection({
 		image: z.string().url().optional(),
 		/** Extra image URLs shown under the main image. */
 		gallery: z.array(z.string().url()).default([]),
+		/** Optional user-controlled video preview on the product page. */
+		previewVideo: z.string().url().startsWith('https://').optional(),
 		/** "Look inside" pages shown in a reader on the item page, in reading order. */
 		preview: z
 			.array(
