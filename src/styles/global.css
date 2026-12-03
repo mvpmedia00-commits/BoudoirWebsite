@@ -17,6 +17,8 @@
   --button-radius: 999px;
   --section-space: clamp(2.5rem, 5vw, 4.5rem);
   --shadow-soft: 0 18px 42px rgba(0, 0, 0, 0.45);
+  --text-glow: 0 0 24px rgba(216, 189, 146, .22), 0 4px 24px rgba(0, 0, 0, .42);
+  --label-glow: 0 0 15px rgba(209, 161, 107, .35);
   --bg-warm-gradient: radial-gradient(ellipse at 18% 8%, rgba(209, 161, 107, .17), transparent 44%), radial-gradient(ellipse at 88% 65%, rgba(189, 135, 144, .12), transparent 50%), var(--bg);
   --bg-rose-gradient: radial-gradient(ellipse at 85% 18%, rgba(189, 135, 144, .2), transparent 55%), linear-gradient(135deg, #2a1a1d, var(--surface) 80%);
   --bg-amber-gradient: radial-gradient(ellipse at 12% 16%, rgba(209, 161, 107, .2), transparent 54%), linear-gradient(135deg, #2b2017, var(--surface) 85%);
@@ -54,7 +56,8 @@ body {
 body {
   font-family: 'Atkinson', sans-serif;
   color: var(--text-primary);
-  line-height: 1.62;
+  line-height: 1.68;
+  letter-spacing: .005em;
 }
 
 main {
@@ -124,16 +127,25 @@ h6 {
 
 h1 {
   font-size: clamp(2.15rem, 4vw, 4.15rem);
+  line-height: 1.04;
+  text-shadow: var(--text-glow);
 }
 
 h2 {
   font-size: clamp(1.85rem, 3vw, 2.8rem);
+  line-height: 1.08;
+  text-shadow: var(--text-glow);
+}
+
+h3,
+h4 {
+  text-shadow: 0 0 16px rgba(216, 189, 146, .14);
 }
 
 p {
   margin: 0 0 1rem;
   color: var(--text-muted);
-  line-height: 1.8;
+  line-height: 1.75;
   max-width: 64ch;
 }
 
@@ -167,6 +179,7 @@ video {
   position: relative;
   display: inline-block;
   padding-bottom: 8px;
+  background: radial-gradient(ellipse at 35% 62%, rgba(209, 161, 107, .12), transparent 72%);
 }
 
 .heading-accent::after {
@@ -178,6 +191,7 @@ video {
   height: 2px;
   background: linear-gradient(90deg, var(--brand-rose), var(--brand-amber));
   opacity: 0.85;
+  box-shadow: 0 0 14px rgba(209, 161, 107, .45);
 }
 
 .art-frame {
@@ -213,11 +227,13 @@ video {
 
 .eyebrow {
   margin-bottom: 0.45rem;
-  color: var(--brand-deep);
-  letter-spacing: 0.1em;
+  color: var(--brand-strong);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   font-size: 0.875rem;
   font-weight: 700;
+  line-height: 1.45;
+  text-shadow: var(--label-glow);
 }
 
 .hero {
