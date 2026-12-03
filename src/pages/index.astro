@@ -43,6 +43,11 @@ const heroWalls = [
 	columns: wall.columns.map((column) => ({ reverse: column.reverse, tiles: [...column.tiles, ...column.tiles] }))
 }));
 
+const moods = [
+	{ name: 'Bold', caption: 'Turn toward the light. Drop a shoulder. Let the next frame catch you moving.', film: SECTION_VIDEOS.editorial, still: SECTION_VIDEOS.editorial.poster },
+	{ name: 'Intimate', caption: 'A hand at the collarbone. The texture of lace. A moment you might otherwise miss.', film: SECTION_VIDEOS.luxury, still: SECTION_VIDEOS.luxury.poster },
+	{ name: 'Cinematic', caption: 'Imagine the two of you in falling water, holding still while everything around you moves.', film: SECTION_VIDEOS.cinematic, still: SAFE_MEDIA.cinematic }
+];
 const homeSchema = {
 	'@context': 'https://schema.org',
 	'@type': 'ProfessionalService',
@@ -195,61 +200,21 @@ const homeSchema = {
 					</div>
 				</section>
 
-				<section class="immersive-reel section--rose fade-up">
+				<section id="visual-atmosphere" class="immersive-reel section--rose fade-up">
 					<div class="section-head">
 						<p class="section-kicker">Visual Atmosphere</p>
-						<h2 class="heading-accent">Color, motion, and mood</h2>
+						<h2 class="heading-accent">How do you want your session to feel?</h2>
 					</div>
-					<div class="reel-grid">
-						<article class="reel-card">
-							<video
-								data-lazy-src={SECTION_VIDEOS.editorial.src}
-								poster={SECTION_VIDEOS.editorial.poster}
-								autoplay
-								muted
-								loop
-								playsinline
-								preload="none"
-							></video>
-							<div class="reel-copy">
-								<h3>Editorial Energy</h3>
-								<p>Film-led direction designed for elegant movement and premium visual tone.</p>
-							</div>
-						</article>
-						<article class="reel-card">
-							<video
-								data-lazy-src={SECTION_VIDEOS.luxury.src}
-								poster={SECTION_VIDEOS.luxury.poster}
-								autoplay
-								muted
-								loop
-								playsinline
-								preload="none"
-							></video>
-							<div class="reel-copy">
-								<h3>Luxury Detail</h3>
-								<p>Styling, texture, and light shaping that keeps every frame polished and intentional.</p>
-							</div>
-						</article>
-						<article class="reel-card">
-							<div class="art-frame" data-safe>
-								<img src={SAFE_MEDIA.cinematic} alt="Couple portrait in falling water" loading="lazy" />
-							</div>
-							<video
-								data-explicit
-								data-lazy-src={SECTION_VIDEOS.cinematic.src}
-								data-poster={SECTION_VIDEOS.cinematic.poster}
-								autoplay
-								muted
-								loop
-								playsinline
-								preload="none"
-							></video>
-							<div class="reel-copy">
-								<h3>Cinematic Finish</h3>
-								<p>Refined edits and grading that keep sessions timeless, not trend-driven.</p>
-							</div>
-						</article>
+					<div class="mood-board">
+						<video id="mood-film" controls muted playsinline preload="none" poster={moods[0].still} src={moods[0].film.src} aria-label="Bold session film"></video>
+						<img id="mood-still" hidden src={SAFE_MEDIA.cinematic} alt="Couple portrait in falling water" loading="lazy" />
+						<div class="mood-choices" role="group" aria-label="Choose a session mood">
+							{moods.map((m, i) => <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-mood={m.name} data-film={m.film.src} data-poster={m.film.poster} data-caption={m.caption}>
+								<img src={m.still} alt="" loading="lazy" /><span>{m.name}</span>
+							</button>)}
+						</div>
+						<p id="mood-caption" aria-live="polite">{moods[0].caption}</p>
+						<a id="mood-book" class="btn btn-solid" href="/booking?mood=Bold#session-inquiry">Plan a session with this mood</a>
 					</div>
 				</section>
 
@@ -1840,3 +1805,45 @@ const homeSchema = {
   }
 </style>
 
+
+<script>
+	const film = document.querySelector<HTMLVideoElement>('#mood-film')!;
+	const still = document.querySelector<HTMLImageElement>('#mood-still')!;
+	const booking = document.querySelector<HTMLAnchorElement>('#mood-book')!;
+	const choices = document.querySelectorAll<HTMLButtonElement>('button[data-mood]');
+	for (const choice of choices) {
+		choice.addEventListener('click', () => {
+			const { mood, poster, caption, film: src } = choice.dataset;
+			const photo = mood === 'Cinematic' && !document.documentElement.classList.contains('explicit');
+			film.pause();
+			film.hidden = photo;
+			still.hidden = !photo;
+			if (photo) {
+				film.removeAttribute('src');
+				film.load();
+			} else {
+				film.poster = poster!;
+				film.src = src!;
+				film.setAttribute('aria-label', mood + ' session film');
+				if (!matchMedia('(prefers-reduced-motion: reduce)').matches) film.play().catch(() => {});
+			}
+			for (const button of choices) button.setAttribute('aria-pressed', String(button === choice));
+			document.querySelector('#mood-caption')!.textContent = caption!;
+			const url = new URL(booking.href);
+			url.searchParams.set('mood', mood!);
+			booking.href = url.href;
+		});
+	}
+</script>
+<style>
+	.mood-board { max-width: 54rem; margin-inline: auto; text-align: center; }
+	.mood-board > video, .mood-board > img { display: block; width: 100%; aspect-ratio: 16/10; object-fit: contain; background: #191613; border-radius: 1rem; }
+	.mood-board [hidden] { display: none; }
+	.mood-choices { display: flex; justify-content: center; gap: .65rem; margin: 1rem auto; }
+	.mood-choices button { flex: 0 1 7rem; min-width: 0; padding: .25rem; border: 2px solid transparent; border-radius: .65rem; background: #191613; color: ivory; cursor: pointer; }
+	.mood-choices img { display: block; width: 100%; height: clamp(3rem, 9vw, 4rem); object-fit: cover; border-radius: .35rem; }
+	.mood-choices span { display: block; padding: .3rem 0; }
+	.mood-choices button[aria-pressed="true"] { border-color: #b99a60; }
+	.mood-choices button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+	#mood-caption { margin: 1rem auto; max-width: 44ch; }
+</style>

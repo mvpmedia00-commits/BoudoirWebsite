@@ -73,7 +73,7 @@ const steps = [
 
 				<div class="booking-form">
 					<p>We’ll discuss privacy and any permission to share images before your session.</p>
-					<LeadForm niche="boudoir" source="booking-page" chooseSession />
+					<div id="session-inquiry"><LeadForm niche="boudoir" source="booking-page" chooseSession /></div>
 					<p class="direct">Prefer email? Write to <a href="mailto:hello@mvpmedia.studio">hello@mvpmedia.studio</a>.</p>
 				</div>
 			</div>
@@ -156,3 +156,11 @@ const steps = [
 		}
 	}
 </style>
+
+<script>
+	const mood = new URLSearchParams(location.search).get('mood');
+	const idea = document.querySelector<HTMLTextAreaElement>('#session-inquiry textarea[name="message"]');
+	if (idea && !idea.value && mood && ['Bold', 'Intimate', 'Cinematic'].includes(mood)) {
+		idea.value = 'I’m interested in the ' + mood + ' mood for my session.';
+	}
+</script>
