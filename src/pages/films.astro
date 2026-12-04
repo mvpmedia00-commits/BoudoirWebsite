@@ -10,7 +10,6 @@ import { BOUDOIR_FILM_STRIP, SITE_MEDIA, STRIP_MEDIA, type StripItem } from '../
 
 const heroVideo = '/media/hero/mvp-media-intro.mp4';
 const heroPoster = '/media/hero/mvp-media-intro-poster.webp';
-const FEATURED_FILM = 'https://drive.google.com/file/d/1RizgFs5c6eV4A7hWAinKD7jsAl_k-xmI/preview';
 
 // Google Drive's embeddable player for a file ID. The file must be shared as "Anyone with the link".
 const drivePreview = (fileId: string) => `https://drive.google.com/file/d/${fileId}/preview`;
@@ -190,21 +189,12 @@ const filmsSchema = {
 							</p>
 							<a class="btn btn-ghost" href="/booking">Start a Project</a>
 						</div>
-						<div class="film-frame" data-explicit>
-							<iframe
-								data-explicit-src={FEATURED_FILM}
-								title={`${SITE_TITLE} featured reel`}
-								loading="lazy"
-								allow="autoplay; encrypted-media; picture-in-picture"
-								allowfullscreen
-							></iframe>
-						</div>
-						<div class="film-frame" data-safe>
+						<div class="film-frame">
 							<video
 								src="/media/films/boudoir-sfw-reel.mp4"
 								poster="/media/films/boudoir-sfw-reel-poster.webp"
 								controls playsinline preload="metadata"
-								aria-label="MVP Media PG-13 boudoir reel"
+								aria-label="MVP Media featured boudoir reel"
 							></video>
 						</div>
 					</div>
