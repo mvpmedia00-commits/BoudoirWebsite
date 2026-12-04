@@ -480,7 +480,7 @@ const filmsSchema = {
 	/* Hero */
 	.films-hero {
 		position: relative;
-		min-height: min(80vh, 780px);
+		min-height: 560px;
 		display: flex;
 		align-items: flex-end;
 		overflow: hidden;
@@ -488,12 +488,12 @@ const filmsSchema = {
 	}
 	.films-hero-image {
 		position: absolute;
-		top: -8%;
+		top: 0;
 		left: 0;
 		width: 100%;
-		height: 116%;
+		height: 100%;
 		object-fit: cover;
-		object-position: center 20%;
+		object-position: center top;
 		border-radius: 0;
 	}
 	.films-hero-overlay {
@@ -504,8 +504,8 @@ const filmsSchema = {
 	.films-hero-content {
 		position: relative;
 		width: 100%;
-		padding-top: 6rem;
-		padding-bottom: clamp(3rem, 8vw, 5.5rem);
+		padding-top: 2rem;
+		padding-bottom: 2rem;
 	}
 	.films-hero h1 {
 		max-width: 16ch;
@@ -861,6 +861,9 @@ const filmsSchema = {
 	}
 
 	@media (max-width: 900px) {
+		.films-hero {
+			min-height: 500px;
+		}
 		.featured-grid,
 		.content-row,
 		.content-row.reverse {
