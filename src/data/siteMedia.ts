@@ -112,10 +112,10 @@ export const SECTION_VIDEOS = {
 		poster: `${BUNNY_PHOTOS}/reel-luxury.jpg`
 	},
 	cinematic: clip('zc25xe'),
-	/** "A session that feels like cinema": MVP Media branded clip, no nudity. */
+	/** "A session that feels like cinema": 10-second cinematic session clip with no nudity, not the branded MVP logo clip. */
 	signature: {
-		src: `${BUNNY_PHOTOS}/signature-mvp.mp4`,
-		poster: `${BUNNY_PHOTOS}/signature-mvp.jpg`
+		src: `${BUNNY_PHOTOS}/experience-bg.mp4`,
+		poster: `${BUNNY_PHOTOS}/experience-bg-poster.jpg`
 	}
 };
 
