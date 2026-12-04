@@ -6,12 +6,14 @@ import { SITE_TITLE } from '../consts';
 import { GALLERY_CATEGORIES } from '../data/galleryMedia';
 import ExplicitLock from '../components/ui/ExplicitLock.astro';
 import StripMedia from '../components/ui/StripMedia.astro';
-import { PORTFOLIO_PHOTOS, coverForSlug, SAFE_GALLERY_PHOTOS, SITE_MEDIA, STRIP_MEDIA } from '../data/siteMedia';
+import { PORTFOLIO_PHOTOS, coverForSlug, SAFE_GALLERY_PHOTOS, STRIP_MEDIA } from '../data/siteMedia';
 
 import { galleryPreview, gallerySrcset } from '../lib/galleryImages';
 
 const heroVideo = 'https://boudoir123mvp.b-cdn.net/gallery-hero.mp4';
 const heroPoster = 'https://boudoir123mvp.b-cdn.net/gallery-hero-poster.jpg';
+const safeHeroVideo = '/media/films/boudoir-sfw-reel.mp4';
+const safeHeroPoster = '/media/films/boudoir-sfw-reel-poster.webp';
 const categoryVisuals = {
 	// safe: PG-13 cover when the Explicit switch is off; null shows a "turn on Explicit" card.
 	boudoir: {
@@ -55,14 +57,15 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		<main class="gallery-index">
 			<section class="gallery-atmosphere">
 				<div class="gallery-hero-media">
-					<img class="gallery-hero-image" data-safe src={SITE_MEDIA.about} alt="" loading="eager" fetchpriority="high" decoding="async" />
-					<video class="gallery-hero-video" data-explicit data-gallery-hero-video
-						data-explicit-src={heroVideo} data-poster={heroPoster}
+					<video class="gallery-hero-video" data-gallery-hero-video
+						src={safeHeroVideo} poster={safeHeroPoster}
+						data-safe-src={safeHeroVideo} data-safe-poster={safeHeroPoster}
+						data-explicit-src={heroVideo} data-explicit-poster={heroPoster}
 						width="1248" height="704" muted loop playsinline controls preload="none"
 						id="gallery-hero-video" aria-label="MVP Media studio introduction"></video>
 				</div>
 				<div class="gallery-atmosphere-overlay" aria-hidden="true"></div>
-				<div class="gallery-hero-controls" data-explicit data-gallery-hero-controls hidden>
+				<div class="gallery-hero-controls" data-gallery-hero-controls hidden>
 					<button type="button" data-gallery-hero-play aria-controls="gallery-hero-video">Play video</button>
 					<button type="button" data-gallery-hero-sound aria-controls="gallery-hero-video">Unmute</button>
 				</div>
@@ -148,19 +151,16 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		hero.controls = false;
 		const syncHero = () => {
 			const explicit = document.documentElement.classList.contains('explicit');
-			controls.hidden = !explicit;
-			if (explicit) {
-				if (!hero.hasAttribute('src')) {
-					hero.poster = hero.dataset.poster ?? '';
-					hero.src = hero.dataset.explicitSrc ?? '';
-				}
-				if (!motion.matches && !connection?.saveData) playVideo();
-			} else {
+			controls.hidden = false;
+			const source = explicit ? hero.dataset.explicitSrc : hero.dataset.safeSrc;
+			const poster = explicit ? hero.dataset.explicitPoster : hero.dataset.safePoster;
+			if (hero.getAttribute('src') !== source) {
 				hero.pause();
-				hero.removeAttribute('src');
-				hero.removeAttribute('poster');
-				hero.load();
+				hero.muted = true;
+				hero.poster = poster ?? '';
+				hero.src = source ?? '';
 			}
+			if (!motion.matches && !connection?.saveData) playVideo();
 		};
 		play.addEventListener('click', () => {
 			if (hero.paused) playVideo();
@@ -205,15 +205,6 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		inset: 0;
 		overflow: hidden;
 		container-type: size;
-	}
-	.gallery-hero-image {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		object-position: center 20%;
-		border-radius: 0;
 	}
 	.gallery-hero-video {
 		position: absolute;
