@@ -7,15 +7,8 @@ import ExplicitLock from '../components/ui/ExplicitLock.astro';
 import StripMedia from '../components/ui/StripMedia.astro';
 import { BOUDOIR_FILM_STRIP, SITE_MEDIA, STRIP_MEDIA, type StripItem } from '../data/siteMedia';
 
-// Explicit-mode banner at the top of the page: a looping video (it already carries the MVP Media
-// title), picked at random on each visit. Full HD for larger screens, 720p for phones; the first
-// frame shows while it loads. Add a variant by uploading its three files and listing it here.
-const BUNNY = 'https://boudoir123mvp.b-cdn.net';
-const BANNER_VIDEOS = ['films-hero-explicit', 'films-hero-explicit-2', 'films-hero-explicit-3', 'films-hero-explicit-4'].map((name) => ({
-	hd: `${BUNNY}/${name}.mp4`,
-	sd: `${BUNNY}/${name}-720.mp4`,
-	poster: `${BUNNY}/${name}-poster.jpg`
-}));
+const heroVideo = '/media/hero/mvp-media-intro.mp4';
+const heroPoster = '/media/hero/mvp-media-intro-poster.webp';
 const FEATURED_FILM = 'https://drive.google.com/file/d/1RizgFs5c6eV4A7hWAinKD7jsAl_k-xmI/preview';
 
 // Google Drive's embeddable player for a file ID. The file must be shared as "Anyone with the link".
@@ -156,45 +149,10 @@ const filmsSchema = {
 	<body>
 		<Header />
 		<main class="films">
-			<section class="films-banner" data-explicit aria-label="Films">
-				<video
-					data-banner-video
-					data-variants={JSON.stringify(BANNER_VIDEOS)}
-					autoplay
-					muted
-					loop
-					playsinline
-					preload="none"
-					aria-label="MVP Media: photographer and model in a red-lit studio. Own the frame. Photography, videography, branding, creative media."
-				></video>
-				<script is:inline>
-					// Explicit mode only: pick one of the banner videos at random and load it (720p on phones and
-					// data-saver connections). Its first frame is set as data-poster, which Header applies.
-					(function () {
-						if (!document.documentElement.classList.contains('explicit')) return;
-						var video = document.querySelector('[data-banner-video]');
-						if (!video) return;
-						var variants = JSON.parse(video.getAttribute('data-variants') || '[]');
-						if (!variants.length) return;
-						var pick = variants[Math.floor(Math.random() * variants.length)];
-						var small = window.innerWidth < 900 || (navigator.connection && navigator.connection.saveData);
-						video.setAttribute('data-poster', pick.poster);
-						video.src = small ? pick.sd : pick.hd;
-						var play = video.play();
-						if (play && play.catch) play.catch(function () {});
-					})();
-				</script>
-				<div class="films-shell films-banner-bar">
-					<h1>Motion, made with the same care as the still.</h1>
-					<div class="hero-actions">
-						<a class="btn btn-solid" href="/booking">Discuss a Film</a>
-						<a class="btn btn-ghost" href="#reel">Watch the Reel</a>
-					</div>
-				</div>
-			</section>
-
-			<section class="films-hero" data-safe>
-				<img class="films-hero-image parallax" data-parallax-speed="0.12" src={SITE_MEDIA.about} alt="" loading="eager" fetchpriority="high" decoding="async" />
+			<section class="films-hero">
+				<video class="films-hero-image" src={heroVideo} poster={heroPoster}
+					autoplay muted loop playsinline preload="metadata"
+					width="1248" height="704" aria-label="MVP Media studio introduction"></video>
 				<div class="films-hero-overlay"></div>
 				<div class="films-shell films-hero-content">
 					<p class="eyebrow reveal" data-stagger="0">Films</p>
@@ -495,66 +453,6 @@ const filmsSchema = {
 </script>
 
 <style>
-	/* Explicit-mode banner: full-width artwork with its own title, buttons underneath. */
-	/* The artwork carries its own type and figures: it runs edge to edge at its full 16:9 shape,
-	   never cropped (on short screens the title bar sits just below the fold). */
-	.films-banner video {
-		display: block;
-		background: #050505;
-		width: 100%;
-		height: auto;
-		aspect-ratio: 16 / 9;
-		object-fit: cover;
-		border-radius: 0;
-	}
-	/* Computers: the banner leaves room for the section chips and the start of the page below it, so
-	   visitors can see there is more to scroll to. The title and buttons sit on the bottom of the video
-	   over a dark fade, and the crop favours the top of the frame so heads stay in shot. */
-	@media (min-width: 900px) {
-		.films-banner {
-			position: relative;
-		}
-		.films-banner video {
-			max-height: calc(100svh - var(--header-h, 70px) - 8rem);
-			object-position: 50% 15%;
-		}
-		.films-banner::after {
-			content: '';
-			position: absolute;
-			left: 0;
-			right: 0;
-			bottom: 0;
-			height: 45%;
-			background: linear-gradient(to top, rgba(5, 5, 5, 0.92), rgba(5, 5, 5, 0.55) 45%, transparent);
-			pointer-events: none;
-		}
-		.films-banner-bar {
-			position: absolute;
-			left: 0;
-			right: 0;
-			bottom: 0;
-			z-index: 1;
-		}
-		.films-banner-bar h1 {
-			text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
-		}
-	}
-	.films-banner-bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem 2rem;
-		padding-top: 1.4rem;
-		padding-bottom: 1.4rem;
-	}
-	.films-banner-bar h1 {
-		margin: 0;
-		font-size: clamp(1.4rem, 3vw, 2.1rem);
-	}
-	.films-banner-bar .hero-actions {
-		margin: 0;
-	}
 	.films {
 		padding: 0;
 		background: radial-gradient(circle at top, #1b1410 0%, #050505 55%, #020202 100%);

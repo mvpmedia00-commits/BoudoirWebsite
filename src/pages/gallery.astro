@@ -10,10 +10,8 @@ import { PORTFOLIO_PHOTOS, coverForSlug, SAFE_GALLERY_PHOTOS, STRIP_MEDIA } from
 
 import { galleryPreview, gallerySrcset } from '../lib/galleryImages';
 
-const heroVideo = 'https://boudoir123mvp.b-cdn.net/gallery-hero.mp4';
-const heroPoster = 'https://boudoir123mvp.b-cdn.net/gallery-hero-poster.jpg';
-const safeHeroVideo = '/media/films/boudoir-sfw-reel.mp4';
-const safeHeroPoster = '/media/films/boudoir-sfw-reel-poster.webp';
+const heroVideo = '/media/hero/mvp-media-intro.mp4';
+const heroPoster = '/media/hero/mvp-media-intro-poster.webp';
 const categoryVisuals = {
 	// safe: PG-13 cover when the Explicit switch is off; null shows a "turn on Explicit" card.
 	boudoir: {
@@ -58,9 +56,7 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 			<section class="gallery-atmosphere">
 				<div class="gallery-hero-media">
 					<video class="gallery-hero-video" data-gallery-hero-video
-						src={safeHeroVideo} poster={safeHeroPoster}
-						data-safe-src={safeHeroVideo} data-safe-poster={safeHeroPoster}
-						data-explicit-src={heroVideo} data-explicit-poster={heroPoster}
+						src={heroVideo} poster={heroPoster}
 						width="1248" height="704" muted loop playsinline controls preload="none"
 						id="gallery-hero-video" aria-label="MVP Media studio introduction"></video>
 				</div>
@@ -149,19 +145,7 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		const playVideo = () => { void hero.play().catch(() => {}); };
 		hero.muted = true;
 		hero.controls = false;
-		const syncHero = () => {
-			const explicit = document.documentElement.classList.contains('explicit');
-			controls.hidden = false;
-			const source = explicit ? hero.dataset.explicitSrc : hero.dataset.safeSrc;
-			const poster = explicit ? hero.dataset.explicitPoster : hero.dataset.safePoster;
-			if (hero.getAttribute('src') !== source) {
-				hero.pause();
-				hero.muted = true;
-				hero.poster = poster ?? '';
-				hero.src = source ?? '';
-			}
-			if (!motion.matches && !connection?.saveData) playVideo();
-		};
+		controls.hidden = false;
 		play.addEventListener('click', () => {
 			if (hero.paused) playVideo();
 			else hero.pause();
@@ -170,8 +154,7 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		hero.addEventListener('playing', () => { play.textContent = 'Pause video'; });
 		hero.addEventListener('pause', () => { play.textContent = 'Play video'; });
 		hero.addEventListener('volumechange', () => { sound.textContent = hero.muted ? 'Unmute' : 'Mute'; });
-		syncHero();
-		new MutationObserver(syncHero).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+		if (!motion.matches && !connection?.saveData) playVideo();
 	}
 </script>
 
