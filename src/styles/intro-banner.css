@@ -1,0 +1,47 @@
+.intro-banner {
+  display: grid;
+}
+
+.intro-banner-media {
+  position: relative;
+  overflow: hidden;
+  /* Keep the full width and crop vertically from his head through the wordmark. */
+  aspect-ratio: 8 / 3;
+  background: #080706;
+}
+
+.intro-banner-media > video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  transform: translateY(-4.8%);
+  border-radius: 0;
+}
+
+@media (min-width: 1000px) {
+  .intro-banner-media,
+  .intro-banner-copy {
+    grid-area: 1 / 1;
+  }
+
+  .intro-banner-copy {
+    align-self: end;
+  }
+}
+
+@media (max-width: 999px) {
+  .intro-banner-media > [aria-hidden='true'] {
+    opacity: .3;
+  }
+}
+
+@media (max-width: 999px) {
+  .intro-banner > .intro-banner-media + .gallery-hero-controls:not([hidden]),
+  .intro-banner > .intro-banner-media + .films-hero-controls:not([hidden]) {
+    position: static;
+    justify-self: end;
+    margin: .5rem .75rem 0;
+  }
+}

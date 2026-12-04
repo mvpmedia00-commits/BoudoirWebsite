@@ -1,4 +1,5 @@
 ---
+import '../styles/intro-banner.css';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
@@ -53,19 +54,19 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 	<body>
 		<Header />
 		<main class="gallery-index">
-			<section class="gallery-atmosphere">
-				<div class="gallery-hero-media">
+			<section class="gallery-atmosphere intro-banner">
+				<div class="gallery-hero-media intro-banner-media">
 					<video class="gallery-hero-video" data-gallery-hero-video
 						src={heroVideo} poster={heroPoster}
 						width="1248" height="704" muted loop playsinline controls preload="none"
 						id="gallery-hero-video" aria-label="MVP Media studio introduction"></video>
+					<div class="gallery-atmosphere-overlay" aria-hidden="true"></div>
 				</div>
-				<div class="gallery-atmosphere-overlay" aria-hidden="true"></div>
 				<div class="gallery-hero-controls" data-gallery-hero-controls hidden>
 					<button type="button" data-gallery-hero-play aria-controls="gallery-hero-video">Play video</button>
 					<button type="button" data-gallery-hero-sound aria-controls="gallery-hero-video">Unmute</button>
 				</div>
-				<div class="gallery-lead fade-up">
+				<div class="gallery-lead intro-banner-copy fade-up">
 					<p class="eyebrow">Portfolio</p>
 					<h1>Every body tells a story.</h1>
 					<p>
@@ -177,30 +178,8 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 	.gallery-atmosphere {
 		position: relative;
 		margin: 0 -1rem 1.2rem;
-		min-height: 500px;
-		display: grid;
-		align-items: end;
 		background: var(--bg);
 		overflow: hidden;
-	}
-	.gallery-hero-media {
-		position: absolute;
-		inset: 0;
-		overflow: hidden;
-		container-type: size;
-	}
-	.gallery-hero-video {
-		position: absolute;
-		top: -36px;
-		left: 50%;
-		translate: -50% 0;
-		/* Cover the hero at the file's own 16:9. Width and height are never both
-		   forced to the banner, which is wider than the video and would stretch it. */
-		width: max(100cqw, calc(100cqh * 16 / 9));
-		height: auto;
-		aspect-ratio: 16 / 9;
-		object-fit: cover;
-		object-position: center top;
 	}
 	.gallery-atmosphere-overlay {
 		position: absolute;
@@ -229,7 +208,7 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		z-index: 1;
 		max-width: 860px;
 		margin: 0 auto;
-		padding: 3.8rem 1rem 1.4rem;
+		padding: 1.4rem 1rem;
 	}
 	.gallery-lead h1 {
 		font-size: clamp(2rem, 6vw, 4rem);
@@ -436,9 +415,6 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		animation-delay: 360ms;
 	}
 	@media (max-width: 760px) {
-		.gallery-atmosphere {
-			min-height: 500px;
-		}
 		.gallery-grid {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: 0.75rem;

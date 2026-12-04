@@ -1941,7 +1941,9 @@ const homeSchema = {
 		.mood-story { align-items: start; flex-direction: column; }
 	}
 	@media (max-width: 560px) {
-		.mood-board { grid-template-columns: minmax(7rem, 32%) minmax(0, 1fr); }
+		.mood-board { grid-template-columns: minmax(0, 1fr); }
+		.mood-list { grid-auto-flow: column; grid-auto-columns: minmax(6.5rem, 31%); overflow-x: auto; scroll-snap-type: x proximity; }
+		.mood-list button { scroll-snap-align: start; }
 		.mood-choices { padding: .6rem .4rem; }
 		.mood-choices-label { font-size: .7rem; padding-inline: .2rem; }
 		.mood-list button { padding: .35rem; }
