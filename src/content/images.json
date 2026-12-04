@@ -521,13 +521,16 @@
         },
         {
           "src": "https://boudoir123mvp.b-cdn.net/site/2026/12/dbe4a1b49fc3-ffdfe41b-b7fc-4dcc-8297-a3a4606c9d33.jpg"
+        },
+        {
+          "src": "/images/bodypaint-uv-portrait.webp"
         }
       ]
     },
     "gallery-body-paint-safe": {
       "images": [
         {
-          "src": "/images/bodypaint-pg13-cover.webp"
+          "src": "https://boudoir123mvp.b-cdn.net/20261130-sfw-body-paint.jpg?width=1200"
         }
       ]
     },
