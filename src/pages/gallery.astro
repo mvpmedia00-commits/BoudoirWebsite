@@ -6,7 +6,7 @@ import { SITE_TITLE } from '../consts';
 import { GALLERY_CATEGORIES } from '../data/galleryMedia';
 import ExplicitLock from '../components/ui/ExplicitLock.astro';
 import StripMedia from '../components/ui/StripMedia.astro';
-import { PORTFOLIO_PHOTOS, coverForSlug, SAFE_GALLERY_PHOTOS, STRIP_MEDIA } from '../data/siteMedia';
+import { PORTFOLIO_PHOTOS, coverForSlug, SAFE_GALLERY_PHOTOS, SITE_MEDIA, STRIP_MEDIA } from '../data/siteMedia';
 
 import { galleryPreview, gallerySrcset } from '../lib/galleryImages';
 
@@ -55,13 +55,14 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		<main class="gallery-index">
 			<section class="gallery-atmosphere">
 				<div class="gallery-hero-media">
-					<video class="gallery-hero-video" data-gallery-hero-video
-						src={heroVideo} poster={heroPoster}
+					<img class="gallery-hero-image" data-safe src={SITE_MEDIA.about} alt="" loading="eager" fetchpriority="high" decoding="async" />
+					<video class="gallery-hero-video" data-explicit data-gallery-hero-video
+						data-explicit-src={heroVideo} data-poster={heroPoster}
 						width="1248" height="704" muted loop playsinline controls preload="none"
 						id="gallery-hero-video" aria-label="MVP Media studio introduction"></video>
 				</div>
 				<div class="gallery-atmosphere-overlay" aria-hidden="true"></div>
-				<div class="gallery-hero-controls" data-gallery-hero-controls hidden>
+				<div class="gallery-hero-controls" data-explicit data-gallery-hero-controls hidden>
 					<button type="button" data-gallery-hero-play aria-controls="gallery-hero-video">Play video</button>
 					<button type="button" data-gallery-hero-sound aria-controls="gallery-hero-video">Unmute</button>
 				</div>
@@ -145,7 +146,22 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		const playVideo = () => { void hero.play().catch(() => {}); };
 		hero.muted = true;
 		hero.controls = false;
-		controls.hidden = false;
+		const syncHero = () => {
+			const explicit = document.documentElement.classList.contains('explicit');
+			controls.hidden = !explicit;
+			if (explicit) {
+				if (!hero.hasAttribute('src')) {
+					hero.poster = hero.dataset.poster ?? '';
+					hero.src = hero.dataset.explicitSrc ?? '';
+				}
+				if (!motion.matches && !connection?.saveData) playVideo();
+			} else {
+				hero.pause();
+				hero.removeAttribute('src');
+				hero.removeAttribute('poster');
+				hero.load();
+			}
+		};
 		play.addEventListener('click', () => {
 			if (hero.paused) playVideo();
 			else hero.pause();
@@ -154,7 +170,8 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		hero.addEventListener('playing', () => { play.textContent = 'Pause video'; });
 		hero.addEventListener('pause', () => { play.textContent = 'Play video'; });
 		hero.addEventListener('volumechange', () => { sound.textContent = hero.muted ? 'Unmute' : 'Mute'; });
-		if (!motion.matches && !connection?.saveData) playVideo();
+		syncHero();
+		new MutationObserver(syncHero).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 	}
 </script>
 
@@ -177,7 +194,7 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 	.gallery-atmosphere {
 		position: relative;
 		margin: 0 -1rem 1.2rem;
-		min-height: 44vh;
+		min-height: min(80vh, 780px);
 		display: grid;
 		align-items: end;
 		background: var(--bg);
@@ -188,6 +205,15 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		inset: 0;
 		overflow: hidden;
 		container-type: size;
+	}
+	.gallery-hero-image {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: center 20%;
+		border-radius: 0;
 	}
 	.gallery-hero-video {
 		position: absolute;
@@ -205,7 +231,7 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 	.gallery-atmosphere-overlay {
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(180deg, transparent 15%, #08050533 42%, #080505eb 100%);
+		background: linear-gradient(180deg, rgba(5, 5, 5, 0.3) 0%, rgba(5, 5, 5, 0.62) 55%, rgba(5, 5, 5, 0.96) 100%);
 		pointer-events: none;
 	}
 	.gallery-hero-controls:not([hidden]) {

@@ -223,7 +223,7 @@ const homeSchema = {
 						</aside>
 						<div class="mood-preview">
 							<div class="mood-screen">
-								<video id="mood-film" controls muted playsinline preload="metadata" poster={moods[0].still} src={moods[0].film.src} aria-label="Bold session film"></video>
+								<video id="mood-film" controls muted playsinline preload="metadata" poster={moods[0].still} src={moods[0].film?.src} aria-label="Bold session film"></video>
 								<img id="mood-still" hidden src={SAFE_MEDIA.cinematic} alt="Couple portrait in falling water" loading="lazy" />
 							</div>
 							<div class="mood-story" aria-live="polite">

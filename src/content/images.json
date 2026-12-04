@@ -65,7 +65,7 @@
       "images": [
         {
           "id": "boudoirCover",
-          "src": "https://boudoir123mvp.b-cdn.net/strip-boudoir-01.jpg"
+          "src": "/images/boudoir-sfw-red-drape.webp"
         },
         {
           "id": "cinematic",
@@ -255,6 +255,9 @@
     },
     "gallery-boudoir-safe": {
       "images": [
+        {
+          "src": "/images/boudoir-sfw-red-drape.webp"
+        },
         {
           "src": "https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/regular/regular-06.jpg?width=1200"
         },

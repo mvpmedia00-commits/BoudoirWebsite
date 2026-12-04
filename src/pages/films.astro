@@ -238,7 +238,12 @@ const filmsSchema = {
 							></iframe>
 						</div>
 						<div class="film-frame" data-safe>
-							<ExplicitLock label="NSFW film" action />
+							<video
+								src="/media/films/boudoir-sfw-reel.mp4"
+								poster="/media/films/boudoir-sfw-reel-poster.webp"
+								controls playsinline preload="metadata"
+								aria-label="MVP Media PG-13 boudoir reel"
+							></video>
 						</div>
 					</div>
 				</div>
@@ -707,6 +712,7 @@ const filmsSchema = {
 		background: #000;
 	}
 	.film-frame iframe,
+	.film-frame video,
 	.film-media iframe {
 		position: absolute;
 		inset: 0;
@@ -714,6 +720,7 @@ const filmsSchema = {
 		height: 100%;
 		border: 0;
 	}
+	.film-frame video { object-fit: contain; }
 	.film-media iframe[hidden] {
 		display: none;
 	}
