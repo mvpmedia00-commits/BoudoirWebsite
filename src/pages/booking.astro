@@ -158,7 +158,13 @@ const steps = [
 </style>
 
 <script>
-	const mood = new URLSearchParams(location.search).get('mood');
+	const params = new URLSearchParams(location.search);
+	const session = params.get('session');
+	const sessionType = document.querySelector<HTMLSelectElement>('#session-inquiry select[name="niche"]');
+	if (sessionType && session && Array.from(sessionType.options).some((option) => option.value === session)) {
+		sessionType.value = session;
+	}
+	const mood = params.get('mood');
 	const idea = document.querySelector<HTMLTextAreaElement>('#session-inquiry textarea[name="message"]');
 	if (idea && !idea.value && mood && ['Bold', 'Intimate', 'Cinematic', 'Boudoir', 'Body Paint', 'Editorial'].includes(mood)) {
 		idea.value = 'I’m interested in the ' + mood + ' mood for my session.';

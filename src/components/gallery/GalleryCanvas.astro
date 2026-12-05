@@ -14,6 +14,16 @@ const { title, description, items, storageKey = 'mvp_gallery_positions_v3' } = A
 const extraCanvasDepth = 1000;
 const stageHeight = items.length ? Math.max(...items.map((item) => item.y + item.h)) + extraCanvasDepth : 480;
 const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
+const captionId = `${instructionId}-caption`;
+const galleryOffers = {
+	boudoir: { caption: 'A little romance, a little attitude.', action: 'Plan your boudoir session' },
+	'artistic-nude': { caption: 'A quiet study in light and form.', action: 'Plan your fine art session' },
+	'body-paint': { caption: 'A little color changes everything.', action: 'Plan your body paint session' },
+	'editorial-portrait': { caption: 'A portrait with a point of view.', action: 'Plan your editorial session' }
+};
+const category = items[0]?.category ?? 'boudoir';
+const offer = galleryOffers[category];
+const bookingUrl = `/booking?session=${category}#session-inquiry`;
 ---
 
 <div class="gallery-root" data-gallery-root data-storage-key={storageKey}>
@@ -62,11 +72,18 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 
 <div class="image-lightbox" data-lightbox hidden>
 	<div class="image-lightbox-overlay" data-close-lightbox></div>
-	<div class="image-lightbox-dialog" role="dialog" aria-modal="true" aria-label="Expanded gallery image">
+	<div class="image-lightbox-dialog" role="dialog" aria-modal="true" aria-label="Expanded gallery image" aria-describedby={captionId}>
 		<button type="button" class="lightbox-close" data-close-lightbox aria-label="Close expanded image">&times;</button>
 		<div class="lightbox-media">
 			<div class="lightbox-loader" data-lightbox-loader aria-hidden="true"></div>
 			<img data-lightbox-image src="" alt="" hidden />
+		</div>
+		<div class="lightbox-details">
+			<div>
+				<p class="lightbox-caption" id={captionId}>{offer.caption}</p>
+				<p class="lightbox-offer">Want your own take? Ask about adding a short film to your session.</p>
+			</div>
+			<a class="btn btn-solid lightbox-booking" href={bookingUrl}>{offer.action}</a>
 		</div>
 	</div>
 </div>
@@ -251,7 +268,7 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 	};
 
 	const closeLightbox = () => {
-		if (!lightbox) return;
+		if (!lightbox || lightbox.hidden) return;
 		lightbox.classList.remove('is-open');
 		closeTimer = window.setTimeout(finalizeClose, 220);
 	};
@@ -570,9 +587,11 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 	.image-lightbox-dialog {
 		position: relative;
 		width: min(1200px, calc(100% - 2rem));
-		max-height: calc(100vh - 2rem);
-		max-height: calc(100dvh - 2rem);
-		overflow: hidden;
+		height: calc(100vh - 2rem);
+		height: calc(100dvh - 2rem);
+		display: grid;
+		grid-template-rows: minmax(0, 1fr) auto;
+		overflow: auto;
 		background: #111;
 		border: 1px solid rgba(255, 255, 255, 0.14);
 		border-radius: 16px;
@@ -590,7 +609,8 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		position: absolute;
 		top: 0.6rem;
 		right: 0.6rem;
-		background: rgba(255, 255, 255, 0.1);
+		z-index: 1;
+		background: rgba(0, 0, 0, 0.75);
 		color: #fff;
 		border: 1px solid rgba(255, 255, 255, 0.18);
 		border-radius: 999px;
@@ -614,8 +634,6 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		width: 100%;
 		height: 100%;
 		max-width: 100%;
-		max-height: calc(100vh - 2rem);
-		max-height: calc(100dvh - 2rem);
 		object-fit: contain;
 	}
 	.lightbox-media {
@@ -623,9 +641,38 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 		align-items: center;
 		justify-content: center;
 		background: #0a0a0a;
-		min-height: calc(100vh - 2rem);
-		min-height: calc(100dvh - 2rem);
 		overflow: hidden;
+	}
+	.lightbox-details {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: .65rem 1rem;
+		padding: .75rem clamp(.8rem, 3vw, 1.4rem);
+		border-top: 1px solid var(--stroke-accent);
+		background: var(--surface);
+	}
+	.lightbox-caption,
+	.lightbox-offer {
+		margin: 0;
+	}
+	.lightbox-caption {
+		color: var(--brand-strong);
+		font-family: 'Cormorant Garamond', Georgia, serif;
+		font-size: 1.45rem;
+		line-height: 1.1;
+	}
+	.lightbox-offer {
+		margin-top: .3rem;
+		color: var(--text-muted);
+		font-size: .875rem;
+		line-height: 1.4;
+	}
+	.lightbox-booking {
+		min-height: 44px;
+		text-align: center;
+		white-space: normal;
 	}
 	.sr-only {
 		position: absolute;
@@ -679,12 +726,9 @@ const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
 			grid-column: 1 / -1;
 			margin-top: 0.75rem;
 		}
-		.lightbox-media img {
-			max-height: calc(100vh - 2rem);
-			max-height: calc(100dvh - 2rem);
-		}
 	}
 	@media (max-width: 620px) {
+		.lightbox-booking { width: 100%; }
 		.drag-hint { display: none; }
 		.stage {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
