@@ -1,16 +1,19 @@
 ---
 import { galleryPreview, gallerySrcset } from '../../lib/galleryImages';
+import { FREE_GALLERY_LIMIT } from '../../lib/portfolioData';
 import type { GalleryItem } from '../../data/galleryMedia';
 
 interface Props {
 	title: string;
 	description: string;
 	items: GalleryItem[];
+	vaultUrl?: string;
+	lockedCount?: number;
 	/** Keeps dragged positions separate when more than one gallery is on the page. */
 	storageKey?: string;
 }
 
-const { title, description, items, storageKey = 'mvp_gallery_positions_v3' } = Astro.props;
+const { title, description, items, vaultUrl, lockedCount = 0, storageKey = 'mvp_gallery_positions_v3' } = Astro.props;
 const extraCanvasDepth = 1000;
 const stageHeight = items.length ? Math.max(...items.map((item) => item.y + item.h)) + extraCanvasDepth : 480;
 const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
@@ -23,6 +26,9 @@ const galleryOffers = {
 };
 const category = items[0]?.category ?? 'boudoir';
 const offer = galleryOffers[category];
+const vaultMessage = lockedCount > 0
+	? `The first ${FREE_GALLERY_LIMIT} photos are free. Unlock ${lockedCount} more in the Members Vault.`
+	: 'Explore more private collections in the Members Vault.';
 const bookingUrl = `/booking?session=${category}#session-inquiry`;
 ---
 
@@ -33,6 +39,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		<h1>{title}</h1>
 		<p>{description}</p>
 		<p class="gallery-hint"><span class="drag-hint">Drag images to rearrange them. </span>Select a photo to see it full size.</p>
+		{vaultUrl && <p class="gallery-vault-note">{vaultMessage} <a href={vaultUrl}>Visit the Vault</a></p>}
 	</section>
 
 	<section class="stage-shell">
@@ -76,14 +83,21 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		<button type="button" class="lightbox-close" data-close-lightbox aria-label="Close expanded image">&times;</button>
 		<div class="lightbox-media">
 			<div class="lightbox-loader" data-lightbox-loader aria-hidden="true"></div>
-			<img data-lightbox-image src="" alt="" hidden />
+			<img data-lightbox-image alt="" hidden />
+			{items.length > 1 && (
+				<>
+					<button type="button" class="lightbox-arrow lightbox-prev" data-lightbox-prev aria-label="Previous photo">‹</button>
+					<button type="button" class="lightbox-arrow lightbox-next" data-lightbox-next aria-label="Next photo">›</button>
+				</>
+			)}
 		</div>
 		<div class="lightbox-details">
 			<div>
+				<p class="lightbox-position" data-lightbox-position aria-live="polite"></p>
 				<p class="lightbox-caption" id={captionId}>{offer.caption}</p>
-				<p class="lightbox-offer">Want your own take? Ask about adding a short film to your session.</p>
+				<p class="lightbox-offer">{vaultUrl ? vaultMessage : 'Want your own take? Ask about adding a short film to your session.'}</p>
 			</div>
-			<a class="btn btn-solid lightbox-booking" href={bookingUrl}>{offer.action}</a>
+			<a class="btn btn-solid lightbox-booking" href={vaultUrl ?? bookingUrl}>{vaultUrl ? 'Explore the Members Vault' : offer.action}</a>
 		</div>
 	</div>
 </div>
@@ -111,6 +125,10 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 	const closeButtons = root.querySelectorAll('[data-close-lightbox]');
 	const lightboxImg = root.querySelector<HTMLImageElement>('[data-lightbox-image]');
 	const lightboxLoader = root.querySelector<HTMLElement>('[data-lightbox-loader]');
+	const previousPhoto = root.querySelector<HTMLButtonElement>('[data-lightbox-prev]');
+	const nextPhoto = root.querySelector<HTMLButtonElement>('[data-lightbox-next]');
+	const photoPosition = root.querySelector<HTMLElement>('[data-lightbox-position]');
+	let activePhoto = -1;
 	const mediaQuery = window.matchMedia('(max-width: 980px)');
 	// v3: default layout became a screen-width grid, so older saved positions no longer line up.
 	const STORAGE_KEY = root.dataset.storageKey || 'mvp_gallery_positions_v3';
@@ -233,19 +251,33 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		persistPositions();
 	};
 
-	const openLightbox = (item: CanvasItem | undefined, triggerElement: Element) => {
-		if (!lightbox || !item) return;
+	const showPhoto = (index: number) => {
+		const item = galleryItems[index];
+		if (!item) return;
+		activePhoto = index;
+		if (lightboxImg) {
+			lightboxImg.hidden = true;
+			if (lightboxLoader) lightboxLoader.hidden = false;
+			lightboxImg.alt = item.title;
+			lightboxImg.src = item.image;
+			if (lightboxImg.complete && lightboxImg.naturalWidth > 0) {
+				lightboxImg.hidden = false;
+				if (lightboxLoader) lightboxLoader.hidden = true;
+			}
+		}
+		previousPhoto?.setAttribute('aria-disabled', String(index === 0));
+		nextPhoto?.setAttribute('aria-disabled', String(index === galleryItems.length - 1));
+		if (photoPosition) photoPosition.textContent = `Photo ${index + 1} of ${galleryItems.length}`;
+	};
+
+	const openLightbox = (index: number, triggerElement: Element) => {
+		if (!lightbox || !galleryItems[index]) return;
 		if (closeTimer) {
 			window.clearTimeout(closeTimer);
 			closeTimer = null;
 		}
 		previouslyFocused = triggerElement instanceof HTMLElement ? triggerElement : document.activeElement;
-		if (lightboxImg) {
-			lightboxImg.hidden = true;
-			if (lightboxLoader) lightboxLoader.hidden = false;
-			lightboxImg.src = item.image;
-			lightboxImg.alt = item.title;
-		}
+		showPhoto(index);
 		lightbox.hidden = false;
 		requestAnimationFrame(() => {
 			lightbox.classList.add('is-open');
@@ -260,7 +292,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		lightbox.hidden = true;
 		document.body.classList.remove('lightbox-open');
 		if (lightboxImg) {
-			lightboxImg.src = '';
+			lightboxImg.removeAttribute('src');
 			lightboxImg.alt = '';
 		}
 		if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
@@ -283,9 +315,17 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		});
 	}
 
+	previousPhoto?.addEventListener('click', () => showPhoto(activePhoto - 1));
+	nextPhoto?.addEventListener('click', () => showPhoto(activePhoto + 1));
 	if (lightbox) {
 		lightbox.addEventListener('keydown', (event: KeyboardEvent) => {
-			if (event.key !== 'Tab' || lightbox.hidden) return;
+			if (lightbox.hidden) return;
+			if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+				event.preventDefault();
+				showPhoto(activePhoto + (event.key === 'ArrowLeft' ? -1 : 1));
+				return;
+			}
+			if (event.key !== 'Tab') return;
 			const focusable = lightbox.querySelectorAll<HTMLElement>(
 				'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 			);
@@ -366,7 +406,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 			}
 			card.style.zIndex = String(previousZ);
 			const idx = Number(card.dataset.index || -1);
-			openLightbox(galleryItems[idx], card);
+			openLightbox(idx, card);
 		});
 
 		card.addEventListener('pointercancel', (event: PointerEvent) => {
@@ -381,14 +421,14 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 
 		card.addEventListener('click', (event: MouseEvent) => {
 			event.preventDefault();
-			if (isMobile) openLightbox(galleryItems[Number(card.dataset.index)], card);
+			if (isMobile) openLightbox(Number(card.dataset.index), card);
 		});
 
 		card.addEventListener('keydown', (event: KeyboardEvent) => {
 			if (!isMobile && (event.key === 'Enter' || event.key === ' ')) {
 				event.preventDefault();
 				const idx = Number(card.dataset.index || -1);
-				openLightbox(galleryItems[idx], card);
+				openLightbox(idx, card);
 			}
 		});
 	};
@@ -622,6 +662,31 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		line-height: 1;
 		cursor: pointer;
 	}
+	.lightbox-arrow {
+		position: absolute;
+		top: 50%;
+		transform: translateY(-50%);
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		border: 1px solid var(--stroke-accent);
+		background: rgba(0, 0, 0, .78);
+		color: var(--brand-strong);
+		font-size: 1.8rem;
+		line-height: 1;
+		cursor: pointer;
+	}
+	.lightbox-prev { left: .6rem; }
+	.lightbox-next { right: .6rem; }
+	.lightbox-arrow[aria-disabled='true'] { opacity: .45; cursor: default; }
+	.lightbox-position {
+		margin: 0 0 .25rem;
+		color: var(--text-muted);
+		font-size: .8rem;
+	}
+	.gallery-vault-note a { color: var(--brand-strong); }
 	.lightbox-loader {
 		width: 2.4rem;
 		height: 2.4rem;
@@ -637,6 +702,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		object-fit: contain;
 	}
 	.lightbox-media {
+		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: center;

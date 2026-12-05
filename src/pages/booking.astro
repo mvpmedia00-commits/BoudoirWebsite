@@ -166,6 +166,9 @@ const steps = [
 	}
 	const mood = params.get('mood');
 	const idea = document.querySelector<HTMLTextAreaElement>('#session-inquiry textarea[name="message"]');
+	if (idea && !idea.value && params.get('vault') === '1') {
+		idea.value = 'I’d like to learn how to get access to the Members Vault.';
+	}
 	if (idea && !idea.value && mood && ['Bold', 'Intimate', 'Cinematic', 'Boudoir', 'Body Paint', 'Editorial'].includes(mood)) {
 		idea.value = 'I’m interested in the ' + mood + ' mood for my session.';
 	}

@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
-import { hasAdminAccess } from '../../../../../lib/access';
+import { hasAdminAccess, hasVaultAccess } from '../../../../../lib/access';
 import { previewWidths } from '../../../../../lib/galleryImages';
+import { builtInPortfolio, freeGalleryPhotos } from '../../../../../lib/portfolioData';
 import { portfolioStorage, readPortfolio } from '../../../../../lib/portfolioStorage';
 
 export const prerender = false;
@@ -14,7 +15,11 @@ export const GET: APIRoute = async ({ params, cookies }) => {
 		const admin = hasAdminAccess(cookies);
 		const published = await readPortfolio('published');
 		const matches = (photo: { image: string }) => photo.image === `/api/portfolio/asset/${id}`;
-		if (!published.photos.some(matches) && !(admin && (await readPortfolio('draft')).photos.some(matches))) return missing();
+		const member = hasVaultAccess(cookies);
+		const visible = admin || member
+			? [...published.photos, ...builtInPortfolio.photos]
+			: [...freeGalleryPhotos(published.photos), ...freeGalleryPhotos(builtInPortfolio.photos)];
+		if (!visible.some(matches) && !(admin && (await readPortfolio('draft')).photos.some(matches))) return missing();
 		const upstream = await portfolioStorage(`assets/${id}/${variant}`);
 		if (!upstream.ok) return missing();
 		return new Response(upstream.body, { headers: {

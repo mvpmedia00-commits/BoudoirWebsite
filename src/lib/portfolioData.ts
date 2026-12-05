@@ -2,6 +2,8 @@ import { GALLERY_CATEGORIES, getGalleryItemsByCategory, type GalleryCategory } f
 import { PORTFOLIO_PHOTOS, SAFE_GALLERY_PHOTOS, coverForSlug } from '../data/siteMedia';
 import { galleryDimensions, galleryImageKey } from './galleryImages';
 
+export const FREE_GALLERY_LIMIT = 20;
+
 export const modes = ['safe', 'explicit'] as const;
 export type Mode = typeof modes[number];
 export type PortfolioPhoto = { id: string; image: string; category: GalleryCategory; mode: Mode; cover: boolean; width?: number; height?: number; title?: string };
@@ -24,3 +26,17 @@ export const builtInPortfolio: PortfolioState = {
 };
 
 export const builtInImages = new Map(builtInPortfolio.photos.map(({ image }) => [galleryImageKey(image), image]));
+
+export function freeGalleryPhotos(photos: PortfolioPhoto[]) {
+	const counts = new Map<string, number>();
+	return photos.filter(({ category, mode }) => {
+		const key = `${category}:${mode}`;
+		const count = (counts.get(key) ?? 0) + 1;
+		counts.set(key, count);
+		return count <= FREE_GALLERY_LIMIT;
+	});
+}
+
+export const freeBuiltInImageKeys = new Set(
+	freeGalleryPhotos(builtInPortfolio.photos).map(({ image }) => galleryImageKey(image))
+);

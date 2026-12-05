@@ -4,10 +4,17 @@ export const prerender = false;
 import BaseHead from '../../components/BaseHead.astro';
 import Footer from '../../components/Footer.astro';
 import Header from '../../components/Header.astro';
+import { GALLERY_CATEGORIES } from '../../data/galleryMedia';
 import { checkVaultCode, grantVaultAccess, hasVaultAccess, isVaultConfigured } from '../../lib/access';
 
+const gallery = GALLERY_CATEGORIES.find(({ slug }) => slug === Astro.url.searchParams.get('gallery'));
+const mode = Astro.url.searchParams.get('explicit');
+const destination = gallery
+	? `/gallery/${gallery.slug}${mode === 'on' || mode === 'off' ? `?explicit=${mode}` : ''}`
+	: '/vault/library';
+
 if (hasVaultAccess(Astro.cookies)) {
-	return Astro.redirect('/vault/library');
+	return Astro.redirect(destination);
 }
 
 let errorMessage = '';
@@ -19,7 +26,7 @@ if (Astro.request.method === 'POST') {
 		errorMessage = 'The vault is not open yet. Please check back soon.';
 	} else if (checkVaultCode(entered)) {
 		grantVaultAccess(Astro.cookies);
-		return Astro.redirect('/vault/library', 303);
+		return Astro.redirect(destination, 303);
 	} else {
 		errorMessage = 'Access code is not valid. Try again.';
 	}
@@ -74,6 +81,7 @@ if (Astro.request.method === 'POST') {
 			<section class="vault-entry">
 				<p class="eyebrow">Private Access</p>
 				<h1>Members Vault</h1>
+				{gallery && <p>Have a code? Use it to return to the {gallery.label} gallery with member access.</p>}
 				<p>Enter your passcode to unlock private collections and member-only editorial drops.</p>
 				<form id="vault-access-form" method="post">
 					<label for="vault-code">Access Code</label>
@@ -81,7 +89,7 @@ if (Astro.request.method === 'POST') {
 					<p id="vault-error" class="error" role="alert">{errorMessage}</p>
 					<div class="entry-actions">
 						<button type="submit" class="btn btn-solid">Unlock Vault</button>
-						<a class="btn btn-ghost" href="/">Return Home</a>
+						<a class="btn btn-ghost" href="/booking?vault=1#session-inquiry">Request Vault Access</a>
 					</div>
 				</form>
 			</section>

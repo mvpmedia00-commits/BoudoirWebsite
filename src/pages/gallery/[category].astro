@@ -6,9 +6,9 @@ import GalleryCanvas from '../../components/gallery/GalleryCanvas.astro';
 import AgeGate from '../../components/AgeGate.astro';
 import { SITE_TITLE } from '../../consts';
 import { GALLERY_CATEGORIES, galleryItemsFromPhotos } from '../../data/galleryMedia';
-import { hasAdminAccess } from '../../lib/access';
+import { hasAdminAccess, hasVaultAccess } from '../../lib/access';
 import { readPortfolio } from '../../lib/portfolioStorage';
-import { builtInPortfolio, type Mode } from '../../lib/portfolioData';
+import { builtInPortfolio, FREE_GALLERY_LIMIT, type Mode } from '../../lib/portfolioData';
 
 export const prerender = false;
 
@@ -18,10 +18,11 @@ if (!category) {
 	return Astro.redirect('/gallery');
 }
 
+const member = hasVaultAccess(Astro.cookies);
 const requestedPreview = Astro.url.searchParams.get('preview');
 const preview = hasAdminAccess(Astro.cookies) && (requestedPreview === 'safe' || requestedPreview === 'explicit') ? requestedPreview : null;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
 if (preview) {
-	Astro.response.headers.set('Cache-Control', 'private, no-store');
 	Astro.response.headers.set('X-Robots-Tag', 'noindex');
 }
 // The public gallery reads the built-in lists in src/content/images.json. ?preview= still shows a portfolio draft.
@@ -43,6 +44,8 @@ const safeDescriptions = {
 };
 const safeItems = itemsFor('safe', safeDescriptions[category.slug]);
 const items = itemsFor('explicit', category.description);
+const previewItems = (items: typeof safeItems) => member || preview ? items : items.slice(0, FREE_GALLERY_LIMIT);
+const vaultUrl = member || preview ? undefined : `/vault?gallery=${category.slug}`;
 ---
 
 <!doctype html>
@@ -53,13 +56,15 @@ const items = itemsFor('explicit', category.description);
 	<body>
 		<Header />
 		{(!preview || preview === 'explicit') && <div id="gallery" data-explicit={preview ? undefined : true}>
-			<GalleryCanvas title={category.label} description={category.description} items={items} storageKey={`mvp_gallery_positions_${preview ? 'draft_' : ''}nsfw_${category.slug}`} />
+			<GalleryCanvas title={category.label} description={category.description} items={previewItems(items)} vaultUrl={vaultUrl} lockedCount={items.length - previewItems(items).length} storageKey={`mvp_gallery_positions_${preview ? 'draft_' : ''}nsfw_${category.slug}`} />
 		</div>}
 		{(!preview || preview === 'safe') && <div data-safe={preview ? undefined : true}>
 			<GalleryCanvas
 				title={category.label}
 				description={safeDescriptions[category.slug]}
-				items={safeItems}
+				items={previewItems(safeItems)}
+				vaultUrl={vaultUrl}
+				lockedCount={safeItems.length - previewItems(safeItems).length}
 				storageKey={`mvp_gallery_positions_${preview ? 'draft_' : ''}sfw_${category.slug}`}
 			/>
 		</div>}
