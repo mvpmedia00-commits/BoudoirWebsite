@@ -48,8 +48,7 @@ const previewItems = (items: typeof safeItems) => member || preview ? items : it
 const vaultUrl = member || preview ? undefined : `/vault?gallery=${category.slug}`;
 const veilPreviews = (mode: Mode) => vaultUrl
 	? vaultTeaserPhotos(category.slug, mode).map((_, index) => ({
-		src: `/api/portfolio/teaser/${mode}/${category.slug}/${index + 1}`,
-		position: FREE_GALLERY_LIMIT + index + 1
+		src: `/api/portfolio/teaser/${mode}/${category.slug}/${index + 1}?veil=3`
 	}))
 	: [];
 ---
