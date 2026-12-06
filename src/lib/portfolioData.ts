@@ -3,7 +3,12 @@ import { PORTFOLIO_PHOTOS, SAFE_GALLERY_PHOTOS, coverForSlug } from '../data/sit
 import { galleryDimensions, galleryImageKey } from './galleryImages';
 
 export const FREE_GALLERY_LIMIT = 20;
-export const VAULT_TEASER_LIMIT = 3;
+export const VAULT_TEASER_LIMIT = 2;
+
+export function freeGalleryCount(total: number) {
+	const capped = Math.min(total, FREE_GALLERY_LIMIT);
+	return capped - capped % 2;
+}
 
 export const modes = ['safe', 'explicit'] as const;
 export type Mode = typeof modes[number];
@@ -29,12 +34,17 @@ export const builtInPortfolio: PortfolioState = {
 export const builtInImages = new Map(builtInPortfolio.photos.map(({ image }) => [galleryImageKey(image), image]));
 
 export function freeGalleryPhotos(photos: PortfolioPhoto[]) {
+	const totals = new Map<string, number>();
+	for (const { category, mode } of photos) {
+		const key = `${category}:${mode}`;
+		totals.set(key, (totals.get(key) ?? 0) + 1);
+	}
 	const counts = new Map<string, number>();
 	return photos.filter(({ category, mode }) => {
 		const key = `${category}:${mode}`;
 		const count = (counts.get(key) ?? 0) + 1;
 		counts.set(key, count);
-		return count <= FREE_GALLERY_LIMIT;
+		return count <= freeGalleryCount(totals.get(key) ?? 0);
 	});
 }
 
@@ -45,8 +55,9 @@ export const freeBuiltInImageKeys = new Set(
 /** Prefer locked photos and fill any remaining backdrop slots from the free gallery. */
 export function vaultTeaserPhotos(category: string, mode: Mode) {
 	const photos = builtInPortfolio.photos.filter((photo) => photo.category === category && photo.mode === mode);
-	const locked = photos.slice(FREE_GALLERY_LIMIT, FREE_GALLERY_LIMIT + VAULT_TEASER_LIMIT);
+	const freeCount = freeGalleryCount(photos.length);
+	const locked = photos.slice(freeCount, freeCount + VAULT_TEASER_LIMIT);
 	const remaining = VAULT_TEASER_LIMIT - locked.length;
-	const free = photos.slice(0, FREE_GALLERY_LIMIT);
+	const free = photos.slice(0, freeCount);
 	return [...locked, ...(remaining > 0 ? free.slice(-remaining) : [])];
 }

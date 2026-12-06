@@ -1,6 +1,5 @@
 ---
 import { galleryPreview, gallerySrcset } from '../../lib/galleryImages';
-import { FREE_GALLERY_LIMIT } from '../../lib/portfolioData';
 import type { GalleryItem } from '../../data/galleryMedia';
 
 interface Props {
@@ -27,8 +26,11 @@ const galleryOffers = {
 };
 const category = items[0]?.category ?? 'boudoir';
 const offer = galleryOffers[category];
+const lockedLabel = lockedCount === 1 ? '1 photo' : `${lockedCount} photos`;
 const vaultMessage = lockedCount > 0
-	? `The first ${FREE_GALLERY_LIMIT} photos are free. Unlock ${lockedCount} more in the Members Vault.`
+	? items.length > 0
+		? `The first ${items.length} photos are free. Unlock ${lockedCount} more in the Members Vault.`
+		: `This gallery has ${lockedLabel} available in the Members Vault.`
 	: 'Explore more private collections in the Members Vault.';
 const bookingUrl = `/booking?session=${category}#session-inquiry`;
 ---
@@ -39,11 +41,11 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		<p class="eyebrow"><a href="/gallery">Portfolio</a></p>
 		<h1>{title}</h1>
 		<p>{description}</p>
-		<p class="gallery-hint"><span class="drag-hint">Drag images to rearrange them. </span>Select a photo to see it full size.</p>
+		{items.length > 0 && <p class="gallery-hint"><span class="drag-hint">Drag images to rearrange them. </span>Select a photo to see it full size.</p>}
 		{vaultUrl && <p class="gallery-vault-note">{vaultMessage} <a href={vaultUrl}>Visit the Vault</a></p>}
 	</section>
 
-	<section class="stage-shell">
+	{items.length > 0 && <section class="stage-shell">
 		<p id={instructionId} class="sr-only" data-drag-instruction>Drag to reposition cards. Press Enter to open image preview.</p>
 		<div class="stage" data-stage data-layout="pending" style={`min-height:${stageHeight}px;`}>
 			{items.map((item, index) => (
@@ -75,7 +77,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 				<p>Fine art photography and film</p>
 			</div>
 		</div>
-	</section>
+	</section>}
 	{vaultUrl && veilPreviews.length > 0 && (
 		<section class="vault-veil" aria-labelledby={`${instructionId}-vault`}>
 			<ol class="vault-veil-photos" aria-hidden="true">
@@ -86,7 +88,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 			<div class="vault-veil-copy">
 				<p class="eyebrow">Members Vault</p>
 				<h2 id={`${instructionId}-vault`}>{lockedCount > 0 ? 'View the full gallery' : 'Explore the Members Vault'}</h2>
-				<p>{lockedCount > 0 ? `You’ve seen ${items.length} of ${items.length + lockedCount} photos. Unlock the remaining ${lockedCount} with Vault access.` : vaultMessage}</p>
+				<p>{lockedCount > 0 && items.length > 0 ? `You’ve seen ${items.length} of ${items.length + lockedCount} photos. Unlock the remaining ${lockedCount} with Vault access.` : vaultMessage}</p>
 				<a class="btn btn-solid" href={vaultUrl}>{lockedCount > 0 ? 'Unlock Full Gallery' : 'Visit the Vault'}</a>
 			</div>
 		</section>
@@ -646,7 +648,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		pointer-events: none;
 	}
 	.vault-veil-photos li {
-		flex: 0 1 33.333%;
+		flex: 0 1 50%;
 		min-width: 0;
 	}
 	.vault-veil-photos img {

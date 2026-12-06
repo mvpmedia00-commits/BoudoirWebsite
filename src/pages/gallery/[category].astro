@@ -8,7 +8,7 @@ import { SITE_TITLE } from '../../consts';
 import { GALLERY_CATEGORIES, galleryItemsFromPhotos } from '../../data/galleryMedia';
 import { hasAdminAccess, hasVaultAccess } from '../../lib/access';
 import { readPortfolio } from '../../lib/portfolioStorage';
-import { builtInPortfolio, FREE_GALLERY_LIMIT, vaultTeaserPhotos, type Mode } from '../../lib/portfolioData';
+import { builtInPortfolio, freeGalleryCount, vaultTeaserPhotos, type Mode } from '../../lib/portfolioData';
 
 export const prerender = false;
 
@@ -44,14 +44,14 @@ const safeDescriptions = {
 };
 const safeItems = itemsFor('safe', safeDescriptions[category.slug]);
 const items = itemsFor('explicit', category.description);
-const previewItems = (items: typeof safeItems) => member || preview ? items : items.slice(0, FREE_GALLERY_LIMIT);
+const previewItems = (items: typeof safeItems) => member || preview ? items : items.slice(0, freeGalleryCount(items.length));
 const showVault = !member && !preview;
 const vaultUrlFor = (photos: typeof safeItems) => showVault
-	? photos.length > FREE_GALLERY_LIMIT ? `/vault?gallery=${category.slug}` : '/vault'
+	? photos.length > freeGalleryCount(photos.length) ? `/vault?gallery=${category.slug}` : '/vault'
 	: undefined;
 const veilPreviews = (mode: Mode) => showVault
 	? vaultTeaserPhotos(category.slug, mode).map((_, index) => ({
-		src: `/api/portfolio/teaser/${mode}/${category.slug}/${index + 1}?veil=10&collection=all`
+		src: `/api/portfolio/teaser/${mode}/${category.slug}/${index + 1}?veil=10&collection=pairs`
 	}))
 	: [];
 ---
