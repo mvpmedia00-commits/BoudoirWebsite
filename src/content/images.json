@@ -640,11 +640,22 @@
       "images": [
         {
           "kind": "video",
-          "src": "https://boudoir123mvp.b-cdn.net/motion-strip-01.mp4",
-          "poster": "https://boudoir123mvp.b-cdn.net/motion-strip-01-poster.jpg",
+          "src": "https://boudoir123mvp.b-cdn.net/motion-strip-04.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/motion-strip-04-poster.jpg",
           "mature": true,
           "width": 720,
           "height": 1080
+        },
+        {
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-blacklight.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/strip-blacklight.jpg",
+          "mature": true
+        },
+        {
+          "kind": "image",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-02.jpg",
+          "mature": true
         },
         {
           "kind": "video",
@@ -656,22 +667,6 @@
         },
         {
           "kind": "video",
-          "src": "https://boudoir123mvp.b-cdn.net/motion-strip-03.mp4",
-          "poster": "https://boudoir123mvp.b-cdn.net/motion-strip-03-poster.jpg",
-          "mature": true,
-          "width": 720,
-          "height": 1080
-        },
-        {
-          "kind": "video",
-          "src": "https://boudoir123mvp.b-cdn.net/motion-strip-04.mp4",
-          "poster": "https://boudoir123mvp.b-cdn.net/motion-strip-04-poster.jpg",
-          "mature": true,
-          "width": 720,
-          "height": 1080
-        },
-        {
-          "kind": "video",
           "src": "https://boudoir123mvp.b-cdn.net/motion-strip-05.mp4",
           "poster": "https://boudoir123mvp.b-cdn.net/motion-strip-05-poster.jpg",
           "mature": true,
@@ -680,10 +675,46 @@
         },
         {
           "kind": "image",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-01.jpg",
+          "mature": true
+        },
+        {
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/motion-strip-01.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/motion-strip-01-poster.jpg",
+          "mature": true,
+          "width": 720,
+          "height": 1080
+        },
+        {
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-bts.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/strip-bts.jpg",
+          "mature": true
+        },
+        {
+          "kind": "image",
           "src": "https://boudoir123mvp.b-cdn.net/motion-strip-06.jpg",
           "mature": true,
           "width": 1067,
           "height": 1600
+        },
+        {
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-photographer.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/strip-photographer.jpg"
+        },
+        {
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/motion-strip-03.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/motion-strip-03-poster.jpg",
+          "mature": true,
+          "width": 720,
+          "height": 1080
+        },
+        {
+          "kind": "image",
+          "src": "https://boudoir123mvp.b-cdn.net/strip-03.jpg"
         }
       ]
     },

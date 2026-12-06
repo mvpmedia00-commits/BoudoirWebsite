@@ -186,7 +186,7 @@ export const IMAGE_SECTIONS = [
 		title: 'Artistic film strip',
 		page: 'Films',
 		description:
-			'The clips and still in the strip under Artistic Motion Studies. Clips need a poster. These frames are 18+ and show only in Explicit mode.',
+			'The strip under Artistic Motion Studies. Motion clips are mixed with featured-strip frames so the new clips are not grouped together. Clips need a poster. The motion frames are 18+.',
 		kind: 'strip'
 	},
 	{
