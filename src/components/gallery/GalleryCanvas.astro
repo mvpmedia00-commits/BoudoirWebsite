@@ -6,6 +6,7 @@ interface Props {
 	title: string;
 	description: string;
 	items: GalleryItem[];
+	coverImage?: string;
 	vaultUrl?: string;
 	lockedCount?: number;
 	veilPreviews?: { src: string }[];
@@ -14,7 +15,7 @@ interface Props {
 	storageKey?: string;
 }
 
-const { title, description, items, vaultUrl, vaultPreviewId, lockedCount = 0, veilPreviews = [], storageKey = 'mvp_gallery_positions_v3' } = Astro.props;
+const { title, description, items, coverImage, vaultUrl, vaultPreviewId, lockedCount = 0, veilPreviews = [], storageKey = 'mvp_gallery_positions_v3' } = Astro.props;
 const extraCanvasDepth = 1000;
 const stageHeight = items.length ? Math.max(...items.map((item) => item.y + item.h)) + extraCanvasDepth : 480;
 const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
@@ -31,7 +32,7 @@ const lockedLabel = lockedCount === 1 ? '1 photo' : `${lockedCount} photos`;
 const vaultMessage = lockedCount > 0
 	? items.length > 0
 		? `The first ${items.length} photos are free. Unlock ${lockedCount} more in the Members Vault.`
-		: `This gallery has ${lockedLabel} available in the Members Vault.`
+		: coverImage ? 'Open the full gallery through the Members Vault.' : `This gallery has ${lockedLabel} available in the Members Vault.`
 	: 'Explore more private collections in the Members Vault.';
 const bookingUrl = `/booking?session=${category}#session-inquiry`;
 ---
@@ -48,6 +49,8 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 			<a class="btn btn-ghost gallery-vault-jump" href={`#${vaultPreviewId}`}>See Vault Preview <span aria-hidden="true">↓</span></a>
 		)}
 	</section>
+
+	{coverImage && <img class="gallery-public-cover" src={coverImage} alt={`${title} gallery cover`} decoding="async" />}
 
 	{items.length > 0 && <section class="stage-shell">
 		<p id={instructionId} class="sr-only" data-drag-instruction>Drag to reposition cards. Press Enter to open image preview.</p>
@@ -526,6 +529,14 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 	.gallery-head .eyebrow a {
 		color: inherit;
 		text-decoration: none;
+	}
+	.gallery-public-cover {
+		display: block;
+		width: min(420px, calc(100% - 2rem));
+		height: auto;
+		max-height: 68svh;
+		object-fit: contain;
+		margin: 1rem auto 1.5rem;
 	}
 	.gallery-hint {
 		font-size: 0.85rem;

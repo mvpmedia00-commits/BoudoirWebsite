@@ -81,12 +81,14 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 				{GALLERY_CATEGORIES.map((category) => {
 					const safe = cover(category.slug, 'safe');
 					const explicit = cover(category.slug, 'explicit');
+					// The already-public SFW cover is separate from the paired gallery preview.
+					const usePublicCover = category.slug === 'artistic-nude';
 					const alt = `${category.label} portfolio preview`;
 					return (
 					<a class="category-card" href={`/gallery/${category.slug}`}>
 						<div class="category-media">
 							{explicit && explicit !== safe && <img data-explicit src={galleryPreview(explicit, 640)} srcset={gallerySrcset(explicit)} sizes="(max-width: 720px) 90vw, 540px" alt={alt} loading="lazy" decoding="async" />}
-							{safe ? <img data-safe={safe !== explicit || undefined} src={galleryPreview(safe, 640)} srcset={gallerySrcset(safe)} sizes="(max-width: 720px) 90vw, 540px" alt={alt} loading="lazy" decoding="async" /> : <ExplicitLock label={category.label} />}
+							{safe ? <img data-safe={safe !== explicit || undefined} src={usePublicCover ? safe : galleryPreview(safe, 640)} srcset={usePublicCover ? undefined : gallerySrcset(safe)} sizes="(max-width: 720px) 90vw, 540px" alt={alt} loading="lazy" decoding="async" /> : <ExplicitLock label={category.label} />}
 							<div class="category-wash"></div>
 						</div>
 						<div class="category-content">

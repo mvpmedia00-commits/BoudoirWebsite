@@ -175,7 +175,9 @@ const homeSchema = {
 						<a class="category-card" href="/gallery/artistic-nude" data-track data-track-element="home_category_artistic_nude">
 							<div class="art-frame">
 								<img data-explicit src={coverForSlug('artistic-nude')} alt="Artistic nude category preview" loading="lazy" />
-								<ExplicitLock label="Artistic Nude" />
+								{SAFE_GALLERY_PHOTOS['artistic-nude'][0]
+									? <img data-safe src={SAFE_GALLERY_PHOTOS['artistic-nude'][0]} alt="Artistic Nude gallery cover" loading="lazy" />
+									: <ExplicitLock label="Artistic Nude" />}
 							</div>
 							<div class="category-copy">
 								<h3>Artistic Nude</h3>

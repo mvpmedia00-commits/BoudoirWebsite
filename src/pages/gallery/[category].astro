@@ -71,6 +71,7 @@ const veilPreviews = (mode: Mode) => showVault
 				title={category.label}
 				description={safeDescriptions[category.slug]}
 				items={previewItems(safeItems)}
+				coverImage={category.slug === "artistic-nude" && previewItems(safeItems).length === 0 ? safeItems[0]?.image : undefined}
 				vaultUrl={vaultUrlFor(safeItems)}
 				vaultPreviewId="vault-preview-sfw"
 				veilPreviews={veilPreviews("safe")}
