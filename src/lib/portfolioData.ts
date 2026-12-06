@@ -3,7 +3,7 @@ import { PORTFOLIO_PHOTOS, SAFE_GALLERY_PHOTOS, coverForSlug } from '../data/sit
 import { galleryDimensions, galleryImageKey } from './galleryImages';
 
 export const FREE_GALLERY_LIMIT = 20;
-export const VAULT_TEASER_LIMIT = 10;
+export const VAULT_TEASER_LIMIT = 3;
 
 export const modes = ['safe', 'explicit'] as const;
 export type Mode = typeof modes[number];

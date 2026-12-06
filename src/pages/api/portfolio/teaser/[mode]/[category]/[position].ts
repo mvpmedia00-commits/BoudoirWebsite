@@ -43,8 +43,8 @@ export const GET: APIRoute = async ({ params, cookies }) => {
 		}
 		// Destroy the detail and bake in the veil before serving anything to the browser.
 		const lowDetail = await sharp(Buffer.concat(chunks), { limitInputPixels: 65_000_000 })
-			.autoOrient().resize(8, 10, { fit: 'cover' }).flatten({ background: '#000' }).png().toBuffer();
-		const image = await sharp(lowDetail).resize(160, 200).blur(8).linear(0.03)
+			.autoOrient().resize(24, 30, { fit: 'inside' }).flatten({ background: '#000' }).png().toBuffer();
+		const image = await sharp(lowDetail).resize(240, 300, { fit: 'inside' }).blur(5).linear(0.10)
 			.webp({ lossless: true }).toBuffer();
 		return new Response(new Uint8Array(image), { headers: {
 			'Content-Type': 'image/webp',
