@@ -1,4 +1,5 @@
 ---
+import { PATREON_MEMBERSHIP_URL } from '../../consts';
 import { galleryPreview, gallerySrcset } from '../../lib/galleryImages';
 import type { GalleryItem } from '../../data/galleryMedia';
 
@@ -96,7 +97,11 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 				<p class="eyebrow">Members Vault</p>
 				<h2 id={`${instructionId}-vault`}>{lockedCount > 0 ? 'View the full gallery' : 'Explore the Members Vault'}</h2>
 				<p>{lockedCount > 0 && items.length > 0 ? `You’ve seen ${items.length} of ${items.length + lockedCount} photos. Unlock the remaining ${lockedCount} with Vault access.` : vaultMessage}</p>
-				<a class="btn btn-solid" href={vaultUrl}>{lockedCount > 0 ? 'Unlock Full Gallery' : 'Visit the Vault'}</a>
+				<p>Unlock member galleries with a paid Patreon membership.</p>
+				<div class="vault-membership-actions">
+					<a class="btn btn-solid" href={PATREON_MEMBERSHIP_URL} target="_blank" rel="noopener noreferrer">Join on Patreon</a>
+					<a class="btn btn-ghost" href={vaultUrl}>Enter Vault Code</a>
+				</div>
 			</div>
 		</section>
 	)}
@@ -120,9 +125,14 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 			<div>
 				<p class="lightbox-position" data-lightbox-position aria-live="polite"></p>
 				<p class="lightbox-caption" id={captionId}>{offer.caption}</p>
-				<p class="lightbox-offer">{vaultUrl ? vaultMessage : 'Want your own take? Ask about adding a short film to your session.'}</p>
+				<p class="lightbox-offer">{vaultUrl ? `${vaultMessage} Join on Patreon for access.` : 'Want your own take? Ask about adding a short film to your session.'}</p>
 			</div>
-			<a class="btn btn-solid lightbox-booking" href={vaultUrl ?? bookingUrl}>{vaultUrl ? 'Explore the Members Vault' : offer.action}</a>
+			{vaultUrl ? (
+				<div class="vault-membership-actions">
+					<a class="btn btn-solid" href={PATREON_MEMBERSHIP_URL} target="_blank" rel="noopener noreferrer">Join on Patreon</a>
+					<a class="btn btn-ghost" href={vaultUrl}>Enter Vault Code</a>
+				</div>
+			) : <a class="btn btn-solid lightbox-booking" href={bookingUrl}>{offer.action}</a>}
 		</div>
 	</div>
 </div>
@@ -684,7 +694,14 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		text-align: center;
 		text-shadow: 0 1px 6px #000;
 	}
-	.vault-veil-copy .btn { text-shadow: none; }
+	.vault-membership-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: .5rem;
+	}
+	.vault-membership-actions .btn { min-height: 44px; text-shadow: none; }
 	.vault-veil-copy h2 { margin: .3rem 0 .6rem; }
 	.vault-veil-copy > p:not(.eyebrow) { color: var(--text-muted); }
 	.image-lightbox {
