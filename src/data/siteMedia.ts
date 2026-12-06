@@ -70,6 +70,14 @@ export const BOUDOIR_FILM_STRIP: StripItem[] = sectionSrcs('boudoir-film-strip')
 	src
 }));
 
+/** Strip under Artistic Motion Studies on /films. Edited in src/content/images.json. */
+export const ARTISTIC_FILM_STRIP: StripItem[] = sectionImages('artistic-film-strip').map((item) => ({
+	kind: item.kind === 'video' ? 'video' : 'image',
+	src: item.src,
+	...(item.poster ? { poster: item.poster } : {}),
+	...(item.mature ? { mature: true } : {})
+}));
+
 /**
  * PG-13 versions (Explicit switch off). Only photos and clips checked to contain no nudity belong here.
  * 18+ media without a stand-in shows an ExplicitLock card instead.

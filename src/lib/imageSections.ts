@@ -181,6 +181,15 @@ export const IMAGE_SECTIONS = [
 		kind: 'list'
 	},
 	{
+		id: 'artistic-film-strip',
+		group: 'Films',
+		title: 'Artistic film strip',
+		page: 'Films',
+		description:
+			'The clips and still in the strip under Artistic Motion Studies. Clips need a poster. These frames are 18+ and show only in Explicit mode.',
+		kind: 'strip'
+	},
+	{
 		id: 'featured-strip',
 		group: 'Films',
 		title: 'Featured strip',
