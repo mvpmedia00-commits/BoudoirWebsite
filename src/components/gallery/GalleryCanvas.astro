@@ -9,11 +9,12 @@ interface Props {
 	items: GalleryItem[];
 	vaultUrl?: string;
 	lockedCount?: number;
+	veilPreviews?: { src: string; position: number }[];
 	/** Keeps dragged positions separate when more than one gallery is on the page. */
 	storageKey?: string;
 }
 
-const { title, description, items, vaultUrl, lockedCount = 0, storageKey = 'mvp_gallery_positions_v3' } = Astro.props;
+const { title, description, items, vaultUrl, lockedCount = 0, veilPreviews = [], storageKey = 'mvp_gallery_positions_v3' } = Astro.props;
 const extraCanvasDepth = 1000;
 const stageHeight = items.length ? Math.max(...items.map((item) => item.y + item.h)) + extraCanvasDepth : 480;
 const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
@@ -75,6 +76,24 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 			</div>
 		</div>
 	</section>
+	{vaultUrl && veilPreviews.length > 0 && (
+		<section class="vault-veil" aria-labelledby={`${instructionId}-vault`}>
+			<div class="vault-veil-copy">
+				<p class="eyebrow">Members Vault</p>
+				<h2 id={`${instructionId}-vault`}>A peek behind the veil</h2>
+				<p>You’ve reached the end of the free gallery. Get Vault access to see the next {veilPreviews.length} in full{lockedCount > veilPreviews.length ? ' and unlock the rest of the collection' : ''}.</p>
+				<a class="btn btn-solid" href={vaultUrl}>Unlock the Vault</a>
+			</div>
+			<ol class="vault-veil-photos" aria-label="Locked photo previews" start={veilPreviews[0].position}>
+				{veilPreviews.map(({ src, position }) => (
+					<li>
+						<img src={src} alt="" width="160" height="200" loading="lazy" decoding="async" />
+						<span>Photo {position} · Locked</span>
+					</li>
+				))}
+			</ol>
+		</section>
+	)}
 </main>
 
 <div class="image-lightbox" data-lightbox hidden>
@@ -608,6 +627,51 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 	}
 	.credit p {
 		margin: 0.2rem 0 0;
+	}
+	.vault-veil {
+		margin: 1.25rem auto 0;
+		width: min(1200px, calc(100% - 2rem));
+		overflow: hidden;
+		border: 1px solid var(--stroke-accent);
+		border-radius: 1rem;
+		background: var(--surface);
+	}
+	.vault-veil-copy {
+		max-width: 40rem;
+		margin-inline: auto;
+		padding: clamp(1rem, 4vw, 2.5rem);
+		text-align: center;
+	}
+	.vault-veil-copy h2 { margin: .3rem 0 .6rem; }
+	.vault-veil-copy > p:not(.eyebrow) { color: var(--text-muted); }
+	.vault-veil-photos {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(8rem, 45%), 1fr));
+		gap: .6rem;
+		margin: 0;
+		padding: .75rem;
+		list-style: none;
+		background: #090807;
+	}
+	.vault-veil-photos li {
+		position: relative;
+		aspect-ratio: 4 / 5;
+		overflow: hidden;
+		border: 1px solid var(--stroke);
+		border-radius: .5rem;
+		background: #000;
+	}
+	.vault-veil-photos img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.vault-veil-photos span {
+		position: absolute;
+		inset: auto .3rem .5rem;
+		color: var(--text-muted);
+		font-size: .75rem;
+		text-align: center;
 	}
 	.image-lightbox {
 		position: fixed;

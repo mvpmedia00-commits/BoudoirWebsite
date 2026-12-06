@@ -8,7 +8,7 @@ import { SITE_TITLE } from '../../consts';
 import { GALLERY_CATEGORIES, galleryItemsFromPhotos } from '../../data/galleryMedia';
 import { hasAdminAccess, hasVaultAccess } from '../../lib/access';
 import { readPortfolio } from '../../lib/portfolioStorage';
-import { builtInPortfolio, FREE_GALLERY_LIMIT, type Mode } from '../../lib/portfolioData';
+import { builtInPortfolio, FREE_GALLERY_LIMIT, vaultTeaserPhotos, type Mode } from '../../lib/portfolioData';
 
 export const prerender = false;
 
@@ -46,6 +46,12 @@ const safeItems = itemsFor('safe', safeDescriptions[category.slug]);
 const items = itemsFor('explicit', category.description);
 const previewItems = (items: typeof safeItems) => member || preview ? items : items.slice(0, FREE_GALLERY_LIMIT);
 const vaultUrl = member || preview ? undefined : `/vault?gallery=${category.slug}`;
+const veilPreviews = (mode: Mode) => vaultUrl
+	? vaultTeaserPhotos(category.slug, mode).map((_, index) => ({
+		src: `/api/portfolio/teaser/${mode}/${category.slug}/${index + 1}`,
+		position: FREE_GALLERY_LIMIT + index + 1
+	}))
+	: [];
 ---
 
 <!doctype html>
@@ -56,7 +62,7 @@ const vaultUrl = member || preview ? undefined : `/vault?gallery=${category.slug
 	<body>
 		<Header />
 		{(!preview || preview === 'explicit') && <div id="gallery" data-explicit={preview ? undefined : true}>
-			<GalleryCanvas title={category.label} description={category.description} items={previewItems(items)} vaultUrl={vaultUrl} lockedCount={items.length - previewItems(items).length} storageKey={`mvp_gallery_positions_${preview ? 'draft_' : ''}nsfw_${category.slug}`} />
+			<GalleryCanvas title={category.label} description={category.description} items={previewItems(items)} vaultUrl={vaultUrl} veilPreviews={veilPreviews("explicit")} lockedCount={items.length - previewItems(items).length} storageKey={`mvp_gallery_positions_${preview ? 'draft_' : ''}nsfw_${category.slug}`} />
 		</div>}
 		{(!preview || preview === 'safe') && <div data-safe={preview ? undefined : true}>
 			<GalleryCanvas
@@ -64,6 +70,7 @@ const vaultUrl = member || preview ? undefined : `/vault?gallery=${category.slug
 				description={safeDescriptions[category.slug]}
 				items={previewItems(safeItems)}
 				vaultUrl={vaultUrl}
+				veilPreviews={veilPreviews("safe")}
 				lockedCount={safeItems.length - previewItems(safeItems).length}
 				storageKey={`mvp_gallery_positions_${preview ? 'draft_' : ''}sfw_${category.slug}`}
 			/>

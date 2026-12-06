@@ -3,6 +3,7 @@ import { PORTFOLIO_PHOTOS, SAFE_GALLERY_PHOTOS, coverForSlug } from '../data/sit
 import { galleryDimensions, galleryImageKey } from './galleryImages';
 
 export const FREE_GALLERY_LIMIT = 20;
+export const VAULT_TEASER_LIMIT = 10;
 
 export const modes = ['safe', 'explicit'] as const;
 export type Mode = typeof modes[number];
@@ -40,3 +41,9 @@ export function freeGalleryPhotos(photos: PortfolioPhoto[]) {
 export const freeBuiltInImageKeys = new Set(
 	freeGalleryPhotos(builtInPortfolio.photos).map(({ image }) => galleryImageKey(image))
 );
+
+/** The first locked photos, in the same order as the corresponding gallery. */
+export function vaultTeaserPhotos(category: string, mode: Mode) {
+	return builtInPortfolio.photos.filter((photo) => photo.category === category && photo.mode === mode)
+		.slice(FREE_GALLERY_LIMIT, FREE_GALLERY_LIMIT + VAULT_TEASER_LIMIT);
+}
