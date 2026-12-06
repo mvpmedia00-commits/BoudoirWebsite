@@ -46,7 +46,14 @@ const { redirectTo = '/gallery' } = Astro.props;
 		return false;
 	};
 
+	const syncAdultCookie = () => {
+		if (document.cookie.includes('mvp_adult_access=granted')) return;
+		const secure = location.protocol === 'https:' ? '; Secure' : '';
+		document.cookie = `mvp_adult_access=granted; Path=/; Max-Age=2592000; SameSite=Lax${secure}`;
+	};
+
 	const persistAck = () => {
+		syncAdultCookie();
 		try {
 			window.localStorage.setItem(LEGACY_KEY, 'true');
 		} catch {
@@ -67,7 +74,8 @@ const { redirectTo = '/gallery' } = Astro.props;
 	const gate = document.querySelector('[data-age-gate]');
 	if (gate instanceof HTMLElement && (!gate.closest('[data-explicit]') || document.documentElement.classList.contains('explicit'))) {
 		const accepted = readAck();
-		if (!accepted) {
+		if (accepted) syncAdultCookie();
+		else {
 			gate.hidden = false;
 			document.body.classList.add('age-gate-open');
 		}

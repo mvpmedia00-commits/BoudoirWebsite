@@ -64,7 +64,7 @@ const veilPreviews = (mode: Mode) => showVault
 	<body>
 		<Header />
 		{(!preview || preview === 'explicit') && <div id="gallery" data-explicit={preview ? undefined : true}>
-			<GalleryCanvas title={category.label} description={category.description} items={previewItems(items)} vaultUrl={vaultUrlFor(items)} veilPreviews={veilPreviews("explicit")} lockedCount={items.length - previewItems(items).length} storageKey={`mvp_gallery_positions_${preview ? 'draft_' : ''}nsfw_${category.slug}`} />
+			<GalleryCanvas title={category.label} description={category.description} items={previewItems(items)} vaultUrl={vaultUrlFor(items)} vaultPreviewId="vault-preview-nsfw" veilPreviews={veilPreviews("explicit")} lockedCount={items.length - previewItems(items).length} storageKey={`mvp_gallery_positions_${preview ? 'draft_' : ''}nsfw_${category.slug}`} />
 		</div>}
 		{(!preview || preview === 'safe') && <div data-safe={preview ? undefined : true}>
 			<GalleryCanvas
@@ -72,6 +72,7 @@ const veilPreviews = (mode: Mode) => showVault
 				description={safeDescriptions[category.slug]}
 				items={previewItems(safeItems)}
 				vaultUrl={vaultUrlFor(safeItems)}
+				vaultPreviewId="vault-preview-sfw"
 				veilPreviews={veilPreviews("safe")}
 				lockedCount={safeItems.length - previewItems(safeItems).length}
 				storageKey={`mvp_gallery_positions_${preview ? 'draft_' : ''}sfw_${category.slug}`}

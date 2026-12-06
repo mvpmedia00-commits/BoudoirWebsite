@@ -9,11 +9,12 @@ interface Props {
 	vaultUrl?: string;
 	lockedCount?: number;
 	veilPreviews?: { src: string }[];
+	vaultPreviewId: string;
 	/** Keeps dragged positions separate when more than one gallery is on the page. */
 	storageKey?: string;
 }
 
-const { title, description, items, vaultUrl, lockedCount = 0, veilPreviews = [], storageKey = 'mvp_gallery_positions_v3' } = Astro.props;
+const { title, description, items, vaultUrl, vaultPreviewId, lockedCount = 0, veilPreviews = [], storageKey = 'mvp_gallery_positions_v3' } = Astro.props;
 const extraCanvasDepth = 1000;
 const stageHeight = items.length ? Math.max(...items.map((item) => item.y + item.h)) + extraCanvasDepth : 480;
 const instructionId = `drag-${storageKey.replace(/[^a-z0-9_-]/gi, '')}`;
@@ -42,7 +43,10 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		<h1>{title}</h1>
 		<p>{description}</p>
 		{items.length > 0 && <p class="gallery-hint"><span class="drag-hint">Drag images to rearrange them. </span>Select a photo to see it full size.</p>}
-		{vaultUrl && <p class="gallery-vault-note">{vaultMessage} <a href={vaultUrl}>Visit the Vault</a></p>}
+		{vaultUrl && <p class="gallery-vault-note">{vaultMessage}</p>}
+		{vaultUrl && veilPreviews.length > 0 && (
+			<a class="btn btn-ghost gallery-vault-jump" href={`#${vaultPreviewId}`}>See Vault Preview <span aria-hidden="true">↓</span></a>
+		)}
 	</section>
 
 	{items.length > 0 && <section class="stage-shell">
@@ -79,7 +83,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		</div>
 	</section>}
 	{vaultUrl && veilPreviews.length > 0 && (
-		<section class="vault-veil" aria-labelledby={`${instructionId}-vault`}>
+		<section class="vault-veil" id={vaultPreviewId} aria-labelledby={`${instructionId}-vault`}>
 			<ol class="vault-veil-photos" aria-hidden="true">
 				{veilPreviews.map(({ src }) => (
 					<li><img src={src} alt="" loading="lazy" decoding="async" /></li>
@@ -631,7 +635,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		display: grid;
 		width: min(1200px, calc(100% - 2rem));
 		margin: 0 auto;
-		isolation: isolate;
+		scroll-margin-top: calc(var(--header-h, 72px) + 1rem);
 	}
 	.vault-veil-photos,
 	.vault-veil-copy {
@@ -749,7 +753,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		color: var(--text-muted);
 		font-size: .8rem;
 	}
-	.gallery-vault-note a { color: var(--brand-strong); }
+	.gallery-vault-jump { min-height: 44px; margin-top: .45rem; }
 	.lightbox-loader {
 		width: 2.4rem;
 		height: 2.4rem;
