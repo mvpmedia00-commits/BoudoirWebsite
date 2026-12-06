@@ -628,9 +628,6 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 	.vault-veil {
 		width: min(1200px, calc(100% - 2rem));
 		margin: 0 auto;
-		background: #000;
-		border-radius: 1rem;
-		overflow: hidden;
 	}
 	.vault-veil-photos {
 		display: grid;
@@ -640,18 +637,20 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		padding: .6rem;
 		list-style: none;
 		mask-image: linear-gradient(to bottom, #000 5%, transparent 100%);
+		mix-blend-mode: screen;
 	}
 	.vault-veil-photos li {
 		height: clamp(3.25rem, 10vw, 8rem);
 		overflow: hidden;
-		border: 1px solid var(--stroke);
-		border-radius: .5rem;
 	}
 	.vault-veil-photos img {
 		display: block;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
 	}
 	.vault-veil-copy {
 		max-width: 40rem;
