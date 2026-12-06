@@ -45,10 +45,13 @@ const safeDescriptions = {
 const safeItems = itemsFor('safe', safeDescriptions[category.slug]);
 const items = itemsFor('explicit', category.description);
 const previewItems = (items: typeof safeItems) => member || preview ? items : items.slice(0, FREE_GALLERY_LIMIT);
-const vaultUrl = member || preview ? undefined : `/vault?gallery=${category.slug}`;
-const veilPreviews = (mode: Mode) => vaultUrl
+const showVault = !member && !preview;
+const vaultUrlFor = (photos: typeof safeItems) => showVault
+	? photos.length > FREE_GALLERY_LIMIT ? `/vault?gallery=${category.slug}` : '/vault'
+	: undefined;
+const veilPreviews = (mode: Mode) => showVault
 	? vaultTeaserPhotos(category.slug, mode).map((_, index) => ({
-		src: `/api/portfolio/teaser/${mode}/${category.slug}/${index + 1}?veil=10`
+		src: `/api/portfolio/teaser/${mode}/${category.slug}/${index + 1}?veil=10&collection=all`
 	}))
 	: [];
 ---
@@ -61,14 +64,14 @@ const veilPreviews = (mode: Mode) => vaultUrl
 	<body>
 		<Header />
 		{(!preview || preview === 'explicit') && <div id="gallery" data-explicit={preview ? undefined : true}>
-			<GalleryCanvas title={category.label} description={category.description} items={previewItems(items)} vaultUrl={vaultUrl} veilPreviews={veilPreviews("explicit")} lockedCount={items.length - previewItems(items).length} storageKey={`mvp_gallery_positions_${preview ? 'draft_' : ''}nsfw_${category.slug}`} />
+			<GalleryCanvas title={category.label} description={category.description} items={previewItems(items)} vaultUrl={vaultUrlFor(items)} veilPreviews={veilPreviews("explicit")} lockedCount={items.length - previewItems(items).length} storageKey={`mvp_gallery_positions_${preview ? 'draft_' : ''}nsfw_${category.slug}`} />
 		</div>}
 		{(!preview || preview === 'safe') && <div data-safe={preview ? undefined : true}>
 			<GalleryCanvas
 				title={category.label}
 				description={safeDescriptions[category.slug]}
 				items={previewItems(safeItems)}
-				vaultUrl={vaultUrl}
+				vaultUrl={vaultUrlFor(safeItems)}
 				veilPreviews={veilPreviews("safe")}
 				lockedCount={safeItems.length - previewItems(safeItems).length}
 				storageKey={`mvp_gallery_positions_${preview ? 'draft_' : ''}sfw_${category.slug}`}

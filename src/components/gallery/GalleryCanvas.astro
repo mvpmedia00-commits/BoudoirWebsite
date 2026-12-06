@@ -85,9 +85,9 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 			</ol>
 			<div class="vault-veil-copy">
 				<p class="eyebrow">Members Vault</p>
-				<h2 id={`${instructionId}-vault`}>View the full gallery</h2>
-				<p>You’ve seen {items.length} of {items.length + lockedCount} photos. Unlock the remaining {lockedCount} with Vault access.</p>
-				<a class="btn btn-solid" href={vaultUrl}>Unlock Full Gallery</a>
+				<h2 id={`${instructionId}-vault`}>{lockedCount > 0 ? 'View the full gallery' : 'Explore the Members Vault'}</h2>
+				<p>{lockedCount > 0 ? `You’ve seen ${items.length} of ${items.length + lockedCount} photos. Unlock the remaining ${lockedCount} with Vault access.` : vaultMessage}</p>
+				<a class="btn btn-solid" href={vaultUrl}>{lockedCount > 0 ? 'Unlock Full Gallery' : 'Visit the Vault'}</a>
 			</div>
 		</section>
 	)}

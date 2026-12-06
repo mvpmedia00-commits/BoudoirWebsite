@@ -42,8 +42,11 @@ export const freeBuiltInImageKeys = new Set(
 	freeGalleryPhotos(builtInPortfolio.photos).map(({ image }) => galleryImageKey(image))
 );
 
-/** The first locked photos, in the same order as the corresponding gallery. */
+/** Prefer locked photos and fill any remaining backdrop slots from the free gallery. */
 export function vaultTeaserPhotos(category: string, mode: Mode) {
-	return builtInPortfolio.photos.filter((photo) => photo.category === category && photo.mode === mode)
-		.slice(FREE_GALLERY_LIMIT, FREE_GALLERY_LIMIT + VAULT_TEASER_LIMIT);
+	const photos = builtInPortfolio.photos.filter((photo) => photo.category === category && photo.mode === mode);
+	const locked = photos.slice(FREE_GALLERY_LIMIT, FREE_GALLERY_LIMIT + VAULT_TEASER_LIMIT);
+	const remaining = VAULT_TEASER_LIMIT - locked.length;
+	const free = photos.slice(0, FREE_GALLERY_LIMIT);
+	return [...locked, ...(remaining > 0 ? free.slice(-remaining) : [])];
 }
