@@ -181,6 +181,15 @@ export const IMAGE_SECTIONS = [
 		kind: 'list'
 	},
 	{
+		id: 'artistic-film-strip',
+		group: 'Films',
+		title: 'Artistic film strip',
+		page: 'Films',
+		description:
+			'The strip under Artistic Motion Studies. Motion clips are mixed with featured-strip frames so the new clips are not grouped together. Clips need a poster. The motion frames are 18+.',
+		kind: 'strip'
+	},
+	{
 		id: 'featured-strip',
 		group: 'Films',
 		title: 'Featured strip',

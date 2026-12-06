@@ -6,7 +6,7 @@ import Header from '../components/Header.astro';
 import { SITE_TITLE } from '../consts';
 import ExplicitLock from '../components/ui/ExplicitLock.astro';
 import StripMedia from '../components/ui/StripMedia.astro';
-import { BOUDOIR_FILM_STRIP, SITE_MEDIA, STRIP_MEDIA, type StripItem } from '../data/siteMedia';
+import { ARTISTIC_FILM_STRIP, BOUDOIR_FILM_STRIP, SITE_MEDIA, STRIP_MEDIA, type StripItem } from '../data/siteMedia';
 
 const heroVideo = '/media/hero/mvp-media-intro.mp4';
 const heroPoster = '/media/hero/mvp-media-intro-poster.webp';
@@ -65,6 +65,7 @@ const filmTypes: FilmType[] = [
 		copy: 'Fine-art studies of form and shadow, shot and graded like cinema. Built around composition rather than trend.',
 		image: SITE_MEDIA.two,
 		streamVideo: bunnyStream('762418', 'f6ed97c8-cccd-4698-ab44-1c03ea01c090'),
+		stripBelow: ARTISTIC_FILM_STRIP,
 		videoAspect: '16 / 9'
 	},
 	{
