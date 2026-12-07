@@ -5,8 +5,11 @@ import { STRIP_MEDIA } from '../data/siteMedia';
 import { sectionImages } from '../lib/siteImages';
 import { getStoreItems } from '../lib/store';
 
-interface Props { showAboutPhoto?: boolean; }
-const { showAboutPhoto = false } = Astro.props;
+interface Props {
+	showAboutPhoto?: boolean;
+	showStrip?: boolean;
+}
+const { showAboutPhoto = false, showStrip = true } = Astro.props;
 const portraits = sectionImages('every-frame');
 
 const hasStore = (await getStoreItems()).length > 0;
@@ -14,7 +17,7 @@ const hasStore = (await getStoreItems()).length > 0;
 const year = new Date().getFullYear();
 ---
 
-{STRIP_MEDIA.length > 0 && (
+{showStrip && STRIP_MEDIA.length > 0 && (
 	<div class="footer-strip" data-explicit aria-hidden="true">
 		<div class="footer-strip-track">
 			{[0, 1].map(() => (
