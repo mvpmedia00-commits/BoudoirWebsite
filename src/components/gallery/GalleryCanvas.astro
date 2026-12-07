@@ -10,7 +10,7 @@ interface Props {
 	coverImage?: string;
 	vaultUrl?: string;
 	lockedCount?: number;
-	veilPreviews?: { src: string }[];
+	veilPreviews?: { src: string; publicStill?: boolean }[];
 	vaultPreviewId: string;
 	/** Keeps dragged positions separate when more than one gallery is on the page. */
 	storageKey?: string;
@@ -89,8 +89,8 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 	{vaultUrl && veilPreviews.length > 0 && (
 		<section class="vault-veil" id={vaultPreviewId} aria-labelledby={`${instructionId}-vault`}>
 			<ol class="vault-veil-photos" aria-hidden="true">
-				{veilPreviews.map(({ src }) => (
-					<li><img src={src} alt="" loading="lazy" decoding="async" /></li>
+				{veilPreviews.map(({ src, publicStill }) => (
+					<li><img class:list={{ "veil-public-still": publicStill }} src={src} alt="" loading="lazy" decoding="async" /></li>
 				))}
 			</ol>
 			<div class="vault-veil-copy">
@@ -685,6 +685,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		border-radius: 0;
 		box-shadow: none;
 	}
+	.vault-veil-photos .veil-public-still { opacity: .1; }
 	.vault-veil-copy {
 		position: relative;
 		align-self: center;

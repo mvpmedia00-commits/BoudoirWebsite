@@ -50,9 +50,14 @@ const vaultUrlFor = (photos: typeof safeItems) => showVault
 	? photos.length > freeGalleryCount(photos.length) ? `/vault?gallery=${category.slug}` : '/vault'
 	: undefined;
 const veilPreviews = (mode: Mode) => showVault
-	? vaultTeaserPhotos(category.slug, mode).map((_, index) => ({
-		src: `/api/portfolio/teaser/${mode}/${category.slug}/${index + 1}?veil=10&collection=pairs`
-	}))
+	? vaultTeaserPhotos(category.slug, mode).map((photo, index) => {
+		const publicStill = mode === 'safe' && photo.image.startsWith('/images/') &&
+			previewItems(safeItems).some((item) => item.image === photo.image);
+		return {
+			src: publicStill ? photo.image : `/api/portfolio/teaser/${mode}/${category.slug}/${index + 1}?veil=10&collection=pairs`,
+			publicStill
+		};
+	})
 	: [];
 ---
 
