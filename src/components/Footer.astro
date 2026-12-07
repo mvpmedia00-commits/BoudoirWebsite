@@ -1,5 +1,7 @@
 ---
 import { PATREON_MEMBERSHIP_URL, SITE_TITLE } from '../consts';
+import StripMedia from './ui/StripMedia.astro';
+import { STRIP_MEDIA } from '../data/siteMedia';
 import { sectionImages } from '../lib/siteImages';
 import { getStoreItems } from '../lib/store';
 
@@ -12,6 +14,17 @@ const hasStore = (await getStoreItems()).length > 0;
 const year = new Date().getFullYear();
 ---
 
+{STRIP_MEDIA.length > 0 && (
+	<div class="footer-strip" data-explicit aria-hidden="true">
+		<div class="footer-strip-track">
+			{[0, 1].map(() => (
+				<div class="footer-strip-loop">
+					{STRIP_MEDIA.map((item) => <StripMedia item={item} />)}
+				</div>
+			))}
+		</div>
+	</div>
+)}
 <footer class:list={['site-footer', { 'has-portrait': showAboutPhoto }]}>
 	<div class="footer-shell">
 		<div class="footer-brand">
@@ -50,6 +63,43 @@ const year = new Date().getFullYear();
 </footer>
 
 <style>
+	.footer-strip {
+		--strip-gap: 0.6rem;
+		overflow: hidden;
+		max-width: 1920px;
+		margin-inline: auto;
+		padding-block: var(--strip-gap);
+		background: var(--surface);
+	}
+	.footer-strip-track {
+		display: flex;
+		width: max-content;
+		animation: footer-strip-scroll 75s linear infinite;
+	}
+	.footer-strip-loop {
+		display: flex;
+		gap: var(--strip-gap);
+		padding-right: var(--strip-gap);
+	}
+	.footer-strip-loop > :global(*) {
+		width: clamp(9rem, 13vw, 11rem);
+		height: clamp(11rem, 16vw, 14rem);
+		object-fit: contain;
+		background: var(--bg);
+		border: 1px solid var(--brand-deep);
+		border-radius: 10px;
+	}
+	.footer-strip:hover .footer-strip-track {
+		animation-play-state: paused;
+	}
+	@keyframes footer-strip-scroll {
+		to { transform: translateX(-50%); }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.footer-strip { overflow-x: auto; }
+		.footer-strip-track { animation: none; }
+		.footer-strip-loop + .footer-strip-loop { display: none; }
+	}
 	.footer-brand {
 		width: min(100%, 38ch);
 		min-width: 0;

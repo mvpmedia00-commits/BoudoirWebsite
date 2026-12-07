@@ -33,13 +33,14 @@ const explicit = item.mature ? '' : undefined;
 	// costs one small download per clip and no hidden decoding.
 	const stripVideos = document.querySelectorAll<HTMLVideoElement>('video[data-strip-video]');
 	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-	if (stripVideos.length && !reducedMotion && 'IntersectionObserver' in window) {
+	if (stripVideos.length && 'IntersectionObserver' in window) {
 		const observer = new IntersectionObserver((entries) => {
 			entries.forEach((entry) => {
 				const video = entry.target as HTMLVideoElement;
 				if (entry.isIntersecting) {
+					if (video.dataset.poster && !video.poster) video.poster = video.dataset.poster;
+					if (reducedMotion) return;
 					if (!video.src && video.dataset.src) {
-						if (video.dataset.poster) video.poster = video.dataset.poster;
 						video.src = video.dataset.src;
 					}
 					void video.play().catch(() => {});

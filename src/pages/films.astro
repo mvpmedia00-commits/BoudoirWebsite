@@ -6,7 +6,7 @@ import Header from '../components/Header.astro';
 import { SITE_TITLE } from '../consts';
 import ExplicitLock from '../components/ui/ExplicitLock.astro';
 import StripMedia from '../components/ui/StripMedia.astro';
-import { ARTISTIC_FILM_STRIP, BOUDOIR_FILM_STRIP, SITE_MEDIA, STRIP_MEDIA, type StripItem } from '../data/siteMedia';
+import { ARTISTIC_FILM_STRIP, BOUDOIR_FILM_STRIP, SITE_MEDIA, type StripItem } from '../data/siteMedia';
 
 const heroVideo = '/media/hero/mvp-media-intro.mp4';
 const heroPoster = '/media/hero/mvp-media-intro-poster.webp';
@@ -31,7 +31,7 @@ type FilmType = {
 	driveVideo?: string;
 	/** More films for this section (embed URLs); arrow buttons on the player switch between them. */
 	moreVideos?: string[];
-	/** Photos and clips for the strip right under this section; defaults to STRIP_MEDIA. */
+	/** Photos and clips shown between this section and the next. */
 	stripBelow?: StripItem[];
 	/** Shape of the video player box; '16 / 9' for horizontal films, '9 / 16' for vertical ones. */
 	videoAspect?: string;
@@ -111,12 +111,6 @@ const steps = [
 const toTrack = (items: StripItem[]) => {
 	const loop = Array.from({ length: Math.ceil(25 / items.length) }, () => items).flat();
 	return [...loop, ...loop];
-};
-const stripTrack = toTrack(STRIP_MEDIA);
-// The strip above each section is the one below the previous section.
-const trackAbove = (index: number) => {
-	const below = filmTypes[index - 1]?.stripBelow;
-	return below ? toTrack(below) : stripTrack;
 };
 
 const sectionNav = [
@@ -202,13 +196,16 @@ const filmsSchema = {
 				</div>
 			</section>
 
-			{filmTypes.map((film, index) => (
-				<>
-					<div class="photo-divider" aria-hidden="true">
-						<div class:list={['photo-track', { reverse: index % 2 === 1 }]}>
-							{trackAbove(index).map((item) => <StripMedia item={item} />)}
+			{filmTypes.map((film, index) => {
+				const previousStrip = filmTypes[index - 1]?.stripBelow;
+				return <>
+					{previousStrip?.length ? (
+						<div class="photo-divider" aria-hidden="true">
+							<div class:list={['photo-track', { reverse: index % 2 === 1 }]}>
+								{toTrack(previousStrip).map((item) => <StripMedia item={item} />)}
+							</div>
 						</div>
-					</div>
+					) : null}
 
 					<section class="slice" id={film.id} data-section>
 						<div class="films-shell">
@@ -277,14 +274,8 @@ const filmsSchema = {
 							</article>
 						</div>
 					</section>
-				</>
-			))}
-
-			<div class="photo-divider" aria-hidden="true">
-				<div class="photo-track">
-					{stripTrack.map((item) => <StripMedia item={item} />)}
-				</div>
-			</div>
+				</>;
+			})}
 
 			<section class="slice slice--warm" id="craft" data-section>
 				<div class="films-shell reveal">

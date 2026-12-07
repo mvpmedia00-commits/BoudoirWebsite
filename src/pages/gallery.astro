@@ -6,8 +6,7 @@ import Header from '../components/Header.astro';
 import { SITE_TITLE } from '../consts';
 import { GALLERY_CATEGORIES } from '../data/galleryMedia';
 import ExplicitLock from '../components/ui/ExplicitLock.astro';
-import StripMedia from '../components/ui/StripMedia.astro';
-import { PORTFOLIO_PHOTOS, coverForSlug, SAFE_GALLERY_PHOTOS, STRIP_MEDIA } from '../data/siteMedia';
+import { PORTFOLIO_PHOTOS, coverForSlug, SAFE_GALLERY_PHOTOS } from '../data/siteMedia';
 
 import { galleryPreview, gallerySrcset } from '../lib/galleryImages';
 
@@ -37,10 +36,8 @@ const categoryVisuals = {
 	}
 } as const;
 
-// The strip is drawn twice for a seamless loop; one loop must be wider than the strip (1,220px).
 const cover = (slug: keyof typeof categoryVisuals, mode: 'safe' | 'explicit') =>
 	categoryVisuals[slug][mode === 'safe' ? 'safe' : 'image'];
-const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 ---
 
 <!doctype html>
@@ -100,12 +97,6 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 						</div>
 					</a>
 				); })}
-			</section>
-
-			<section class="featured-strip fade-up" aria-label="Featured Work Preview">
-				<div class="featured-track">
-					{[...featuredStrip, ...featuredStrip].map((item) => <StripMedia item={item} />)}
-				</div>
 			</section>
 
 			<section class="creator-reassurance fade-up">
@@ -318,29 +309,6 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		transform: translateY(0);
 		opacity: 1;
 	}
-	.featured-strip {
-		position: relative;
-		z-index: 1;
-		max-width: 1220px;
-		margin: 0 auto 1.7rem;
-		overflow: hidden;
-		border: 1px solid rgba(213, 190, 150, 0.2);
-		background: var(--surface);
-	}
-	.featured-track {
-		display: flex;
-		gap: 0.55rem;
-		width: max-content;
-		padding: 0.55rem;
-		animation: featured-scroll 26s linear infinite;
-	}
-	.featured-track > :global(*) {
-		width: 160px;
-		height: 200px;
-		object-fit: cover;
-		border-radius: 10px;
-		border: 1px solid rgba(255, 255, 255, 0.14);
-	}
 	.creator-reassurance {
 		position: relative;
 		z-index: 1;
@@ -407,9 +375,6 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 	.gallery-grid.fade-up {
 		animation-delay: 120ms;
 	}
-	.featured-strip.fade-up {
-		animation-delay: 200ms;
-	}
 	.creator-reassurance.fade-up {
 		animation-delay: 280ms;
 	}
@@ -424,10 +389,6 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 		.reassurance-grid {
 			grid-template-columns: 1fr;
 		}
-		.featured-track > :global(*) {
-			width: 128px;
-			height: 160px;
-		}
 	}
 	@media (min-width: 761px) and (max-width: 1100px) {
 		.gallery-grid {
@@ -438,14 +399,6 @@ const featuredStrip = [...STRIP_MEDIA, ...STRIP_MEDIA];
 	@media (max-width: 560px) {
 		.gallery-grid {
 			grid-template-columns: 1fr;
-		}
-	}
-	@keyframes featured-scroll {
-		from {
-			transform: translateX(0);
-		}
-		to {
-			transform: translateX(-50%);
 		}
 	}
 	@keyframes gallery-fade-up {
