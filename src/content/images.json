@@ -632,13 +632,25 @@
     "boudoir-film-strip": {
       "images": [
         {
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-film-3910.webp"
+        },
+        {
           "src": "https://boudoir123mvp.b-cdn.net/strip-boudoir-01.jpg"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-film-3911.webp"
         },
         {
           "src": "https://boudoir123mvp.b-cdn.net/strip-boudoir-02.jpg"
         },
         {
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-film-3957.webp"
+        },
+        {
           "src": "https://boudoir123mvp.b-cdn.net/strip-boudoir-03.jpg"
+        },
+        {
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-film-3912.webp"
         }
       ]
     },
