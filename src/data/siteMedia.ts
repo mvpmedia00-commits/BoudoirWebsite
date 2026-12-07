@@ -49,8 +49,7 @@ export const HERO_COLUMNS: { reverse?: boolean; clips: Clip[] }[] = [
 /** mature: shown only in Explicit mode. */
 export type StripItem = { kind: 'image' | 'video'; src: string; poster?: string; mature?: boolean };
 
-/** Scrolling strips (Films and Portfolio pages). Edited in src/content/images.json. */
-export const STRIP_MEDIA: StripItem[] = sectionImages('featured-strip').map((item) => ({
+const stripItems = (section: Parameters<typeof sectionImages>[0]): StripItem[] => sectionImages(section).map((item) => ({
 	kind: item.kind === 'video' ? 'video' : 'image',
 	src: item.src,
 	...(item.poster ? { poster: item.poster } : {}),
@@ -64,19 +63,12 @@ export const ART_DIRECTION = {
 	crown: photo('editorial-06.jpg')
 };
 
-/** Strip under the Boudoir Films section on /films. Edited in src/content/images.json. */
-export const BOUDOIR_FILM_STRIP: StripItem[] = sectionSrcs('boudoir-film-strip').map((src) => ({
-	kind: 'image',
-	src
-}));
+/** Default scrolling strip. Edited in src/content/images.json. */
+export const STRIP_MEDIA = stripItems('featured-strip');
 
-/** Strip under Artistic Motion Studies on /films. Edited in src/content/images.json. */
-export const ARTISTIC_FILM_STRIP: StripItem[] = sectionImages('artistic-film-strip').map((item) => ({
-	kind: item.kind === 'video' ? 'video' : 'image',
-	src: item.src,
-	...(item.poster ? { poster: item.poster } : {}),
-	...(item.mature ? { mature: true } : {})
-}));
+/** Strips below their respective sections on /films. Edited in src/content/images.json. */
+export const BOUDOIR_FILM_STRIP = stripItems('boudoir-film-strip');
+export const ARTISTIC_FILM_STRIP = stripItems('artistic-film-strip');
 
 /**
  * PG-13 versions (Explicit switch off). Only photos and clips checked to contain no nudity belong here.

@@ -177,8 +177,8 @@ export const IMAGE_SECTIONS = [
 		group: 'Films',
 		title: 'Boudoir film strip',
 		page: 'Films',
-		description: 'The stills in the strip under Boudoir Films.',
-		kind: 'list'
+		description: 'Photos and clips under Boudoir Films. Clips need a poster. Items marked 18+ show only in Explicit mode.',
+		kind: 'strip'
 	},
 	{
 		id: 'artistic-film-strip',

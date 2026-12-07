@@ -632,25 +632,61 @@
     "boudoir-film-strip": {
       "images": [
         {
-          "src": "https://boudoir123mvp.b-cdn.net/boudoir-film-3910.webp"
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-loop-3955.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/boudoir-loop-3955.webp",
+          "mature": true
         },
         {
           "src": "https://boudoir123mvp.b-cdn.net/strip-boudoir-01.jpg"
         },
         {
-          "src": "https://boudoir123mvp.b-cdn.net/boudoir-film-3911.webp"
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-4613-1.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/boudoir-4613-1.jpg",
+          "mature": true
+        },
+        {
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-loop-4609.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/boudoir-loop-4609.webp",
+          "mature": true
         },
         {
           "src": "https://boudoir123mvp.b-cdn.net/strip-boudoir-02.jpg"
         },
         {
-          "src": "https://boudoir123mvp.b-cdn.net/boudoir-film-3957.webp"
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-loop-4611.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/boudoir-loop-4611.webp",
+          "mature": true
+        },
+        {
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-4613-2.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/boudoir-4613-2.jpg",
+          "mature": true
+        },
+        {
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-loop-3956.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/boudoir-loop-3956.webp",
+          "mature": true
         },
         {
           "src": "https://boudoir123mvp.b-cdn.net/strip-boudoir-03.jpg"
         },
         {
-          "src": "https://boudoir123mvp.b-cdn.net/boudoir-film-3912.webp"
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-4613-3.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/boudoir-4613-3.jpg",
+          "mature": true
+        },
+        {
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/boudoir-loop-4612.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/boudoir-loop-4612.webp",
+          "mature": true
         }
       ]
     },
