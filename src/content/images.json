@@ -705,6 +705,12 @@
     "featured-strip": {
       "images": [
         {
+          "kind": "video",
+          "src": "https://boudoir123mvp.b-cdn.net/nsfw-strip-4598.mp4",
+          "poster": "https://boudoir123mvp.b-cdn.net/nsfw-strip-4598.jpg",
+          "mature": true
+        },
+        {
           "kind": "image",
           "src": "https://boudoir123mvp.b-cdn.net/strip-01.jpg",
           "mature": true
