@@ -42,7 +42,7 @@ export const HERO_COLUMNS: { reverse?: boolean; clips: Clip[] }[] = [
 	{ clips: ['lj5m91', 'b0ucez', 'ja5w2s', 'nheho7'].map(clip) },
 	{ reverse: true, clips: ['xclx4p', 'fjp7bx', 'mlpgmf', 'mgwdsn'].map(clip) },
 	{ clips: ['359', 'b29nwo', 'rilxzp', 'enob5b'].map(clip) },
-	{ reverse: true, clips: ['nqtvab', 'nejhyj', 'ufc7db', 'wac5uk'].map(clip) }
+	{ reverse: true, clips: ['nqtvab', 'nejhyj', 'ufc7db-v2', 'wac5uk'].map(clip) }
 ];
 
 /** One image or short muted video in the scrolling strips on the Films and Portfolio pages. */
