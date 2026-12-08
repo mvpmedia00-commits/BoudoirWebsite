@@ -334,20 +334,13 @@ const filmsSchema = {
 </html>
 
 <script>
+	import { manageIntroPlayback } from '../scripts/introPlayback';
 	const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const heroVideo = document.querySelector<HTMLVideoElement>('.films-hero-image');
 	const heroPlay = document.querySelector<HTMLButtonElement>('[data-films-hero-play]');
-	const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
 	if (heroVideo && heroPlay) {
 		heroPlay.hidden = false;
-		const play = () => { void heroVideo.play().catch(() => {}); };
-		heroPlay.addEventListener('click', () => {
-			if (heroVideo.paused) play();
-			else heroVideo.pause();
-		});
-		heroVideo.addEventListener('playing', () => { heroPlay.textContent = 'Pause video'; });
-		heroVideo.addEventListener('pause', () => { heroPlay.textContent = 'Play video'; });
-		if (!reduceMotion && !connection?.saveData) play();
+ 		manageIntroPlayback(heroVideo, heroPlay);
 	}
 
 
