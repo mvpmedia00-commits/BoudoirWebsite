@@ -1,10 +1,11 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 export const IMAGE_ADMIN_COOKIE = 'mvp_image_admin';
 export const SESSION_MAX_AGE = 60 * 60 * 12;
 const MIN_SECRET_LENGTH = 16;
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILURES = 8;
+const MAX_TRACKED_CLIENTS = 4096;
 
 type Failure = { count: number; resetAt: number };
 
@@ -26,7 +27,7 @@ export function passwordsMatch(entered: string, expected: string) {
 
 export function issueSession(secret: string, now = Date.now()) {
 	const exp = Math.floor(now / 1000) + SESSION_MAX_AGE;
-	const payload = `v1.${exp}`;
+	const payload = `v2.${exp}.${randomBytes(16).toString('base64url')}`;
 	const sig = createHmac('sha256', secret).update(payload).digest('base64url');
 	return `${payload}.${sig}`;
 }
@@ -34,14 +35,15 @@ export function issueSession(secret: string, now = Date.now()) {
 export function verifySession(token: string | undefined, secret: string | undefined, now = Date.now()) {
 	if (!token || !secret || secret.length < MIN_SECRET_LENGTH) return false;
 	const parts = token.split('.');
-	if (parts.length !== 3) return false;
-	const [version, exp, sig] = parts;
-	if (version !== 'v1' || !exp || !/^\d+$/.test(exp) || !sig || !/^[A-Za-z0-9_-]+$/.test(sig)) return false;
-	const expected = createHmac('sha256', secret).update(`${version}.${exp}`).digest('base64url');
+	if (parts.length !== 4) return false;
+	const [version, exp, nonce, sig] = parts;
+	if (version !== 'v2' || !exp || !/^\d{1,12}$/.test(exp) || !nonce || !/^[A-Za-z0-9_-]{22}$/.test(nonce) || !sig || !/^[A-Za-z0-9_-]{43}$/.test(sig)) return false;
+	const expected = createHmac('sha256', secret).update(`${version}.${exp}.${nonce}`).digest('base64url');
 	const left = Buffer.from(sig);
 	const right = Buffer.from(expected);
 	if (left.length !== right.length || !timingSafeEqual(left, right)) return false;
-	return Number(exp) * 1000 > now;
+	const expires = Number(exp) * 1000;
+	return expires > now && expires <= now + SESSION_MAX_AGE * 1000;
 }
 
 export function failureDelay(count: number) {
@@ -58,6 +60,10 @@ export function loginBlocked(key: string, now = Date.now()) {
 export function recordLoginFailure(key: string, now = Date.now()) {
 	const entry = failures.get(key);
 	if (!entry || entry.resetAt <= now) {
+		for (const [client, failure] of failures) {
+			if (failure.resetAt <= now) failures.delete(client);
+		}
+		if (failures.size >= MAX_TRACKED_CLIENTS && !failures.has(key)) return 8000;
 		failures.set(key, { count: 1, resetAt: now + WINDOW_MS });
 		return failureDelay(1);
 	}
