@@ -590,10 +590,10 @@ const homeSchema = {
 	}
 	.hero {
 		position: relative;
-		min-height: 100vh;
+		min-height: 50svh;
 		border-bottom: 1px solid var(--stroke);
 		overflow: hidden;
-		padding: 5.6rem 1rem 2.8rem;
+		padding: clamp(1rem, 3svh, 1.65rem) 1rem;
 		background: var(--bg);
 	}
 	.hero-media-wall {
@@ -681,7 +681,7 @@ const homeSchema = {
 		align-items: center;
 	}
 	.hero-copy {
-		padding: 1.4rem 1.2rem 1.45rem;
+		padding: 0.9rem 1rem 1rem;
 		text-align: left;
 		max-width: 1080px;
 		margin: 0 auto;
@@ -717,7 +717,7 @@ const homeSchema = {
 		padding-left: 1rem;
 	}
 	.hero-location {
-		margin: 0 0 0.85rem;
+		margin: 0 0 0.55rem;
 		font-size: 0.7rem;
 		color: var(--text-muted);
 		letter-spacing: 0.14em;
@@ -725,12 +725,12 @@ const homeSchema = {
 		padding-left: 1rem;
 	}
 	.hero-copy h1 {
-		font-size: clamp(2.55rem, 7.7vw, 6.2rem);
+		font-size: clamp(2rem, 3.9vw, 3.6rem);
 		font-family: 'Cormorant Garamond', 'Times New Roman', serif;
 		font-weight: 500;
 		letter-spacing: 0.02em;
 		line-height: 0.88;
-		max-width: 8.7ch;
+		max-width: 16ch;
 		margin: 0;
 		margin-left: 0;
 		position: relative;
@@ -743,8 +743,8 @@ const homeSchema = {
 		border: 1px solid rgba(255, 255, 255, 0.13);
 		border-radius: 2px;
 		overflow: hidden;
-		padding: 1.3rem 1rem 1.35rem;
-		min-height: 300px;
+		padding: 0.75rem 1rem;
+		min-height: clamp(7rem, 15svh, 10rem);
 		display: grid;
 		place-items: start;
 		margin-bottom: 0.7rem;
@@ -811,7 +811,7 @@ const homeSchema = {
 		display: flex;
 		justify-content: flex-start;
 		gap: 0.8rem;
-		margin-bottom: 0.85rem;
+		margin-bottom: 0.55rem;
 		flex-wrap: wrap;
 		padding-left: 1rem;
 	}
@@ -1602,6 +1602,9 @@ const homeSchema = {
 		font-size: 0.72rem;
 	}
 	@media (max-width: 980px) {
+		.hero {
+			grid-template-columns: minmax(0, 1fr);
+		}
 		.hero-media-wall {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
@@ -1624,12 +1627,12 @@ const homeSchema = {
 			padding-left: 0;
 		}
 		.hero-copy h1 {
-			font-size: clamp(2.2rem, 9vw, 4.4rem);
+			font-size: clamp(1.9rem, 6vw, 3.1rem);
 			margin-left: auto;
 			margin-right: auto;
 		}
 		.hero-title-video-box {
-			min-height: 250px;
+			min-height: 7rem;
 			margin-left: auto;
 			margin-right: auto;
 			place-items: center;
@@ -1692,9 +1695,7 @@ const homeSchema = {
 		/* Phones: one full-bleed column of clips behind the text, darkened so the copy reads cleanly,
 		   instead of several framed tiles peeking out around the card. */
 		.hero {
-			min-height: 100svh;
-			padding-top: 4.8rem;
-			padding-bottom: 1.5rem;
+			padding-block: 0.85rem;
 			display: grid;
 			align-content: center;
 		}
@@ -1723,11 +1724,11 @@ const homeSchema = {
 			pointer-events: none;
 		}
 		.hero-copy {
-			padding: 1.2rem 0.9rem 1.3rem;
+			padding: 0.8rem;
 		}
 		.hero-title-video-box {
-			min-height: 180px;
-			padding: 0.9rem 0.7rem 1rem;
+			min-height: 6rem;
+			padding: 0.55rem 0.7rem;
 		}
 		.hero-actions {
 			display: grid;
