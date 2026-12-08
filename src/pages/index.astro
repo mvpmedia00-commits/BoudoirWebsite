@@ -1693,10 +1693,10 @@ const homeSchema = {
 		   instead of several framed tiles peeking out around the card. */
 		.hero {
 			min-height: 67svh;
-			padding-top: 1.65rem;
-			padding-bottom: 1rem;
+			padding-block: 1.5rem;
 			display: grid;
-			align-content: center;
+			grid-template-columns: minmax(0, 1fr);
+			align-content: end;
 		}
 		.hero-media-wall {
 			grid-template-columns: 1fr;
@@ -1723,16 +1723,36 @@ const homeSchema = {
 			pointer-events: none;
 		}
 		.hero-copy {
-			padding: 1.2rem 0.9rem 1.3rem;
+			width: min(100%, 22rem);
+			padding: 0;
+			background: none;
+			border: 0;
+			box-shadow: none;
+		}
+		.hero-kicker,
+		.hero-location,
+		.hero-sub,
+		.hero-divider,
+		.hero-title-video,
+		.hero-title-overlay {
+			display: none;
 		}
 		.hero-title-video-box {
-			min-height: 180px;
-			padding: 0.9rem 0.7rem 1rem;
+			/* Keep the homepage heading available to assistive technology. */
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			min-height: 0;
+			padding: 0;
+			margin: 0;
+			border: 0;
+			clip-path: inset(50%);
 		}
 		.hero-actions {
 			display: grid;
 			gap: 0.6rem;
 			width: 100%;
+			margin: 0;
 		}
 		.hero-actions .btn {
 			width: 100%;
@@ -1830,7 +1850,6 @@ const homeSchema = {
   @media (max-width: 640px) {
     .hero-actions { gap: .75rem; }
     .hero-actions .btn { min-width: 0; width: 100%; }
-    .hero-title-video-box { max-width: 100%; }
   }
 </style>
 
