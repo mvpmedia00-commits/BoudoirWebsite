@@ -257,10 +257,10 @@ const homeSchema = {
 						</div>
 						<div class="art-frame">
 							<video data-safe data-home-session-video data-clip-src={`${BUNNY_STORAGE_ORIGIN}/home-sfw-12s.mp4`}
-								poster={`${BUNNY_STORAGE_ORIGIN}/home-sfw-12s.webp`} autoplay muted loop playsinline preload="metadata"
+								poster={`${BUNNY_STORAGE_ORIGIN}/home-sfw-12s.webp`} muted loop playsinline preload="metadata"
 								aria-label="MVP Media session film"></video>
 							<video data-explicit data-home-session-video data-clip-src={`${BUNNY_STORAGE_ORIGIN}/home-nsfw-21s.mp4`}
-								poster={`${BUNNY_STORAGE_ORIGIN}/home-nsfw-21s.webp`} autoplay muted loop playsinline preload="metadata"
+								data-clip-poster={`${BUNNY_STORAGE_ORIGIN}/home-nsfw-21s.webp`} muted loop playsinline preload="metadata"
 								aria-label="MVP Media 18 plus session film"></video>
 						</div>
 					</div>
@@ -386,6 +386,7 @@ const homeSchema = {
 <script>
 	const sessionVideos = [...document.querySelectorAll<HTMLVideoElement>('[data-home-session-video]')];
 	const sessionMotion = matchMedia('(prefers-reduced-motion: reduce)');
+	const sessionConnection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection;
 	const activeVideos = new Set<HTMLVideoElement>();
 	const showPoster = (video: HTMLVideoElement) => {
 		video.pause();
@@ -397,8 +398,10 @@ const homeSchema = {
 	const syncSessionVideos = () => {
 		for (const video of sessionVideos) {
 			const onScreen = video.getClientRects().length > 0 && activeVideos.has(video);
-			if (sessionMotion.matches || !onScreen) {
-				if (sessionMotion.matches) showPoster(video);
+			if (onScreen && video.dataset.clipPoster && !video.poster) video.poster = video.dataset.clipPoster;
+			const stopMotion = sessionMotion.matches || sessionConnection?.saveData;
+			if (stopMotion || !onScreen || document.hidden) {
+				if (stopMotion || !video.getClientRects().length) showPoster(video);
 				else video.pause();
 				continue;
 			}
@@ -421,6 +424,8 @@ const homeSchema = {
 	} else { sessionVideos.forEach((video) => activeVideos.add(video)); }
 	new MutationObserver(syncSessionVideos).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 	sessionMotion.addEventListener('change', syncSessionVideos);
+	sessionConnection?.addEventListener('change', syncSessionVideos);
+	document.addEventListener('visibilitychange', syncSessionVideos);
 	syncSessionVideos();
 
 	document.addEventListener('click', (event) => {
