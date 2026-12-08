@@ -88,17 +88,15 @@ const homeSchema = {
 									data-safe={wall.mode === 'safe' ? '' : undefined}
 								>
 									<div class="hero-media-track">
-										{column.tiles.map((tile, index) =>
+										{column.tiles.map((tile) =>
 											tile.kind === 'video' ? (
 												<video
 													data-src={tile.src}
-													autoplay
 													muted
 													loop
 													playsinline
 													preload="none"
 													data-poster={tile.poster}
-													data-hero-prime={index === 0 ? 'true' : undefined}
 												></video>
 											) : (
 												<img src={tile.src} alt="" loading="lazy" decoding="async" />
@@ -122,17 +120,16 @@ const homeSchema = {
 						<div class="hero-title-video-box">
 							<video
 								class="hero-title-video"
-								autoplay
 								muted
 								loop
 								playsinline
-								preload="metadata"
+								preload="none"
 								poster="/media/hero/hero-light-poster.jpg"
 								aria-hidden="true"
 								data-hero-title-video
 							>
-								<source src="/media/hero/hero-light.webm" type="video/webm" />
-								<source src="/media/hero/hero-light.mp4" type="video/mp4" />
+								<source data-src="/media/hero/hero-light.webm" type="video/webm" />
+								<source data-src="/media/hero/hero-light.mp4" type="video/mp4" />
 							</video>
 							<div class="hero-title-overlay"></div>
 							<h1>Bold. Intimate. Cinematic.</h1>
@@ -467,104 +464,82 @@ const homeSchema = {
 		});
 	}
 
-	const heroWall = document.querySelector('.hero-media-wall');
-	if (heroWall instanceof HTMLElement) {
-		heroWall.classList.add('is-loading');
+	const heroWall = document.querySelector<HTMLElement>('.hero-media-wall');
+	if (heroWall) {
 		const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
 			.connection;
-		// Visitors on data saver, a slow connection, or with reduced motion keep the still poster frames.
-		const stillsOnly =
-			connection?.saveData === true ||
-			['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '') ||
-			window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		// Columns hidden on smaller screens (see the CSS) never load their clips.
-		const isShown = (video: HTMLVideoElement) => video.getClientRects().length > 0;
+		const phone = matchMedia('(max-width: 640px)');
+		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+		const videos = [...heroWall.querySelectorAll<HTMLVideoElement>('video[data-src]')];
 		const titleVideo = document.querySelector<HTMLVideoElement>('[data-hero-title-video]');
-		if (titleVideo && stillsOnly) {
-			titleVideo.pause();
-			titleVideo.removeAttribute('autoplay');
-		}
+		const visibility = new Map<HTMLVideoElement, number>();
+		const playing = new Set<HTMLVideoElement>();
+		let heroVisible = false;
 
-		const primeVideos = stillsOnly
-			? []
-			: Array.from(heroWall.querySelectorAll<HTMLVideoElement>('video[data-hero-prime]')).filter(isShown);
-		const deferredVideos = Array.from(
-			heroWall.querySelectorAll<HTMLVideoElement>('video[data-src]:not([data-hero-prime])')
-		);
+		const updatePlayback = () => {
+			const offscreen = !heroVisible || document.hidden;
+			const stillsOnly = reducedMotion.matches || connection?.saveData === true ||
+				['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '');
+			heroWall.classList.toggle('is-offscreen', offscreen);
+			const active = new Set<HTMLVideoElement>();
 
-		const hydrateVideo = (video: HTMLVideoElement) => {
-			if (video.dataset.hydrated === 'true') return;
-			if (!video.dataset.src) return;
-			video.src = video.dataset.src;
-			video.dataset.hydrated = 'true';
-			video.load();
-			if (!heroWall.classList.contains('is-offscreen')) void video.play().catch(() => {});
-		};
-
-		const hydrateDeferredVideos = () => {
-			if (!deferredVideos.length || stillsOnly) return;
-			if (!('IntersectionObserver' in window)) {
-				deferredVideos.forEach(hydrateVideo);
-				return;
+			if (!offscreen && !stillsOnly) {
+				if (phone.matches) {
+					// Keep the current clip until another card is appreciably more visible.
+					let best = [...playing].find((video) => (visibility.get(video) ?? 0) > 0.15);
+					for (const [video, ratio] of visibility) {
+						if (ratio > (best ? (visibility.get(best) ?? 0) + 0.15 : 0.15)) best = video;
+					}
+					if (best) active.add(best);
+				} else {
+					for (const [video, ratio] of visibility) {
+						if (ratio > 0) active.add(video);
+					}
+				}
 			}
-			const observer = new IntersectionObserver(
-				(entries) => {
-					entries.forEach((entry) => {
-						if (!entry.isIntersecting || !(entry.target instanceof HTMLVideoElement)) return;
-						hydrateVideo(entry.target);
-						observer.unobserve(entry.target);
-					});
-				},
-				{ rootMargin: '200px 0px' }
-			);
-			deferredVideos.filter(isShown).forEach((video) => observer.observe(video));
+
+			for (const video of playing) {
+				if (!active.has(video)) {
+					video.pause();
+					playing.delete(video);
+				}
+			}
+			for (const video of active) {
+				if (playing.has(video)) continue;
+				if (!video.hasAttribute('src') && video.dataset.src) video.src = video.dataset.src;
+				playing.add(video);
+				void video.play().catch(() => playing.delete(video));
+			}
+
+			if (titleVideo) {
+				if (offscreen || stillsOnly || phone.matches) {
+					titleVideo.pause();
+				} else if (titleVideo.paused) {
+					const sources = titleVideo.querySelectorAll<HTMLSourceElement>('source[data-src]:not([src])');
+					for (const source of sources) {
+						if (source.dataset.src) source.src = source.dataset.src;
+					}
+					if (sources.length) titleVideo.load();
+					void titleVideo.play().catch(() => {});
+				}
+			}
 		};
 
-		// Once the visitor scrolls past the hero, stop the wall: paused clips and animation use no
-		// data or battery. They resume when the hero comes back into view.
 		if ('IntersectionObserver' in window) {
-			new IntersectionObserver(([entry]) => {
-				const offscreen = !entry.isIntersecting;
-				heroWall.classList.toggle('is-offscreen', offscreen);
-				if (titleVideo) {
-					if (offscreen || stillsOnly) titleVideo.pause();
-					else void titleVideo.play().catch(() => {});
+			const observer = new IntersectionObserver((entries) => {
+				for (const entry of entries) {
+					if (entry.target === heroWall) heroVisible = entry.isIntersecting;
+					else if (entry.target instanceof HTMLVideoElement) {
+						visibility.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0);
+					}
 				}
-				heroWall.querySelectorAll<HTMLVideoElement>('video[data-hydrated]').forEach((video) => {
-					if (offscreen) video.pause();
-					else void video.play().catch(() => {});
-				});
-			}).observe(heroWall);
-		}
-
-		if (!primeVideos.length) {
-			heroWall.classList.remove('is-loading');
-			hydrateDeferredVideos();
-		} else {
-			let pending = primeVideos.length;
-			let released = false;
-			const release = () => {
-				if (released) return;
-				released = true;
-				heroWall.classList.remove('is-loading');
-				window.clearTimeout(timeoutId);
-				hydrateDeferredVideos();
-			};
-			const markReady = () => {
-				pending -= 1;
-				if (pending <= 0) release();
-			};
-			const timeoutId = window.setTimeout(release, 2000);
-
-			primeVideos.forEach((video) => {
-				if (video.readyState >= 2) {
-					markReady();
-					return;
-				}
-				video.addEventListener('loadeddata', markReady, { once: true });
-				video.addEventListener('error', markReady, { once: true });
-				hydrateVideo(video);
-			});
+				updatePlayback();
+			}, { threshold: [0, 0.15, 0.3, 0.5, 0.7, 0.85, 1] });
+			observer.observe(heroWall);
+			videos.forEach((video) => observer.observe(video));
+			phone.addEventListener('change', updatePlayback);
+			reducedMotion.addEventListener('change', updatePlayback);
+			document.addEventListener('visibilitychange', updatePlayback);
 		}
 	}
 </script>
@@ -620,7 +595,6 @@ const homeSchema = {
 		will-change: transform;
 		transform: translateZ(0);
 	}
-	.hero-media-wall.is-loading .hero-media-track,
 	.hero-media-wall.is-offscreen .hero-media-track {
 		animation-play-state: paused;
 	}
