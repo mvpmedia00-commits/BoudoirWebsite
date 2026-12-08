@@ -1,4 +1,5 @@
 import type { AstroCookies } from 'astro';
+import { createHmac } from 'node:crypto';
 import { ADMIN_PASSWORD, ADMIN_SESSION_SECRET } from 'astro:env/server';
 import {
 	IMAGE_ADMIN_COOKIE,
@@ -9,6 +10,12 @@ import {
 } from './adminAuth';
 
 export const imageAdminConfigured = () => adminSecretsReady(ADMIN_PASSWORD, ADMIN_SESSION_SECRET);
+
+// Bind sessions to both secrets so changing the password also revokes old cookies.
+function sessionSigningKey() {
+	if (!imageAdminConfigured()) return undefined;
+	return createHmac('sha256', ADMIN_SESSION_SECRET ?? '').update('image-admin-session\0').update(ADMIN_PASSWORD ?? '').digest('hex');
+}
 
 const secureCookie = (url: URL) => import.meta.env.PROD || url.protocol === 'https:';
 
@@ -21,11 +28,12 @@ const cookieOptions = (url: URL) => ({
 });
 
 export function hasImageAdminSession(cookies: AstroCookies) {
-	return verifySession(cookies.get(IMAGE_ADMIN_COOKIE)?.value, ADMIN_SESSION_SECRET);
+	return verifySession(cookies.get(IMAGE_ADMIN_COOKIE)?.value, sessionSigningKey());
 }
 
 export function grantImageAdminSession(cookies: AstroCookies, url: URL) {
-	const secret = ADMIN_SESSION_SECRET ?? '';
+	const secret = sessionSigningKey();
+	if (!secret) throw new Error('Image admin is not configured.');
 	cookies.set(IMAGE_ADMIN_COOKIE, issueSession(secret), cookieOptions(url));
 }
 
