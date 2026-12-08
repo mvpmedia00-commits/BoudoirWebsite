@@ -5,6 +5,19 @@ summary: The inaugural issue from MVP Media, with fashion, glamour, and fine art
 category: Magazine
 mature: true
 status: coming-soon
+image: https://boudoir123mvp.b-cdn.net/issue-01-page-001.webp
+previewVideo: https://boudoir123mvp.b-cdn.net/beyond-the-frame-issue-01.mp4
+preview:
+  - src: https://boudoir123mvp.b-cdn.net/issue-01-page-001.webp
+    caption: Cover
+  - src: https://boudoir123mvp.b-cdn.net/issue-01-page-002.webp
+    caption: Page 2
+  - src: https://boudoir123mvp.b-cdn.net/issue-01-page-003.webp
+    caption: Page 3
+  - src: https://boudoir123mvp.b-cdn.net/issue-01-page-004.webp
+    caption: Page 4
+  - src: https://boudoir123mvp.b-cdn.net/issue-01-page-006.webp
+    caption: Page 6
 order: 1
 options:
   - label: Print
