@@ -47,9 +47,9 @@ const heroWalls = [
 const moods = [
 	{ name: 'Bold', detail: 'Movement & presence', caption: 'Turn toward the light. Drop a shoulder. Let the next frame catch you moving.', film: SECTION_VIDEOS.editorial, still: SECTION_VIDEOS.editorial.poster },
 	{ name: 'Intimate', detail: 'Soft light & closeness', caption: 'A hand at the collarbone. The texture of lace. A moment you might otherwise miss.', film: SECTION_VIDEOS.luxury, still: SECTION_VIDEOS.luxury.poster },
-	{ name: 'Cinematic', detail: 'Atmosphere & story', caption: 'Imagine the two of you in falling water, holding still while everything around you moves.', film: SECTION_VIDEOS.cinematic, still: SAFE_MEDIA.cinematic },
+	{ name: 'Cinematic', detail: 'Atmosphere & story', caption: 'Imagine the two of you in falling water, holding still while everything around you moves.', film: SECTION_VIDEOS.cinematic, explicit: true, still: SAFE_MEDIA.cinematic },
 	{ name: 'Boudoir', detail: 'Lace & quiet confidence', caption: 'A private portrait session shaped around your comfort, your style, and the details you love.', still: SAFE_MEDIA.boudoirCover },
-	{ name: 'Body Paint', detail: 'Color on skin', caption: 'Color becomes part of the portrait, with light and movement bringing the artwork to life.', still: SAFE_GALLERY_PHOTOS['body-paint'][0] ?? SAFE_MEDIA.boudoirCover },
+	{ name: 'Body Paint', detail: 'Color on skin', caption: 'Color becomes part of the portrait, with light and movement bringing the artwork to life.', film: { src: `${BUNNY_STORAGE_ORIGIN}/mood-body-paint-20s.mp4`, poster: `${BUNNY_STORAGE_ORIGIN}/mood-body-paint-20s.jpg` }, explicit: true, still: SAFE_GALLERY_PHOTOS['body-paint'][0] ?? SAFE_MEDIA.boudoirCover },
 	{ name: 'Editorial', detail: 'Style & expression', caption: 'A portrait built around fashion, gesture, and a point of view that feels distinctly yours.', still: editorialCard }
 ];
 const homeSchema = {
@@ -218,7 +218,7 @@ const homeSchema = {
 							<p class="mood-choices-label">Explore a mood</p>
 							<div class="mood-list" role="group" aria-label="Session moods">
 								{moods.map((m, i) => (
-									<button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-mood={m.name} data-film={m.film?.src} data-poster={m.film?.poster} data-image={m.still} data-caption={m.caption}>
+									<button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-mood={m.name} data-film={m.film?.src} data-film-explicit={m.explicit || undefined} data-poster={m.film?.poster} data-image={m.still} data-caption={m.caption}>
 										<img src={m.still} alt="" loading="lazy" decoding="async" />
 										<span class="mood-choice-copy"><strong>{m.name}</strong><span>{m.detail}</span></span>
 									</button>
@@ -1846,7 +1846,7 @@ const homeSchema = {
 	for (const choice of choices) {
 		choice.addEventListener('click', () => {
 			const { mood, poster, image, caption, film: src } = choice.dataset;
-			const photo = !src || (mood === 'Cinematic' && !document.documentElement.classList.contains('explicit'));
+			const photo = !src || (choice.hasAttribute('data-film-explicit') && !document.documentElement.classList.contains('explicit'));
 			film.pause();
 			film.hidden = photo;
 			still.hidden = !photo;
