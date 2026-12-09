@@ -114,24 +114,18 @@ const homeSchema = {
 
 				<div class="hero-content-wrap">
 					<div class="hero-copy">
+						<video
+							class="hero-copy-video"
+							data-hero-copy-video
+							data-safe-src={`${BUNNY_STORAGE_ORIGIN}/hero-copy-4642.mp4`}
+							data-explicit-src={`${BUNNY_STORAGE_ORIGIN}/hero-copy-4643.mp4`}
+							poster="/media/hero/hero-light-poster.jpg"
+							muted loop playsinline preload="none" aria-hidden="true"
+						></video>
 						<p class="hero-kicker">Fine Art Boudoir and Portraiture</p>
 						<p class="hero-location">Chicago, Illinois</p>
 
 						<div class="hero-title-video-box">
-							<video
-								class="hero-title-video"
-								muted
-								loop
-								playsinline
-								preload="none"
-								poster="/media/hero/hero-light-poster.jpg"
-								aria-hidden="true"
-								data-hero-title-video
-							>
-								<source data-src="/media/hero/hero-light.webm" type="video/webm" />
-								<source data-src="/media/hero/hero-light.mp4" type="video/mp4" />
-							</video>
-							<div class="hero-title-overlay"></div>
 							<h1>Bold. Intimate. Cinematic.</h1>
 						</div>
 
@@ -471,12 +465,12 @@ const homeSchema = {
 
 	const heroWall = document.querySelector<HTMLElement>('.hero-media-wall');
 	if (heroWall) {
-		const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
+		const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean; effectiveType?: string } })
 			.connection;
 		const phone = matchMedia('(max-width: 640px)');
 		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 		const videos = [...heroWall.querySelectorAll<HTMLVideoElement>('video[data-src]')];
-		const titleVideo = document.querySelector<HTMLVideoElement>('[data-hero-title-video]');
+		const copyVideo = document.querySelector<HTMLVideoElement>('[data-hero-copy-video]');
 		const visibility = new Map<HTMLVideoElement, number>();
 		const playing = new Set<HTMLVideoElement>();
 		let heroVisible = false;
@@ -488,18 +482,15 @@ const homeSchema = {
 			heroWall.classList.toggle('is-offscreen', offscreen);
 			const active = new Set<HTMLVideoElement>();
 
-			if (!offscreen && !stillsOnly) {
-				if (phone.matches) {
-					// Keep the current clip until another card is appreciably more visible.
-					let best = [...playing].find((video) => (visibility.get(video) ?? 0) > 0.15);
-					for (const [video, ratio] of visibility) {
-						if (ratio > (best ? (visibility.get(best) ?? 0) + 0.15 : 0.15)) best = video;
-					}
-					if (best) active.add(best);
-				} else {
-					for (const [video, ratio] of visibility) {
-						if (ratio > 0) active.add(video);
-					}
+			const root = document.documentElement;
+			const copySrc = root.classList.contains('explicit') ? copyVideo?.dataset.explicitSrc : copyVideo?.dataset.safeSrc;
+			const canPlayCopy = Boolean(copySrc) && !offscreen && !stillsOnly &&
+				root.classList.contains('age-confirmed') && !root.classList.contains('entry-open');
+
+			// The decorative background takes the single video slot on phones.
+			if (!offscreen && !stillsOnly && !phone.matches) {
+				for (const [video, ratio] of visibility) {
+					if (ratio > 0) active.add(video);
 				}
 			}
 
@@ -516,16 +507,12 @@ const homeSchema = {
 				void video.play().catch(() => playing.delete(video));
 			}
 
-			if (titleVideo) {
-				if (offscreen || stillsOnly || phone.matches) {
-					titleVideo.pause();
-				} else if (titleVideo.paused) {
-					const sources = titleVideo.querySelectorAll<HTMLSourceElement>('source[data-src]:not([src])');
-					for (const source of sources) {
-						if (source.dataset.src) source.src = source.dataset.src;
-					}
-					if (sources.length) titleVideo.load();
-					void titleVideo.play().catch(() => {});
+			if (copyVideo) {
+				if (!canPlayCopy) {
+					copyVideo.pause();
+				} else if (copySrc) {
+					if (copyVideo.getAttribute('src') !== copySrc) copyVideo.src = copySrc;
+					if (copyVideo.paused) void copyVideo.play().catch(() => {});
 				}
 			}
 		};
@@ -545,6 +532,8 @@ const homeSchema = {
 			phone.addEventListener('change', updatePlayback);
 			reducedMotion.addEventListener('change', updatePlayback);
 			document.addEventListener('visibilitychange', updatePlayback);
+			new MutationObserver(updatePlayback).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+			connection?.addEventListener?.('change', updatePlayback);
 		}
 	}
 </script>
@@ -669,6 +658,7 @@ const homeSchema = {
 		border-radius: 6px;
 		box-shadow: 0 20px 70px rgba(0, 0, 0, 0.45);
 		position: relative;
+		isolation: isolate;
 	}
 	.hero-copy::before {
 		content: '';
@@ -727,23 +717,20 @@ const homeSchema = {
 		display: grid;
 		place-items: start;
 		margin-bottom: 0.7rem;
-		background: var(--surface);
+		background: rgba(7, 7, 7, 0.14);
 		width: min(900px, 100%);
 		margin-left: 1rem;
 	}
-	.hero-title-video {
+	.hero-copy-video {
 		position: absolute;
 		inset: 0;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		object-position: 70% center;
-	}
-	.hero-title-overlay {
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(150deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.05) 55%, rgba(0, 0, 0, 0.35) 100%);
-		z-index: 0;
+		border-radius: inherit;
+		opacity: 0.25;
+		pointer-events: none;
+		z-index: -1;
 	}
 	.hero-sub {
 		max-width: 57ch;
@@ -1711,9 +1698,7 @@ const homeSchema = {
 		.hero-kicker,
 		.hero-location,
 		.hero-sub,
-		.hero-divider,
-		.hero-title-video,
-		.hero-title-overlay {
+		.hero-divider {
 			display: none;
 		}
 		.hero-title-video-box {
