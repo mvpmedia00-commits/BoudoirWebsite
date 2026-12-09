@@ -159,7 +159,7 @@ const homeSchema = {
 								<img data-safe src={SAFE_MEDIA.boudoirCover} alt="Boudoir category preview" loading="lazy" />
 							</div>
 							<div class="category-copy">
-								<h3>Boudoir <span aria-hidden="true">↗</span></h3>
+								<h3>Boudoir <span aria-hidden="true"></span></h3>
 								<p>Private sessions with intentional direction and discreet delivery.</p>
 							</div>
 						</a>
@@ -171,7 +171,7 @@ const homeSchema = {
 									: <ExplicitLock label="Artistic Nude" />}
 							</div>
 							<div class="category-copy">
-								<h3>Artistic Nude <span aria-hidden="true">↗</span></h3>
+								<h3>Artistic Nude <span aria-hidden="true"></span></h3>
 								<p>Fine-art portraiture built around composition, form, and cinematic mood.</p>
 							</div>
 						</a>
@@ -183,7 +183,7 @@ const homeSchema = {
 									: <ExplicitLock label="Body Paint" />}
 							</div>
 							<div class="category-copy">
-								<h3>Body Paint <span aria-hidden="true">↗</span></h3>
+								<h3>Body Paint <span aria-hidden="true"></span></h3>
 								<p>Creative body-art concepts with styling and editorial production value.</p>
 							</div>
 						</a>
@@ -192,7 +192,7 @@ const homeSchema = {
 								<img src={editorialCard} alt="Editorial portrait category preview" loading="lazy" />
 							</div>
 							<div class="category-copy">
-								<h3>Editorial Portrait <span aria-hidden="true">↗</span></h3>
+								<h3>Editorial Portrait <span aria-hidden="true"></span></h3>
 								<p>Portraits for creators, brands, and personal stories, with no nudity.</p>
 							</div>
 						</a>
@@ -1026,8 +1026,14 @@ const homeSchema = {
 		place-items: center;
 		border-radius: 50%;
 		background: #dec28a;
-		color: #19130d;
-		font: 700 0.95rem/1 system-ui, sans-serif;
+	}
+	.category-copy h3 span::before {
+		content: '';
+		width: 0.38rem;
+		height: 0.38rem;
+		border: solid #19130d;
+		border-width: 2px 2px 0 0;
+		transform: translateX(-1px) rotate(45deg);
 	}
 	.category-copy p {
 		margin: 0;
