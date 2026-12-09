@@ -35,6 +35,7 @@ const vaultMessage = lockedCount > 0
 		? `The first ${items.length} photos are free. Unlock ${lockedCount} more in the Members Vault.`
 		: coverImage ? 'Open the full gallery through the Members Vault.' : `This gallery has ${lockedLabel} available in the Members Vault.`
 	: 'Explore more private collections in the Members Vault.';
+const canvasItems = items.map(({ id, title, image, wide }) => ({ id, title, lightboxSrc: galleryPreview(image, 960), wide }));
 const bookingUrl = `/booking?session=${category}#session-inquiry`;
 ---
 
@@ -44,7 +45,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		<p class="eyebrow"><a href="/gallery">Portfolio</a></p>
 		<h1>{title}</h1>
 		<p>{description}</p>
-		{items.length > 0 && <p class="gallery-hint"><span class="drag-hint">Drag images to rearrange them. </span>Select a photo to see it full size.</p>}
+		{items.length > 0 && <p class="gallery-hint"><span class="drag-hint">Drag images to rearrange them. </span>Select a photo to enlarge it.</p>}
 		{vaultUrl && <p class="gallery-vault-note">{vaultMessage}</p>}
 		{vaultUrl && veilPreviews.length > 0 && (
 			<a class="btn btn-ghost gallery-vault-jump" href={`#${vaultPreviewId}`}>See Vault Preview <span aria-hidden="true">↓</span></a>
@@ -139,11 +140,11 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 
 <noscript><style>.stage[data-layout='pending'] .project-card { opacity: 1 !important; }</style></noscript>
 
-<script type="application/json" data-gallery-items set:html={JSON.stringify(items).replaceAll('<', '\\u003c')}></script>
+<script type="application/json" data-gallery-items set:html={JSON.stringify(canvasItems).replaceAll('<', '\\u003c')}></script>
 </div>
 
 <script>
-	type CanvasItem = { id: string; title: string; image: string; wide?: boolean };
+	type CanvasItem = { id: string; title: string; lightboxSrc: string; wide?: boolean };
 	type Slot = { x: number; y: number; w: number; h: number };
 	type SavedPosition = { x?: number; y?: number; z?: number };
 
@@ -294,7 +295,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 			lightboxImg.hidden = true;
 			if (lightboxLoader) lightboxLoader.hidden = false;
 			lightboxImg.alt = item.title;
-			lightboxImg.src = item.image;
+			lightboxImg.src = item.lightboxSrc;
 			if (lightboxImg.complete && lightboxImg.naturalWidth > 0) {
 				lightboxImg.hidden = false;
 				if (lightboxLoader) lightboxLoader.hidden = true;
