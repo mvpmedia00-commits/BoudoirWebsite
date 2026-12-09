@@ -1000,10 +1000,15 @@ const homeSchema = {
 	@media (max-width: 960px) {
 		.category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	}
+	.privacy-block,
+	.process-block {
+		border: 2px solid #b99a60;
+		border-radius: 1rem;
+		padding: clamp(1rem, 2vw, 1.5rem);
+		box-shadow: inset 0 0 0 1px rgba(255, 224, 160, 0.16), 0 0 18px rgba(185, 154, 96, 0.14);
+	}
 	.privacy-block {
 		background: var(--surface);
-		border: 1px solid var(--stroke);
-		padding: 1rem;
 		display: grid;
 		gap: 0.7rem;
 	}
