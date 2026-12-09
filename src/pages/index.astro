@@ -114,18 +114,18 @@ const homeSchema = {
 
 				<div class="hero-content-wrap">
 					<div class="hero-copy">
-						<video
-							class="hero-copy-video"
-							data-hero-copy-video
-							data-safe-src={`${BUNNY_STORAGE_ORIGIN}/hero-copy-4642.mp4`}
-							data-explicit-src={`${BUNNY_STORAGE_ORIGIN}/hero-copy-4643.mp4`}
-							poster="/media/hero/hero-light-poster.jpg"
-							muted loop playsinline preload="none" aria-hidden="true"
-						></video>
 						<p class="hero-kicker">Fine Art Boudoir and Portraiture</p>
 						<p class="hero-location">Chicago, Illinois</p>
 
 						<div class="hero-title-video-box">
+							<video
+								class="hero-title-video"
+								data-hero-title-video
+								data-safe-src={`${BUNNY_STORAGE_ORIGIN}/hero-copy-4642.mp4`}
+								data-explicit-src={`${BUNNY_STORAGE_ORIGIN}/hero-copy-4643.mp4`}
+								poster="/media/hero/hero-light-poster.jpg"
+								muted loop playsinline preload="none" aria-hidden="true"
+							></video>
 							<h1>Bold. Intimate. Cinematic.</h1>
 						</div>
 
@@ -470,7 +470,7 @@ const homeSchema = {
 		const phone = matchMedia('(max-width: 640px)');
 		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 		const videos = [...heroWall.querySelectorAll<HTMLVideoElement>('video[data-src]')];
-		const copyVideo = document.querySelector<HTMLVideoElement>('[data-hero-copy-video]');
+		const titleVideo = document.querySelector<HTMLVideoElement>('[data-hero-title-video]');
 		const visibility = new Map<HTMLVideoElement, number>();
 		const playing = new Set<HTMLVideoElement>();
 		let heroVisible = false;
@@ -483,14 +483,22 @@ const homeSchema = {
 			const active = new Set<HTMLVideoElement>();
 
 			const root = document.documentElement;
-			const copySrc = root.classList.contains('explicit') ? copyVideo?.dataset.explicitSrc : copyVideo?.dataset.safeSrc;
-			const canPlayCopy = Boolean(copySrc) && !offscreen && !stillsOnly &&
+			const titleSrc = root.classList.contains('explicit') ? titleVideo?.dataset.explicitSrc : titleVideo?.dataset.safeSrc;
+			const canPlayTitle = Boolean(titleSrc) && !offscreen && !stillsOnly && !phone.matches &&
 				root.classList.contains('age-confirmed') && !root.classList.contains('entry-open');
 
-			// The decorative background takes the single video slot on phones.
-			if (!offscreen && !stillsOnly && !phone.matches) {
-				for (const [video, ratio] of visibility) {
-					if (ratio > 0) active.add(video);
+			if (!offscreen && !stillsOnly) {
+				if (phone.matches) {
+					// Keep the current clip until another card is appreciably more visible.
+					let best = [...playing].find((video) => (visibility.get(video) ?? 0) > 0.15);
+					for (const [video, ratio] of visibility) {
+						if (ratio > (best ? (visibility.get(best) ?? 0) + 0.15 : 0.15)) best = video;
+					}
+					if (best) active.add(best);
+				} else {
+					for (const [video, ratio] of visibility) {
+						if (ratio > 0) active.add(video);
+					}
 				}
 			}
 
@@ -507,12 +515,12 @@ const homeSchema = {
 				void video.play().catch(() => playing.delete(video));
 			}
 
-			if (copyVideo) {
-				if (!canPlayCopy) {
-					copyVideo.pause();
-				} else if (copySrc) {
-					if (copyVideo.getAttribute('src') !== copySrc) copyVideo.src = copySrc;
-					if (copyVideo.paused) void copyVideo.play().catch(() => {});
+			if (titleVideo) {
+				if (!canPlayTitle) {
+					titleVideo.pause();
+				} else if (titleSrc) {
+					if (titleVideo.getAttribute('src') !== titleSrc) titleVideo.src = titleSrc;
+					if (titleVideo.paused) void titleVideo.play().catch(() => {});
 				}
 			}
 		};
@@ -658,7 +666,6 @@ const homeSchema = {
 		border-radius: 6px;
 		box-shadow: 0 20px 70px rgba(0, 0, 0, 0.45);
 		position: relative;
-		isolation: isolate;
 	}
 	.hero-copy::before {
 		content: '';
@@ -717,20 +724,18 @@ const homeSchema = {
 		display: grid;
 		place-items: start;
 		margin-bottom: 0.7rem;
-		background: rgba(7, 7, 7, 0.14);
+		background: var(--surface);
 		width: min(900px, 100%);
 		margin-left: 1rem;
 	}
-	.hero-copy-video {
+	.hero-title-video {
 		position: absolute;
 		inset: 0;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		border-radius: inherit;
 		opacity: 0.25;
 		pointer-events: none;
-		z-index: -1;
 	}
 	.hero-sub {
 		max-width: 57ch;
@@ -1698,7 +1703,8 @@ const homeSchema = {
 		.hero-kicker,
 		.hero-location,
 		.hero-sub,
-		.hero-divider {
+		.hero-divider,
+		.hero-title-video {
 			display: none;
 		}
 		.hero-title-video-box {
