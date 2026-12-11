@@ -4,6 +4,12 @@ import { EXPLICIT_PREF_KEY, SITE_TITLE } from '../consts';
 import { getStoreItems } from '../lib/store';
 import EntryGate from './EntryGate.astro';
 import HeaderLink from './HeaderLink.astro';
+import PortfolioHero from './PortfolioHero.astro';
+
+// Portfolio and Films place the shared banner around their own introductions.
+const route = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const showPortfolioHero = !['/', '/gallery', '/films', '/editor-lab'].includes(route) &&
+	route !== '/admin' && !route.startsWith('/admin/');
 
 // Only link the journal once there is something to read.
 const hasJournal = (await getCollection('blog', ({ data }) => !data.draft)).length > 0;
@@ -57,6 +63,8 @@ const links = [
 		</div>
 	</nav>
 </header>
+
+{showPortfolioHero && <PortfolioHero />}
 
 <script define:vars={{ explicitKey: EXPLICIT_PREF_KEY }}>
 	// Explicit switch: Off = PG-13 version, On = everything. BaseHead.astro sets html.explicit before

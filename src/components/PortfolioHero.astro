@@ -1,0 +1,40 @@
+---
+import '../styles/intro-banner.css';
+---
+
+<div class="intro-banner" data-portfolio-hero>
+	<div class="intro-banner-media">
+		<video
+			id="portfolio-hero-video"
+			src="/media/hero/mvp-media-intro.mp4"
+			poster="/media/hero/mvp-media-intro-poster.webp"
+			width="1248" height="704" muted loop playsinline controls preload="none"
+			aria-label="MVP Media studio introduction"
+		></video>
+		<div class="intro-banner-overlay" aria-hidden="true"></div>
+	</div>
+	<div class="intro-banner-controls" hidden>
+		<button type="button" data-intro-play aria-controls="portfolio-hero-video">Play video</button>
+		<button type="button" data-intro-sound aria-controls="portfolio-hero-video">Unmute</button>
+	</div>
+	<slot />
+</div>
+
+<script>
+	import { manageIntroPlayback } from '../scripts/introPlayback';
+
+	const banner = document.querySelector('[data-portfolio-hero]');
+	const video = banner?.querySelector<HTMLVideoElement>('video');
+	const controls = banner?.querySelector<HTMLElement>('.intro-banner-controls');
+	const play = controls?.querySelector<HTMLButtonElement>('[data-intro-play]');
+	const sound = controls?.querySelector<HTMLButtonElement>('[data-intro-sound]');
+
+	if (video && controls && play && sound) {
+		video.muted = true;
+		video.controls = false;
+		controls.hidden = false;
+		sound.addEventListener('click', () => { video.muted = !video.muted; });
+		video.addEventListener('volumechange', () => { sound.textContent = video.muted ? 'Unmute' : 'Mute'; });
+		manageIntroPlayback(video, play);
+	}
+</script>

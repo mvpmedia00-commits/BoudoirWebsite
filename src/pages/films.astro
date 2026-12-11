@@ -1,15 +1,13 @@
 ---
-import '../styles/intro-banner.css';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
+import PortfolioHero from '../components/PortfolioHero.astro';
 import { SITE_TITLE } from '../consts';
 import ExplicitLock from '../components/ui/ExplicitLock.astro';
 import StripMedia from '../components/ui/StripMedia.astro';
 import { ARTISTIC_FILM_STRIP, BOUDOIR_FILM_STRIP, SITE_MEDIA, STRIP_MEDIA, type StripItem } from '../data/siteMedia';
 
-const heroVideo = '/media/hero/mvp-media-intro.mp4';
-const heroPoster = '/media/hero/mvp-media-intro-poster.webp';
 
 // Google Drive's embeddable player for a file ID. The file must be shared as "Anyone with the link".
 const drivePreview = (fileId: string) => `https://drive.google.com/file/d/${fileId}/preview`;
@@ -146,14 +144,7 @@ const filmsSchema = {
 	<body>
 		<Header />
 		<main class="films">
-			<section class="films-hero intro-banner">
-				<div class="intro-banner-media">
-					<video class="films-hero-image" src={heroVideo} poster={heroPoster}
-						muted loop playsinline preload="none"
-						width="1248" height="704" aria-label="MVP Media studio introduction"></video>
-					<div class="films-hero-overlay" aria-hidden="true"></div>
-				</div>
-				<button class="films-hero-play films-hero-controls" type="button" data-films-hero-play hidden>Play video</button>
+			<PortfolioHero>
 				<div class="films-shell films-hero-content intro-banner-copy">
 					<p class="eyebrow reveal" data-stagger="0">Films</p>
 					<h1 class="reveal" data-stagger="1">Motion, made with the same care as the still.</h1>
@@ -166,7 +157,7 @@ const filmsSchema = {
 						<a class="btn btn-ghost" href="#reel">Watch the Reel</a>
 					</div>
 				</div>
-			</section>
+			</PortfolioHero>
 
 			<nav class="section-nav" aria-label="Films sections">
 				<div class="films-shell section-nav-links">
@@ -334,15 +325,7 @@ const filmsSchema = {
 </html>
 
 <script>
-	import { manageIntroPlayback } from '../scripts/introPlayback';
 	const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-	const heroVideo = document.querySelector<HTMLVideoElement>('.films-hero-image');
-	const heroPlay = document.querySelector<HTMLButtonElement>('[data-films-hero-play]');
-	if (heroVideo && heroPlay) {
-		heroPlay.hidden = false;
- 		manageIntroPlayback(heroVideo, heroPlay);
-	}
-
 
 	// Sections with more than one film: arrows switch films. The film being left is unloaded so it
 	// stops playing; the next one loads only when shown (and, for mature films, only in Explicit mode).
@@ -478,27 +461,8 @@ const filmsSchema = {
 	}
 
 	/* Hero */
-	.films-hero {
-		position: relative;
-		overflow: hidden;
+	.films > :global(.intro-banner) {
 		border-bottom: 1px solid var(--stroke);
-	}
-	.films-hero-play {
-		position: absolute;
-		top: .65rem;
-		right: .65rem;
-		z-index: 2;
-		min-height: 44px;
-		padding: .35rem .65rem;
-		border: 1px solid var(--stroke-accent);
-		background: #110e0ce8;
-		color: var(--text-primary);
-		cursor: pointer;
-	}
-	.films-hero-overlay {
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(180deg, rgba(5, 5, 5, 0.3) 0%, rgba(5, 5, 5, 0.62) 55%, rgba(5, 5, 5, 0.96) 100%);
 	}
 	.films-hero-content {
 		position: relative;
@@ -506,7 +470,7 @@ const filmsSchema = {
 		padding-top: 2rem;
 		padding-bottom: 2rem;
 	}
-	.films-hero h1 {
+	.films-hero-content h1 {
 		max-width: 16ch;
 		font-size: clamp(2.6rem, 6vw, 5rem);
 	}

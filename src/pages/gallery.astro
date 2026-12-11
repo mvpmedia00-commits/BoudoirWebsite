@@ -1,8 +1,8 @@
 ---
-import '../styles/intro-banner.css';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
+import PortfolioHero from '../components/PortfolioHero.astro';
 import { SITE_TITLE } from '../consts';
 import { GALLERY_CATEGORIES } from '../data/galleryMedia';
 import ExplicitLock from '../components/ui/ExplicitLock.astro';
@@ -10,8 +10,6 @@ import { PORTFOLIO_PHOTOS, coverForSlug, SAFE_GALLERY_PHOTOS } from '../data/sit
 
 import { galleryPreview, gallerySrcset } from '../lib/galleryImages';
 
-const heroVideo = '/media/hero/mvp-media-intro.mp4';
-const heroPoster = '/media/hero/mvp-media-intro-poster.webp';
 const categoryVisuals = {
 	// safe: PG-13 cover when the Explicit switch is off; null shows a "turn on Explicit" card.
 	boudoir: {
@@ -51,18 +49,7 @@ const cover = (slug: keyof typeof categoryVisuals, mode: 'safe' | 'explicit') =>
 	<body>
 		<Header />
 		<main class="gallery-index">
-			<section class="gallery-atmosphere intro-banner">
-				<div class="gallery-hero-media intro-banner-media">
-					<video class="gallery-hero-video" data-gallery-hero-video
-						src={heroVideo} poster={heroPoster}
-						width="1248" height="704" muted loop playsinline controls preload="none"
-						id="gallery-hero-video" aria-label="MVP Media studio introduction"></video>
-					<div class="gallery-atmosphere-overlay" aria-hidden="true"></div>
-				</div>
-				<div class="gallery-hero-controls" data-gallery-hero-controls hidden>
-					<button type="button" data-gallery-hero-play aria-controls="gallery-hero-video">Play video</button>
-					<button type="button" data-gallery-hero-sound aria-controls="gallery-hero-video">Unmute</button>
-				</div>
+			<PortfolioHero>
 				<div class="gallery-lead intro-banner-copy fade-up">
 					<p class="eyebrow">Portfolio</p>
 					<h1>Every body tells a story.</h1>
@@ -72,7 +59,7 @@ const cover = (slug: keyof typeof categoryVisuals, mode: 'safe' | 'explicit') =>
 					</p>
 					<p class="lead-note">Categories marked 18+ ask you to confirm your age before viewing.</p>
 				</div>
-			</section>
+			</PortfolioHero>
 
 			<section class="gallery-grid fade-up">
 				{GALLERY_CATEGORIES.map((category) => {
@@ -128,22 +115,6 @@ const cover = (slug: keyof typeof categoryVisuals, mode: 'safe' | 'explicit') =>
 	</body>
 </html>
 
-<script>
-	import { manageIntroPlayback } from '../scripts/introPlayback';
-	const hero = document.querySelector<HTMLVideoElement>('[data-gallery-hero-video]');
-	const controls = document.querySelector<HTMLElement>('[data-gallery-hero-controls]');
-	const play = controls?.querySelector<HTMLButtonElement>('[data-gallery-hero-play]');
-	const sound = controls?.querySelector<HTMLButtonElement>('[data-gallery-hero-sound]');
-	if (hero && controls && play && sound) {
-		hero.muted = true;
-		hero.controls = false;
-		controls.hidden = false;
-		sound.addEventListener('click', () => { hero.muted = !hero.muted; });
-		hero.addEventListener('volumechange', () => { sound.textContent = hero.muted ? 'Unmute' : 'Mute'; });
-		manageIntroPlayback(hero, play);
-	}
-</script>
-
 <style>
 	.gallery-index {
 		padding: 0 1rem 3rem;
@@ -160,33 +131,8 @@ const cover = (slug: keyof typeof categoryVisuals, mode: 'safe' | 'explicit') =>
 		mix-blend-mode: soft-light;
 		pointer-events: none;
 	}
-	.gallery-atmosphere {
-		position: relative;
+	.gallery-index > :global(.intro-banner) {
 		margin: 0 -1rem 1.2rem;
-		background: var(--bg);
-		overflow: hidden;
-	}
-	.gallery-atmosphere-overlay {
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(180deg, rgba(5, 5, 5, 0.3) 0%, rgba(5, 5, 5, 0.62) 55%, rgba(5, 5, 5, 0.96) 100%);
-		pointer-events: none;
-	}
-	.gallery-hero-controls:not([hidden]) {
-		position: absolute;
-		top: .65rem;
-		right: .65rem;
-		z-index: 2;
-		display: flex;
-		gap: .35rem;
-	}
-	.gallery-hero-controls button {
-		min-height: 44px;
-		padding: .35rem .65rem;
-		border: 1px solid var(--stroke-accent);
-		background: #110e0ce8;
-		color: var(--text-primary);
-		cursor: pointer;
 	}
 	.gallery-lead {
 		position: relative;

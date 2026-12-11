@@ -1,5 +1,8 @@
 .intro-banner {
+  position: relative;
   display: grid;
+  overflow: hidden;
+  background: var(--bg);
 }
 
 .intro-banner-media {
@@ -20,6 +23,31 @@
   border-radius: 0;
 }
 
+.intro-banner-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #0505054d 0%, #0505059e 55%, #050505f5 100%);
+  pointer-events: none;
+}
+
+.intro-banner-controls:not([hidden]) {
+  position: absolute;
+  top: .65rem;
+  right: .65rem;
+  z-index: 2;
+  display: flex;
+  gap: .35rem;
+}
+
+.intro-banner-controls button {
+  min-height: 44px;
+  padding: .35rem .65rem;
+  border: 1px solid var(--stroke-accent);
+  background: #110e0ce8;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
 @media (min-width: 1000px) {
   .intro-banner-media,
   .intro-banner-copy {
@@ -38,10 +66,9 @@
 }
 
 @media (max-width: 999px) {
-  .intro-banner > .intro-banner-media + .gallery-hero-controls:not([hidden]),
-  .intro-banner > .intro-banner-media + .films-hero-controls:not([hidden]) {
+  .intro-banner-controls:not([hidden]) {
     position: static;
     justify-self: end;
-    margin: .5rem .75rem 0;
+    margin: .5rem .75rem;
   }
 }
