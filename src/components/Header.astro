@@ -8,7 +8,7 @@ import PortfolioHero from './PortfolioHero.astro';
 
 // Portfolio and Films place the shared banner around their own introductions.
 const route = Astro.url.pathname.replace(/\/+$/, '') || '/';
-const showPortfolioHero = !['/', '/gallery', '/films', '/editor-lab'].includes(route) &&
+const showPortfolioHero = !['/', '/gallery', '/films', '/vault', '/editor-lab'].includes(route) &&
 	route !== '/admin' && !route.startsWith('/admin/');
 
 // Only link the journal once there is something to read.

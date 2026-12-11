@@ -4,6 +4,7 @@ export const prerender = false;
 import BaseHead from '../../components/BaseHead.astro';
 import Footer from '../../components/Footer.astro';
 import Header from '../../components/Header.astro';
+import HeroMediaWall from '../../components/HeroMediaWall.astro';
 import { PATREON_MEMBERSHIP_URL } from '../../consts';
 import { GALLERY_CATEGORIES } from '../../data/galleryMedia';
 import { checkVaultCode, grantVaultAccess, hasVaultAccess, isVaultConfigured } from '../../lib/access';
@@ -43,11 +44,28 @@ if (Astro.request.method === 'POST') {
 			noIndex={true}
 		/>
 		<style>
+			.vault-login {
+				position: relative;
+				isolation: isolate;
+				overflow: hidden;
+				display: grid;
+				align-items: center;
+				min-height: min(75svh, 720px);
+				padding-block: clamp(1.5rem, 5vw, 4rem);
+				background: var(--bg);
+			}
+			.vault-login > :global(.hero-media-wall) {
+				opacity: 0.85;
+				pointer-events: none;
+			}
 			.vault-entry {
+				position: relative;
+				z-index: 1;
+				width: 100%;
 				max-width: 640px;
 				margin: 0 auto;
 				padding: 1.4rem;
-				background: linear-gradient(145deg, var(--surface), var(--surface-elevated));
+				background: linear-gradient(145deg, #11100fed, #1b1612e8);
 				border: 1px solid var(--stroke);
 				border-radius: var(--radius);
 			}
@@ -78,7 +96,8 @@ if (Astro.request.method === 'POST') {
 	</head>
 	<body>
 		<Header />
-		<main>
+		<main class="vault-login">
+			<HeroMediaWall />
 			<section class="vault-entry">
 				<p class="eyebrow">Private Access</p>
 				<h1>Members Vault</h1>

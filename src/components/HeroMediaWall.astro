@@ -1,0 +1,223 @@
+---
+import { HERO_COLUMNS, SAFE_HERO_COLUMNS, type HeroTile } from '../data/siteMedia';
+
+const explicitHeroColumns = HERO_COLUMNS.map((column) => ({
+	reverse: column.reverse,
+	tiles: column.clips.map((clip): HeroTile => ({ kind: 'video', ...clip }))
+}));
+// Both versions of the wall are in the page; CSS shows the one for the current mode, and the hero
+// script only loads clips in visible columns. Tiles are listed twice so the scroll loop is seamless.
+const heroWalls = [
+	{ mode: 'explicit', columns: explicitHeroColumns },
+	{ mode: 'safe', columns: SAFE_HERO_COLUMNS }
+].map((wall) => ({
+	mode: wall.mode,
+	columns: wall.columns.map((column) => ({ reverse: column.reverse, tiles: [...column.tiles, ...column.tiles] }))
+}));
+---
+
+<div class="hero-media-wall" aria-hidden="true">
+	{
+		heroWalls.map((wall) =>
+			wall.columns.map((column, col) => (
+				<div
+					class:list={['hero-media-col', { reverse: column.reverse }]}
+					data-col={col}
+					data-explicit={wall.mode === 'explicit' ? '' : undefined}
+					data-safe={wall.mode === 'safe' ? '' : undefined}
+				>
+					<div class="hero-media-track">
+						{column.tiles.map((tile) =>
+							tile.kind === 'video' ? (
+								<video
+									data-src={tile.src}
+									muted
+									loop
+									playsinline
+									preload="none"
+									data-poster={tile.poster}
+								></video>
+							) : (
+								<img src={tile.src} alt="" loading="lazy" decoding="async" />
+							)
+						)}
+					</div>
+				</div>
+			))
+		)
+	}
+</div>
+
+<script>
+	const heroWall = document.querySelector<HTMLElement>('.hero-media-wall');
+	if (heroWall) {
+		const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean; effectiveType?: string } })
+			.connection;
+		const phone = matchMedia('(max-width: 640px)');
+		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+		const videos = [...heroWall.querySelectorAll<HTMLVideoElement>('video[data-src]')];
+		const titleVideo = document.querySelector<HTMLVideoElement>('[data-hero-title-video]');
+		const visibility = new Map<HTMLVideoElement, number>();
+		const playing = new Set<HTMLVideoElement>();
+		let heroVisible = false;
+
+		const updatePlayback = () => {
+			const offscreen = !heroVisible || document.hidden;
+			const stillsOnly = reducedMotion.matches || connection?.saveData === true ||
+				['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '');
+			heroWall.classList.toggle('is-offscreen', offscreen);
+			const active = new Set<HTMLVideoElement>();
+
+			const root = document.documentElement;
+			const titleSrc = root.classList.contains('explicit') ? titleVideo?.dataset.explicitSrc : titleVideo?.dataset.safeSrc;
+			const canPlayTitle = Boolean(titleSrc) && !offscreen && !stillsOnly && !phone.matches &&
+				root.classList.contains('age-confirmed') && !root.classList.contains('entry-open');
+
+			if (!offscreen && !stillsOnly) {
+				if (phone.matches) {
+					// Keep the current clip until another card is appreciably more visible.
+					let best = [...playing].find((video) => (visibility.get(video) ?? 0) > 0.15);
+					for (const [video, ratio] of visibility) {
+						if (ratio > (best ? (visibility.get(best) ?? 0) + 0.15 : 0.15)) best = video;
+					}
+					if (best) active.add(best);
+				} else {
+					for (const [video, ratio] of visibility) {
+						if (ratio > 0) active.add(video);
+					}
+				}
+			}
+
+			for (const video of playing) {
+				if (!active.has(video)) {
+					video.pause();
+					playing.delete(video);
+				}
+			}
+			for (const video of active) {
+				if (playing.has(video)) continue;
+				if (!video.hasAttribute('src') && video.dataset.src) video.src = video.dataset.src;
+				playing.add(video);
+				void video.play().catch(() => playing.delete(video));
+			}
+
+			if (titleVideo) {
+				if (!canPlayTitle) {
+					titleVideo.pause();
+				} else if (titleSrc) {
+					if (titleVideo.getAttribute('src') !== titleSrc) titleVideo.src = titleSrc;
+					if (titleVideo.paused) void titleVideo.play().catch(() => {});
+				}
+			}
+		};
+
+		if ('IntersectionObserver' in window) {
+			const observer = new IntersectionObserver((entries) => {
+				for (const entry of entries) {
+					if (entry.target === heroWall) heroVisible = entry.isIntersecting;
+					else if (entry.target instanceof HTMLVideoElement) {
+						visibility.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0);
+					}
+				}
+				updatePlayback();
+			}, { threshold: [0, 0.15, 0.3, 0.5, 0.7, 0.85, 1] });
+			observer.observe(heroWall);
+			videos.forEach((video) => observer.observe(video));
+			phone.addEventListener('change', updatePlayback);
+			reducedMotion.addEventListener('change', updatePlayback);
+			document.addEventListener('visibilitychange', updatePlayback);
+			new MutationObserver(updatePlayback).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+			connection?.addEventListener?.('change', updatePlayback);
+		}
+	}
+</script>
+
+<style>
+	.hero-media-wall {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.55rem;
+		padding: 0.65rem;
+		z-index: 0;
+	}
+	.hero-media-col {
+		overflow: hidden;
+		border-radius: 0;
+		border: 0;
+		background: transparent;
+		box-shadow: none;
+	}
+	.hero-media-track {
+		display: grid;
+		gap: 0.5rem;
+		padding: 0.5rem;
+		animation: hero-vertical 22s linear infinite;
+		will-change: transform;
+		transform: translateZ(0);
+	}
+	.hero-media-wall.is-offscreen .hero-media-track {
+		animation-play-state: paused;
+	}
+	.hero-media-col.reverse .hero-media-track {
+		animation-direction: reverse;
+	}
+	.hero-media-track img,
+	.hero-media-track video {
+		width: 100%;
+		aspect-ratio: 3 / 4;
+		object-fit: cover;
+		border-radius: 0.8rem;
+		border: 2px solid #b99a60;
+		background: transparent;
+		box-shadow: 0 0 0 1px rgba(31, 22, 16, 0.78), inset 0 0 0 1px rgba(255, 224, 160, 0.38);
+		outline: none;
+	}
+	@keyframes hero-vertical {
+		from {
+			transform: translateY(0);
+		}
+		to {
+			transform: translateY(-50%);
+		}
+	}
+	@media (max-width: 980px) {
+		.hero-media-wall {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		/* Two columns (six clips) on tablets and phones instead of four. */
+		.hero-media-col:is([data-col='2'], [data-col='3']) {
+			display: none;
+		}
+	}
+	@media (max-width: 640px) {
+		.hero-media-wall {
+			grid-template-columns: 1fr;
+			gap: 0;
+			padding: 0;
+		}
+		.hero-media-col:not([data-col='0']) {
+			display: none;
+		}
+		.hero-media-col {
+			border: 0;
+			border-radius: 0;
+			background: var(--bg);
+		}
+		.hero-media-track {
+			gap: 0.5rem;
+			padding: 0.5rem;
+		}
+		.hero-media-wall::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			background: linear-gradient(180deg, rgba(7, 7, 7, 0.55) 0%, rgba(7, 7, 7, 0.35) 40%, rgba(7, 7, 7, 0.85) 100%);
+			pointer-events: none;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.hero-media-track { animation: none; }
+	}
+</style>
