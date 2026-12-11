@@ -55,7 +55,7 @@ if (Astro.request.method === 'POST') {
 				background: var(--bg);
 			}
 			.vault-login > :global(.hero-media-wall) {
-				opacity: 0.30;
+				opacity: 0.20;
 				pointer-events: none;
 			}
 			.vault-entry {
@@ -72,6 +72,10 @@ if (Astro.request.method === 'POST') {
 			form {
 				display: grid;
 				gap: 0.8rem;
+			}
+			label[for="vault-code"] {
+				color: var(--brand-strong);
+				font-weight: 700;
 			}
 			input {
 				width: 100%;
