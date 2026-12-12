@@ -8,10 +8,16 @@ interface Props {
 const { item } = Astro.props;
 // 18+ items show only in Explicit mode (see global.css); PG-13 mode leaves them out of the strip.
 const explicit = item.mature ? '' : undefined;
+const preview = item.kind === 'video' ? item.poster : item.src;
+const Tile = preview ? 'button' : 'div';
 ---
 
-{
-	item.kind === 'video' ? (
+<Tile
+	class="media-preview-tile"
+	data-explicit={explicit}
+	{...(preview ? { type: 'button', 'data-media-preview': preview, 'aria-label': 'Enlarge strip image', 'aria-haspopup': 'dialog', tabindex: -1 } : {})}
+>
+	{item.kind === 'video' ? (
 		<video
 			data-strip-video
 			data-src={item.src}
@@ -21,12 +27,11 @@ const explicit = item.mature ? '' : undefined;
 			playsinline
 			preload="none"
 			aria-hidden="true"
-			data-explicit={explicit}
 		/>
 	) : (
-		<img src={item.src} alt="" loading="lazy" decoding="async" data-explicit={explicit} />
-	)
-}
+		<img src={item.src} alt="" loading="lazy" decoding="async" />
+	)}
+</Tile>
 
 <script>
 	// Strip videos load on first view and play only while on screen, so a long strip of copies

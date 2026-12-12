@@ -189,7 +189,7 @@ const filmsSchema = {
 				</div>
 			</section>
 
-			<div class="photo-divider" aria-hidden="true">
+			<div class="photo-divider" role="group" aria-label="Film image strip">
 				<div class="photo-track">
 					{defaultTrack.map((item) => <StripMedia item={item} />)}
 				</div>
@@ -264,7 +264,7 @@ const filmsSchema = {
 							</article>
 						</div>
 					</section>
-					<div class="photo-divider" aria-hidden="true">
+					<div class="photo-divider" role="group" aria-label={`${film.title} image strip`}>
 						<div class:list={['photo-track', { reverse: index % 2 === 0 }]}>
 							{(film.stripBelow?.length ? toTrack(film.stripBelow) : defaultTrack).map((item) => (
 								<StripMedia item={item} />
@@ -700,7 +700,8 @@ const filmsSchema = {
 		border-radius: 10px;
 		border: 2px solid var(--brand-deep);
 	}
-	.photo-divider:hover .photo-track {
+	.photo-divider:hover .photo-track,
+	.photo-divider:has(:global(button:focus-visible)) .photo-track {
 		animation-play-state: paused;
 	}
 
@@ -849,7 +850,7 @@ const filmsSchema = {
 		.slider-btn {
 			display: none;
 		}
-		.photo-track img {
+		.photo-track > :global(.media-preview-tile) {
 			width: 104px;
 			height: 130px;
 		}

@@ -16,7 +16,7 @@ const heroWalls = [
 }));
 ---
 
-<div class="hero-media-wall is-offscreen" aria-hidden="true">
+<div class="hero-media-wall is-offscreen" role="group" aria-label="Hero images">
 	{
 		heroWalls.map((wall) =>
 			wall.columns.map((column, col) => (
@@ -27,20 +27,29 @@ const heroWalls = [
 					data-safe={wall.mode === 'safe' ? '' : undefined}
 				>
 					<div class="hero-media-track">
-						{column.tiles.map((tile) =>
-							tile.kind === 'video' ? (
-								<video
-									data-src={tile.src}
-									muted
-									loop
-									playsinline
-									preload="none"
-									data-poster={tile.poster}
-								></video>
-							) : (
-								<img src={tile.src} alt="" loading="lazy" decoding="async" />
-							)
-						)}
+						{column.tiles.map((tile) => (
+							<button
+								class="media-preview-tile"
+								type="button"
+								data-media-preview={tile.kind === 'video' ? tile.poster : tile.src}
+								aria-label="Enlarge hero image"
+								aria-haspopup="dialog"
+								tabindex="-1"
+							>
+								{tile.kind === 'video' ? (
+									<video
+										data-src={tile.src}
+										muted
+										loop
+										playsinline
+										preload="none"
+										data-poster={tile.poster}
+									></video>
+								) : (
+									<img src={tile.src} alt="" loading="lazy" decoding="async" />
+								)}
+							</button>
+						))}
 					</div>
 				</div>
 			))
@@ -158,14 +167,14 @@ const heroWalls = [
 	.hero-media-wall:not(.is-offscreen) .hero-media-track {
 		will-change: transform;
 	}
-	.hero-media-wall.is-offscreen .hero-media-track {
+	.hero-media-wall.is-offscreen .hero-media-track,
+	.hero-media-track:has(> button:focus-visible) {
 		animation-play-state: paused;
 	}
 	.hero-media-col.reverse .hero-media-track {
 		animation-direction: reverse;
 	}
-	.hero-media-track img,
-	.hero-media-track video {
+	.hero-media-track > button {
 		width: 100%;
 		aspect-ratio: 3 / 4;
 		object-fit: cover;

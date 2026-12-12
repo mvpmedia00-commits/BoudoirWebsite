@@ -5,6 +5,7 @@ import { getStoreItems } from '../lib/store';
 import EntryGate from './EntryGate.astro';
 import HeaderLink from './HeaderLink.astro';
 import PortfolioHero from './PortfolioHero.astro';
+import MediaPreview from './ui/MediaPreview.astro';
 
 // Portfolio and Films place the shared banner around their own introductions.
 const route = Astro.url.pathname.replace(/\/+$/, '') || '/';
@@ -27,6 +28,7 @@ const links = [
 ---
 
 <EntryGate />
+<MediaPreview />
 
 <header class="site-header">
 	<nav class="nav-shell" aria-label="Primary">

@@ -18,7 +18,7 @@ const year = new Date().getFullYear();
 ---
 
 {showStrip && STRIP_MEDIA.length > 0 && (
-	<div class="footer-strip" data-explicit aria-hidden="true">
+	<div class="footer-strip" data-explicit role="group" aria-label="Footer image strip">
 		<div class="footer-strip-track">
 			{[0, 1].map(() => (
 				<div class="footer-strip-loop">
@@ -92,7 +92,8 @@ const year = new Date().getFullYear();
 		border: 1px solid var(--brand-deep);
 		border-radius: 10px;
 	}
-	.footer-strip:hover .footer-strip-track {
+	.footer-strip:hover .footer-strip-track,
+	.footer-strip:has(:global(button:focus-visible)) .footer-strip-track {
 		animation-play-state: paused;
 	}
 	@keyframes footer-strip-scroll {

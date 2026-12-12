@@ -1,0 +1,128 @@
+<dialog class="media-preview" aria-label="Image preview" data-media-preview-dialog>
+	<img alt="" draggable="false" />
+	<button class="media-preview-close" type="button" aria-label="Close image preview" autofocus>×</button>
+</dialog>
+
+<script>
+	const dialog = document.querySelector<HTMLDialogElement>('[data-media-preview-dialog]');
+	const image = dialog?.querySelector('img');
+
+	if (dialog && image) {
+		const tiles = document.querySelectorAll<HTMLButtonElement>('button[data-media-preview]');
+		if ('IntersectionObserver' in window) {
+			const observer = new IntersectionObserver((entries) => {
+				for (const { target, intersectionRatio } of entries) {
+					(target as HTMLButtonElement).tabIndex = intersectionRatio >= 0.25 ? 0 : -1;
+				}
+			}, { threshold: 0.25 });
+			for (const tile of tiles) observer.observe(tile);
+		} else {
+			for (const tile of tiles) tile.removeAttribute('tabindex');
+		}
+
+		let timer: number | undefined;
+		let trigger: HTMLButtonElement | undefined;
+		let previewVersion = 0;
+
+		document.addEventListener('click', (event) => {
+			if (!(event.target instanceof Element) || dialog.open || document.documentElement.classList.contains('entry-open')) return;
+			const tile = event.target.closest<HTMLButtonElement>('button[data-media-preview]');
+			if (!tile || !tile.dataset.mediaPreview) return;
+			const media = tile.querySelector('img, video');
+			if (!media) return;
+
+			const size = tile.getBoundingClientRect();
+			if (!size.width || !size.height) return;
+			trigger = tile;
+			image.src = media instanceof HTMLImageElement ? media.currentSrc || tile.dataset.mediaPreview : tile.dataset.mediaPreview;
+			dialog.style.setProperty('--preview-width', `${size.width * 2.5}px`);
+			dialog.style.setProperty('--preview-height', `${size.height * 2.5}px`);
+			const version = ++previewVersion;
+			window.clearTimeout(timer);
+			dialog.showModal();
+			void image.decode().then(() => {
+				if (dialog.open && version === previewVersion) {
+					timer = window.setTimeout(() => dialog.close(), 5000);
+				}
+			}).catch(() => {
+				if (dialog.open && version === previewVersion) dialog.close();
+			});
+		});
+
+		dialog.addEventListener('click', () => dialog.close());
+		dialog.addEventListener('close', () => {
+			if (dialog.open) return;
+			window.clearTimeout(timer);
+			image.removeAttribute('src');
+			if (trigger?.tabIndex === 0) trigger.focus({ preventScroll: true });
+			trigger = undefined;
+		});
+	}
+</script>
+
+<style is:global>
+	.media-preview-tile {
+		display: block;
+		padding: 0;
+		overflow: hidden;
+	}
+	button[data-media-preview] {
+		cursor: zoom-in;
+	}
+	.media-preview-tile > :is(img, video) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: inherit;
+		border-radius: 0;
+	}
+	button[data-media-preview]:focus-visible {
+		outline: 2px solid var(--brand-strong);
+		outline-offset: -4px;
+	}
+	.media-preview {
+		padding: 0;
+		border: 0;
+		overflow: visible;
+		width: max-content;
+		max-width: calc(100% - 2rem);
+		background: transparent;
+		color: var(--text-primary);
+		cursor: zoom-out;
+	}
+	.media-preview::backdrop {
+		background: rgb(10 8 7 / 75%);
+	}
+	.media-preview img {
+		display: block;
+		width: min(var(--preview-width), 760px, calc(100vw - 2rem));
+		height: auto;
+		max-height: min(var(--preview-height), 75svh);
+		object-fit: contain;
+		background: var(--bg);
+		border: 1px solid var(--brand-strong);
+		border-radius: 10px;
+	}
+	.media-preview-close {
+		position: absolute;
+		top: 0.45rem;
+		right: 0.45rem;
+		width: 44px;
+		height: 44px;
+		border: 1px solid var(--stroke);
+		border-radius: 50%;
+		background: var(--bg);
+		color: inherit;
+		font-size: 1.5rem;
+		cursor: pointer;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.media-preview[open] {
+			animation: media-preview-open 180ms ease-out;
+		}
+	}
+	@keyframes media-preview-open {
+		from { opacity: 0; transform: scale(.94); }
+		to { opacity: 1; transform: scale(1); }
+	}
+</style>
