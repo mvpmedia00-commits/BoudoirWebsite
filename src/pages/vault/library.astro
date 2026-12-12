@@ -13,6 +13,7 @@ if (!hasVaultAccess(Astro.cookies)) {
 	return Astro.redirect('/vault');
 }
 
+Astro.response.headers.set('Cache-Control', 'private, no-store');
 const entries = (await getCollection('vault')).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 ---
 
@@ -25,6 +26,29 @@ const entries = (await getCollection('vault')).sort((a, b) => b.data.pubDate.val
 			noIndex={true}
 		/>
 		<style>
+			.vault-shell {
+				position: relative;
+				isolation: isolate;
+			}
+			.vault-library-background {
+				position: absolute;
+				inset: 0;
+				z-index: -1;
+				display: grid;
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+				opacity: 0.2;
+				pointer-events: none;
+			}
+			.vault-library-background video {
+				width: 100%;
+				height: 100%;
+				min-height: 0;
+				object-fit: cover;
+				object-position: center;
+			}
+			#vault-background-toggle[hidden] {
+				display: none;
+			}
 			.vault-grid {
 				display: grid;
 				grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -79,10 +103,15 @@ const entries = (await getCollection('vault')).sort((a, b) => b.data.pubDate.val
 		<Header />
 		<main>
 			<div id="vault-shell" class="vault-shell">
+				<div class="vault-library-background" aria-hidden="true">
+					<video data-vault-background="/api/vault/background/557" muted loop playsinline preload="none"></video>
+					<video data-vault-background="/api/vault/background/558" muted loop playsinline preload="none"></video>
+				</div>
 				<section class="section-header">
 					<p class="eyebrow">Members Vault</p>
 					<h1>Private Library</h1>
 					<p>Private collections for approved members only.</p>
+					<button id="vault-background-toggle" class="btn btn-ghost" type="button" hidden>Play background videos</button>
 				</section>
 				<section class="vault-grid">
 					{
@@ -109,5 +138,27 @@ const entries = (await getCollection('vault')).sort((a, b) => b.data.pubDate.val
 			</div>
 		</main>
 		<Footer />
+		<script>
+			const toggle = document.querySelector<HTMLButtonElement>('#vault-background-toggle');
+			const videos = [...document.querySelectorAll<HTMLVideoElement>('[data-vault-background]')];
+			const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+			if (toggle && videos.length) {
+				const setPlaying = (playing: boolean) => {
+					toggle.textContent = playing ? 'Pause background videos' : 'Play background videos';
+					for (const video of videos) {
+						if (playing) {
+							if (!video.src && video.dataset.vaultBackground) video.src = video.dataset.vaultBackground;
+							video.play().catch(() => {});
+						} else {
+							video.pause();
+						}
+					}
+				};
+				toggle.hidden = false;
+				toggle.addEventListener('click', () => setPlaying(videos.every((video) => video.paused)));
+				reducedMotion.addEventListener('change', () => setPlaying(!reducedMotion.matches));
+				setPlaying(!reducedMotion.matches);
+			}
+		</script>
 	</body>
 </html>
