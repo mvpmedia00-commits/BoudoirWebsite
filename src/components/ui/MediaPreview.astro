@@ -1,13 +1,15 @@
 <dialog class="media-preview" aria-label="Image preview" data-media-preview-dialog>
 	<img alt="" draggable="false" />
-	<button class="media-preview-close" type="button" aria-label="Close image preview" autofocus>×</button>
+	<video muted playsinline loop preload="none" aria-label="Video preview" hidden></video>
+	<button class="media-preview-close" type="button" aria-label="Close preview" autofocus>×</button>
 </dialog>
 
 <script>
 	const dialog = document.querySelector<HTMLDialogElement>('[data-media-preview-dialog]');
 	const image = dialog?.querySelector('img');
+	const video = dialog?.querySelector('video');
 
-	if (dialog && image) {
+	if (dialog && image && video) {
 		const tiles = document.querySelectorAll<HTMLButtonElement>('button[data-media-preview]');
 		if ('IntersectionObserver' in window) {
 			const observer = new IntersectionObserver((entries) => {
@@ -34,19 +36,38 @@
 			const size = tile.getBoundingClientRect();
 			if (!size.width || !size.height) return;
 			trigger = tile;
-			image.src = media instanceof HTMLImageElement ? media.currentSrc || tile.dataset.mediaPreview : tile.dataset.mediaPreview;
-			dialog.style.setProperty('--preview-width', `${size.width * 2.5}px`);
-			dialog.style.setProperty('--preview-height', `${size.height * 2.5}px`);
+			const poster = tile.dataset.mediaPreview;
+			const source = media instanceof HTMLVideoElement ? media.currentSrc || media.dataset.src : undefined;
+			dialog.style.setProperty('--preview-width', `${size.width * 2}px`);
+			dialog.style.setProperty('--preview-height', `${size.height * 2}px`);
 			const version = ++previewVersion;
 			window.clearTimeout(timer);
+			dialog.setAttribute('aria-label', source ? 'Video preview' : 'Image preview');
 			dialog.showModal();
-			void image.decode().then(() => {
-				if (dialog.open && version === previewVersion) {
-					timer = window.setTimeout(() => dialog.close(), 5000);
-				}
-			}).catch(() => {
-				if (dialog.open && version === previewVersion) dialog.close();
-			});
+			const isCurrent = () => dialog.open && version === previewVersion;
+			const startTimer = () => {
+				if (isCurrent()) timer = window.setTimeout(() => dialog.close(), 5000);
+			};
+			const showImage = () => {
+				if (!isCurrent()) return;
+				video.hidden = true;
+				image.hidden = false;
+				dialog.setAttribute('aria-label', 'Image preview');
+				image.src = media instanceof HTMLImageElement ? media.currentSrc || poster : poster;
+				void image.decode().then(startTimer).catch(() => {
+					if (isCurrent()) dialog.close();
+				});
+			};
+			if (source) {
+				image.hidden = true;
+				video.hidden = false;
+				video.poster = poster;
+				video.muted = true;
+				video.src = source;
+				void video.play().then(startTimer).catch(showImage);
+			} else {
+				showImage();
+			}
 		});
 
 		dialog.addEventListener('click', () => dialog.close());
@@ -54,6 +75,12 @@
 			if (dialog.open) return;
 			window.clearTimeout(timer);
 			image.removeAttribute('src');
+			if (video.hasAttribute('src')) {
+				video.pause();
+				video.removeAttribute('src');
+				video.removeAttribute('poster');
+				video.load();
+			}
 			if (trigger?.tabIndex === 0) trigger.focus({ preventScroll: true });
 			trigger = undefined;
 		});
@@ -93,7 +120,10 @@
 	.media-preview::backdrop {
 		background: rgb(10 8 7 / 75%);
 	}
-	.media-preview img {
+	.media-preview > [hidden] {
+		display: none;
+	}
+	.media-preview > :is(img, video):not([hidden]) {
 		display: block;
 		width: min(var(--preview-width), 760px, calc(100vw - 2rem));
 		height: auto;

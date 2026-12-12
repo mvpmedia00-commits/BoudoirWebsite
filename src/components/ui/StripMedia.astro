@@ -15,7 +15,7 @@ const Tile = preview ? 'button' : 'div';
 <Tile
 	class="media-preview-tile"
 	data-explicit={explicit}
-	{...(preview ? { type: 'button', 'data-media-preview': preview, 'aria-label': 'Enlarge strip image', 'aria-haspopup': 'dialog', tabindex: -1 } : {})}
+	{...(preview ? { type: 'button', 'data-media-preview': preview, 'aria-label': item.kind === 'video' ? 'Play strip video preview' : 'Enlarge strip image', 'aria-haspopup': 'dialog', tabindex: -1 } : {})}
 >
 	{item.kind === 'video' ? (
 		<video

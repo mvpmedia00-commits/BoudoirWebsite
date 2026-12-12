@@ -32,7 +32,7 @@ const heroWalls = [
 								class="media-preview-tile"
 								type="button"
 								data-media-preview={tile.kind === 'video' ? tile.poster : tile.src}
-								aria-label="Enlarge hero image"
+								aria-label={tile.kind === 'video' ? 'Play hero video preview' : 'Enlarge hero image'}
 								aria-haspopup="dialog"
 								tabindex="-1"
 							>
