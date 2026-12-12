@@ -8,16 +8,40 @@ import Footer from '../../components/Footer.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
 import Header from '../../components/Header.astro';
 import { hasVaultAccess } from '../../lib/access';
+import { aiArtCards, aiArtImagePath } from '../../lib/aiArt';
 
 if (!hasVaultAccess(Astro.cookies)) {
 	return Astro.redirect('/vault');
 }
 
 Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 const entries = (await getCollection('vault')).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
-const upcomingCollections = [
+const aiArt = aiArtCards();
+const aiArtCover = aiArt[0];
+const upcomingCollections: {
+	title: string;
+	description: string;
+	href?: string;
+	meta?: string;
+	cover?: string;
+	coverWidth?: number;
+	coverHeight?: number;
+}[] = [
 	{ title: 'ISIS Fashion', description: 'Fashion editorials and styled portraits from ISIS Fashion.' },
-	{ title: 'AI Art', description: 'AI-assisted artwork and visual experiments.' },
+	{
+		title: 'AI Art',
+		description: 'AI-generated artwork for members. Adults only.',
+		href: '/vault/ai-art',
+		meta: `${aiArt.length} images`,
+		...(aiArtCover
+			? {
+					cover: aiArtImagePath(aiArtCover.id, 640),
+					coverWidth: aiArtCover.width,
+					coverHeight: aiArtCover.height
+				}
+			: {})
+	},
 	{ title: 'OnlyFans', description: 'Updates and links for MVP Media’s OnlyFans content.' },
 	{ title: 'Behind the Scenes', description: 'A look at the lighting, sets, and creative direction behind the shoots.' }
 ];
@@ -165,15 +189,39 @@ const upcomingCollections = [
 						))
 					}
 					{
-						upcomingCollections.map(({ title, description }) => (
-							<article class="vault-card">
-								<div class="vault-content">
-									<div class="vault-meta">Coming soon</div>
-									<h2>{title}</h2>
-									<p>{description}</p>
-								</div>
-							</article>
-						))
+						upcomingCollections.map((item) =>
+							item.href ? (
+								<a class="vault-card" href={item.href}>
+									{item.cover && (
+										<img
+											data-explicit
+											src={item.cover}
+											width={item.coverWidth}
+											height={item.coverHeight}
+											alt=""
+											loading="lazy"
+											decoding="async"
+										/>
+									)}
+									<div class="vault-content">
+										<div class="vault-meta">
+											<span>Private</span>
+											<span>{item.meta}</span>
+										</div>
+										<h2>{item.title}</h2>
+										<p>{item.description}</p>
+									</div>
+								</a>
+							) : (
+								<article class="vault-card">
+									<div class="vault-content">
+										<div class="vault-meta">Coming soon</div>
+										<h2>{item.title}</h2>
+										<p>{item.description}</p>
+									</div>
+								</article>
+							)
+						)
 					}
 				</section>
 			</div>
