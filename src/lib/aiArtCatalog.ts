@@ -2,6 +2,7 @@ import { BUNNY_STORAGE_API_KEY } from 'astro:env/server';
 import {
 	AI_ART_FOLDER,
 	AI_ART_IMAGE_PAGE,
+	AI_ART_THUMB_FOLDER,
 	AI_ART_VIDEO_FOLDER,
 	AI_ART_VIDEO_PAGE,
 	aiArtImageCard,
@@ -13,7 +14,7 @@ import {
 	type AiArtVideo,
 	type AiArtVideoCard
 } from './aiArt';
-import { parseAiArtImages, parseAiArtVideos } from './aiArtParse';
+import { parseAiArtImages, parseAiArtPosters, parseAiArtVideos, type AiArtPoster } from './aiArtParse';
 import { publicFailureDetail } from './bunnyUpload';
 
 // The full catalogs live in Bunny storage. They are the allowlists. A warm
@@ -28,6 +29,7 @@ export type AiArtCatalog = {
 	videos: readonly AiArtVideo[];
 	imageById: ReadonlyMap<string, AiArtImage>;
 	videoById: ReadonlyMap<string, AiArtVideo>;
+	posterByVideo: ReadonlyMap<string, AiArtPoster>;
 	complete: boolean;
 };
 
@@ -83,6 +85,14 @@ async function loadImages() {
 	return { images: committedAiArtImages(), source: 'committed' as const };
 }
 
+async function loadPosters() {
+	const raw = await readManifest(`${AI_ART_THUMB_FOLDER}/manifest.json`, 'posters');
+	if (!raw) return new Map<string, AiArtPoster>();
+	const posters = parseAiArtPosters(raw);
+	if (posters.size === 0) console.error('ai art manifest posters had no usable files');
+	return posters;
+}
+
 async function loadVideos() {
 	const raw = await readManifest(`${AI_ART_VIDEO_FOLDER}/manifest.json`, 'videos');
 	if (!raw) return { videos: [] as AiArtVideo[], source: 'missing' as const };
@@ -92,12 +102,13 @@ async function loadVideos() {
 }
 
 async function buildCatalog(): Promise<AiArtCatalog> {
-	const [imagesResult, videosResult] = await Promise.all([loadImages(), loadVideos()]);
+	const [imagesResult, videosResult, posters] = await Promise.all([loadImages(), loadVideos(), loadPosters()]);
 	const catalog: AiArtCatalog = {
 		images: imagesResult.images,
 		videos: videosResult.videos,
 		imageById: indexById(imagesResult.images),
 		videoById: indexById(videosResult.videos),
+		posterByVideo: posters,
 		complete: imagesResult.source === 'all' && videosResult.source === 'bunny' && videosResult.videos.length > 0
 	};
 	console.error(
@@ -140,6 +151,8 @@ export async function aiArtVideoPage(offset: number): Promise<{ total: number; o
 		total: catalog.videos.length,
 		offset: start,
 		complete: catalog.complete,
-		items: catalog.videos.slice(start, start + AI_ART_VIDEO_PAGE).map((item) => aiArtVideoCard(item, catalog.videos.length))
+		items: catalog.videos.slice(start, start + AI_ART_VIDEO_PAGE).map((item) =>
+			aiArtVideoCard(item, catalog.videos.length, catalog.posterByVideo.get(item.filename))
+		)
 	};
 }
