@@ -47,41 +47,66 @@ const imageURL = typeof image === 'string' ? image : image.src;
      the page never flashes the wrong state. -->
 <script is:inline define:vars={{ explicitDefault: EXPLICIT_DEFAULT, explicitKey: EXPLICIT_PREF_KEY }}>
 	// html.explicit shows [data-explicit] media; without it, [data-safe] (PG-13) media shows instead.
-	// The choice is saved in several places, because Safari (and some privacy settings) can block
-	// localStorage: a ?explicit= address parameter (last-resort fallback), localStorage, sessionStorage,
-	// then a cookie.
-	var explicitOn = explicitDefault;
-	var savedMode = null;
-	try {
-		var fromUrl = new URLSearchParams(location.search).get('explicit');
-		if (fromUrl === 'on' || fromUrl === 'off') savedMode = fromUrl;
-	} catch (e) {}
-	if (!savedMode) try {
-		var fromLocal = localStorage.getItem(explicitKey);
-		if (fromLocal === 'on' || fromLocal === 'off') savedMode = fromLocal;
-	} catch (e) {}
-	if (!savedMode) try {
-		var fromSession = sessionStorage.getItem(explicitKey);
-		if (fromSession === 'on' || fromSession === 'off') savedMode = fromSession;
-	} catch (e) {}
-	if (!savedMode) try {
-		var fromCookie = document.cookie.match(new RegExp('(?:^|; )' + explicitKey + '=(on|off)'));
-		if (fromCookie) savedMode = fromCookie[1];
-	} catch (e) {}
-	if (savedMode) explicitOn = savedMode === 'on';
-	document.documentElement.classList.toggle('explicit', explicitOn);
-
-	// Entry screen (EntryGate.astro): skip it when the visitor already confirmed 18+ and has
-	// already seen the loading screen during this visit.
-	var ageOk = false;
+	var root = document.documentElement;
+	var cookieSuffix = '; path=/; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+	var readMode = function () {
+		try {
+			var local = localStorage.getItem(explicitKey);
+			if (local === 'on' || local === 'off') return local;
+		} catch (e) {}
+		try {
+			var session = sessionStorage.getItem(explicitKey);
+			if (session === 'on' || session === 'off') return session;
+		} catch (e) {}
+		try {
+			var cookie = document.cookie.match(new RegExp('(?:^|; )' + explicitKey + '=(on|off)(?:;|$)'));
+			if (cookie) return cookie[1];
+		} catch (e) {}
+		return null;
+	};
+	var readAge = function () {
+		try {
+			if (localStorage.getItem('ageVerified') === 'true' || localStorage.getItem('age_gate_ack_v1') === 'true') return true;
+		} catch (e) {}
+		try {
+			if (sessionStorage.getItem('age_gate_ack_v1') === 'true') return true;
+		} catch (e) {}
+		try { return /(?:^|; )mvp_adult_access=granted(?:;|$)/.test(document.cookie); } catch (e) { return false; }
+	};
+	var ageOk = readAge();
 	var entered = false;
 	try {
-		ageOk = localStorage.getItem('ageVerified') === 'true' || localStorage.getItem('age_gate_ack_v1') === 'true';
 		entered = sessionStorage.getItem('mvp_entered') === '1';
 	} catch (e) {}
-	if (!ageOk) ageOk = document.cookie.indexOf('mvp_adult_access=granted') !== -1;
-	if (ageOk) document.documentElement.classList.add('age-confirmed');
-	if (ageOk && entered) document.documentElement.classList.add('entry-skip');
+	var savedMode = readMode();
+	if (ageOk) root.classList.add('age-confirmed');
+	if (ageOk && savedMode) {
+		root.classList.add('entry-ready');
+		if (entered) root.classList.add('entry-skip');
+	}
+	root.classList.toggle('explicit', ageOk && (savedMode ? savedMode === 'on' : explicitDefault));
+
+	window.mvpSetExplicit = function (value, entering) {
+		var mode = value ? 'on' : 'off';
+		try { localStorage.setItem(explicitKey, mode); } catch (e) {}
+		try { sessionStorage.setItem(explicitKey, mode); } catch (e) {}
+		try { document.cookie = explicitKey + '=' + mode + cookieSuffix + '; max-age=31536000'; } catch (e) {}
+
+		var saved = readMode() === mode;
+		var url = new URL(location.href);
+		url.searchParams.delete('explicit');
+
+		// Storage can be disabled. Apply this page's choice directly when a reload would reopen the gate.
+		if (!saved || (entering && !readAge())) {
+			history.replaceState(history.state, '', url);
+			root.classList.toggle('explicit', value);
+			document.dispatchEvent(new Event('mvp-modechange'));
+			return false;
+		}
+		if (url.href === location.href) location.reload();
+		else location.replace(url.href);
+		return true;
+	};
 </script>
 
 <!-- Font preloads -->

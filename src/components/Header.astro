@@ -1,6 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
-import { EXPLICIT_PREF_KEY, SITE_TITLE } from '../consts';
+import { SITE_TITLE } from '../consts';
 import { getStoreItems } from '../lib/store';
 import EntryGate from './EntryGate.astro';
 import HeaderLink from './HeaderLink.astro';
@@ -66,65 +66,35 @@ const links = [
 
 {showPortfolioHero && <PortfolioHero />}
 
-<script define:vars={{ explicitKey: EXPLICIT_PREF_KEY }}>
-	// Explicit switch: Off = PG-13 version, On = everything. BaseHead.astro sets html.explicit before
-	// paint. Changing mode reloads the page so the right photos and videos load from the start.
-	const root = document.documentElement;
-	const modeSwitch = document.querySelector('[data-blur-switch]');
-	const modeState = document.querySelector('[data-blur-state]');
-	const on = root.classList.contains('explicit');
-	modeSwitch?.setAttribute('aria-checked', String(on));
-	if (modeState) modeState.textContent = on ? 'On' : 'Off';
-
-	// Saves the choice everywhere it can (Safari can block localStorage), then reloads. If nothing could
-	// be saved, the choice rides along in the address (?explicit=on) so the switch still works.
-	const setExplicit = (value) => {
-		const mode = value ? 'on' : 'off';
-		try { localStorage.setItem(explicitKey, mode); } catch (e) {}
-		try { sessionStorage.setItem(explicitKey, mode); } catch (e) {}
-		try { document.cookie = `${explicitKey}=${mode}; path=/; max-age=31536000; samesite=lax`; } catch (e) {}
-		const saved = () => {
-			try { if (localStorage.getItem(explicitKey) === mode) return true; } catch (e) {}
-			try { if (sessionStorage.getItem(explicitKey) === mode) return true; } catch (e) {}
-			try { return document.cookie.indexOf(`${explicitKey}=${mode}`) !== -1; } catch (e) { return false; }
-		};
-		root.classList.toggle('explicit', value);
-		const url = new URL(location.href);
-		if (saved()) url.searchParams.delete('explicit');
-		else url.searchParams.set('explicit', mode);
-		if (url.href === location.href) location.reload();
-		else location.replace(url.href);
-	};
-	modeSwitch?.addEventListener('click', () => setExplicit(!root.classList.contains('explicit')));
-	// "Turn on Explicit" buttons on PG-13 stand-ins (ExplicitLock.astro).
-	document.addEventListener('click', (event) => {
-		if (event.target instanceof Element && event.target.closest('[data-explicit-on]')) setExplicit(true);
-	});
-	// This script runs before the page body exists, so media setup waits for it.
-	document.addEventListener('DOMContentLoaded', () => {
-		// Last-resort mode (storage blocked): keep ?explicit= on the site's own links so the choice
-		// survives moving between pages.
-		const forced = new URLSearchParams(location.search).get('explicit');
-		if (forced === 'on' || forced === 'off') {
-			document.querySelectorAll('a[href]').forEach((link) => {
-				const target = new URL(link.href, location.href);
-				if (target.origin !== location.origin || target.hash && target.pathname === location.pathname) return;
-				target.searchParams.set('explicit', forced);
-				link.href = target.href;
-			});
-		}
-		// Video preview frames are fetched even for hidden videos, so they are stored as data-poster and
-		// applied only to videos on show in the current mode (and current screen layout).
-		document.querySelectorAll('video[data-poster]').forEach((video) => {
-			if (video.getClientRects().length) video.setAttribute('poster', video.getAttribute('data-poster'));
+<script is:inline>
+	(function () {
+		const root = document.documentElement;
+		const modeSwitch = document.querySelector('[data-blur-switch]');
+		const modeState = document.querySelector('[data-blur-state]');
+		modeSwitch?.addEventListener('click', () => window.mvpSetExplicit(!root.classList.contains('explicit')));
+		// "Turn on Explicit" buttons on PG-13 stand-ins (ExplicitLock.astro).
+		document.addEventListener('click', (event) => {
+			if (event.target instanceof Element && event.target.closest('[data-explicit-on]')) window.mvpSetExplicit(true);
 		});
-		// Iframes (films) that may contain nudity load only in Explicit mode.
-		if (on) {
-			document.querySelectorAll('iframe[data-explicit-src]').forEach((frame) => {
-				frame.setAttribute('src', frame.getAttribute('data-explicit-src'));
+		const updateMediaMode = () => {
+			const on = root.classList.contains('explicit');
+			modeSwitch?.setAttribute('aria-checked', String(on));
+			if (modeState) modeState.textContent = on ? 'On' : 'Off';
+			// Video preview frames are fetched even for hidden videos, so they are stored as data-poster and
+			// applied only to videos on show in the current mode (and current screen layout).
+			document.querySelectorAll('video[data-poster]').forEach((video) => {
+				if (video.getClientRects().length) video.setAttribute('poster', video.getAttribute('data-poster'));
 			});
-		}
-	});
+			// Iframes (films) that may contain nudity load only in Explicit mode.
+			document.querySelectorAll('iframe[data-explicit-src]').forEach((frame) => {
+				const src = frame.getAttribute('data-explicit-src');
+				if (on && frame.getAttribute('src') !== src) frame.setAttribute('src', src);
+				if (!on) frame.removeAttribute('src');
+			});
+		};
+		document.addEventListener('DOMContentLoaded', updateMediaMode);
+		document.addEventListener('mvp-modechange', updateMediaMode);
+	})();
 </script>
 
 <script>
