@@ -433,9 +433,8 @@ const homeSchema = {
 		inset: 0;
 		pointer-events: none;
 		background:
-			radial-gradient(circle at 20% 0%, #bd879020, transparent 55%),
-			radial-gradient(circle at 80% 100%, #d1a16b18, transparent 55%);
-		mix-blend-mode: soft-light;
+			radial-gradient(circle at 20% 0%, #bd879014, transparent 55%),
+			radial-gradient(circle at 80% 100%, #d1a16b10, transparent 55%);
 	}
 	.hero {
 		position: relative;
@@ -462,7 +461,6 @@ const homeSchema = {
 		position: absolute;
 		width: 44rem;
 		height: 44rem;
-		filter: blur(70px);
 		pointer-events: none;
 		border-radius: 999px;
 		z-index: 1;
@@ -470,12 +468,12 @@ const homeSchema = {
 	.hero-glow-left {
 		left: -18rem;
 		top: -18rem;
-		background: #bd879027;
+		background: radial-gradient(circle closest-side, #bd879027 45%, transparent);
 	}
 	.hero-glow-right {
 		right: -16rem;
 		bottom: -20rem;
-		background: #d1a16b24;
+		background: radial-gradient(circle closest-side, #d1a16b24 45%, transparent);
 	}
 	.hero-content-wrap {
 		position: relative;
