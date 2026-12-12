@@ -6,7 +6,7 @@ import PortfolioHero from '../components/PortfolioHero.astro';
 import { SITE_TITLE } from '../consts';
 import ExplicitLock from '../components/ui/ExplicitLock.astro';
 import StripMedia from '../components/ui/StripMedia.astro';
-import { ARTISTIC_FILM_STRIP, BOUDOIR_FILM_STRIP, SITE_MEDIA, STRIP_MEDIA, type StripItem } from '../data/siteMedia';
+import { ARTISTIC_FILM_STRIP, BOUDOIR_FILM_STRIP, FEATURED_REEL_VIDEO, SITE_MEDIA, STRIP_MEDIA, type StripItem } from '../data/siteMedia';
 
 
 // Google Drive's embeddable player for a file ID. The file must be shared as "Anyone with the link".
@@ -179,9 +179,9 @@ const filmsSchema = {
 						</div>
 						<div class="film-frame">
 							<video
-								src="/media/films/boudoir-sfw-reel.mp4"
+								src={FEATURED_REEL_VIDEO}
 								poster="/media/films/boudoir-sfw-reel-poster.webp"
-								controls playsinline preload="metadata"
+								controls playsinline preload="none"
 								aria-label="MVP Media featured boudoir reel"
 							></video>
 						</div>

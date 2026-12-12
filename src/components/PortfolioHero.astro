@@ -1,4 +1,5 @@
 ---
+import { INTRO_VIDEO } from '../data/siteMedia';
 import '../styles/intro-banner.css';
 ---
 
@@ -6,7 +7,7 @@ import '../styles/intro-banner.css';
 	<div class="intro-banner-media">
 		<video
 			id="portfolio-hero-video"
-			src="/media/hero/mvp-media-intro.mp4"
+			src={INTRO_VIDEO}
 			poster="/media/hero/mvp-media-intro-poster.webp"
 			width="1248" height="704" muted loop playsinline controls preload="none"
 			aria-label="MVP Media studio introduction"

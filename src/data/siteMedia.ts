@@ -18,6 +18,8 @@ export const SITE_MEDIA = {
 const BUNNY_PHOTOS = 'https://boudoir123mvp.b-cdn.net';
 /** Bunny storage pull zone that holds uploaded photos and homepage videos. */
 export const BUNNY_STORAGE_ORIGIN = BUNNY_PHOTOS;
+export const INTRO_VIDEO = `${BUNNY_PHOTOS}/mvp-media-intro-web-v2-20261212.mp4`;
+export const FEATURED_REEL_VIDEO = `${BUNNY_PHOTOS}/boudoir-sfw-reel-web-v2-20261212.mp4`;
 const photo = (file: string, width = 1200) => `${BUNNY_PHOTOS}/${file}?width=${width}`;
 
 /**
@@ -26,16 +28,15 @@ const photo = (file: string, width = 1200) => `${BUNNY_PHOTOS}/${file}?width=${w
  * hero-<code>.mp4 and hero-<code>.jpg to the root of the storage zone.
  */
 type Clip = { src: string; poster: string };
-const clip = (code: string): Clip =>
-	code === 'nejhyj'
-		? {
-				src: 'https://boudoir123mvp.b-cdn.net/hero-nejhyj.MP4',
-				poster: 'https://boudoir123mvp.b-cdn.net/hero-nejhyj.JPEG'
-			}
-		: {
-				src: `${BUNNY_PHOTOS}/hero-${code}.mp4`,
-				poster: `${BUNNY_PHOTOS}/hero-${code.replace(/-lite$/, '')}.jpg`
-			};
+const clip = (code: string): Clip => {
+	const source = code === 'nejhyj' ? 'hero-nejhyj-web-v3-20261212.mp4' : `hero-${code}.mp4`;
+	const posters: Record<string, string> = {
+		nejhyj: 'hero-nejhyj.JPEG',
+		'4635-web-lite': 'hero-4635-web-web-v2-20261212.webp'
+	};
+	const poster = posters[code] ?? `hero-${code.replace(/-lite$/, '')}.jpg`;
+	return { src: `${BUNNY_PHOTOS}/${source}`, poster: `${BUNNY_PHOTOS}/${poster}` };
+};
 
 /** Hero wall: four scrolling columns; reverse columns scroll upward. All clips are 18+. */
 export const HERO_COLUMNS: { reverse?: boolean; clips: Clip[] }[] = [

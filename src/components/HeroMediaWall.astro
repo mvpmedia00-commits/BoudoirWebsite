@@ -16,7 +16,7 @@ const heroWalls = [
 }));
 ---
 
-<div class="hero-media-wall" aria-hidden="true">
+<div class="hero-media-wall is-offscreen" aria-hidden="true">
 	{
 		heroWalls.map((wall) =>
 			wall.columns.map((column, col) => (
@@ -59,19 +59,19 @@ const heroWalls = [
 		const titleVideo = document.querySelector<HTMLVideoElement>('[data-hero-title-video]');
 		const visibility = new Map<HTMLVideoElement, number>();
 		const playing = new Set<HTMLVideoElement>();
+		const root = document.documentElement;
 		let heroVisible = false;
 
 		const updatePlayback = () => {
-			const offscreen = !heroVisible || document.hidden;
+			const offscreen = !heroVisible || document.hidden || root.classList.contains('entry-open');
 			const stillsOnly = reducedMotion.matches || connection?.saveData === true ||
 				['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '');
 			heroWall.classList.toggle('is-offscreen', offscreen);
 			const active = new Set<HTMLVideoElement>();
 
-			const root = document.documentElement;
 			const titleSrc = root.classList.contains('explicit') ? titleVideo?.dataset.explicitSrc : titleVideo?.dataset.safeSrc;
 			const canPlayTitle = Boolean(titleSrc) && !offscreen && !stillsOnly && !phone.matches &&
-				root.classList.contains('age-confirmed') && !root.classList.contains('entry-open');
+				root.classList.contains('age-confirmed');
 
 			if (!offscreen && !stillsOnly) {
 				if (phone.matches) {
@@ -82,9 +82,10 @@ const heroWalls = [
 					}
 					if (best) active.add(best);
 				} else {
-					for (const [video, ratio] of visibility) {
-						if (ratio > 0) active.add(video);
-					}
+					const priority = (video: HTMLVideoElement, ratio: number) => ratio + (playing.has(video) ? 0.15 : 0);
+					const visible = [...visibility].filter(([, ratio]) => ratio >= 0.15);
+					visible.sort(([a, aRatio], [b, bRatio]) => priority(b, bRatio) - priority(a, aRatio));
+					for (const [video] of visible.slice(0, 2)) active.add(video);
 				}
 			}
 
@@ -114,7 +115,7 @@ const heroWalls = [
 		if ('IntersectionObserver' in window) {
 			const observer = new IntersectionObserver((entries) => {
 				for (const entry of entries) {
-					if (entry.target === heroWall) heroVisible = entry.isIntersecting;
+					if (entry.target === heroWall) heroVisible = entry.intersectionRatio >= 0.15;
 					else if (entry.target instanceof HTMLVideoElement) {
 						visibility.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0);
 					}
@@ -144,6 +145,7 @@ const heroWalls = [
 	}
 	.hero-media-col {
 		overflow: hidden;
+		contain: paint;
 		border-radius: 0;
 		border: 0;
 		background: transparent;
@@ -154,8 +156,9 @@ const heroWalls = [
 		gap: 0.5rem;
 		padding: 0.5rem;
 		animation: hero-vertical 22s linear infinite;
+	}
+	.hero-media-wall:not(.is-offscreen) .hero-media-track {
 		will-change: transform;
-		transform: translateZ(0);
 	}
 	.hero-media-wall.is-offscreen .hero-media-track {
 		animation-play-state: paused;
