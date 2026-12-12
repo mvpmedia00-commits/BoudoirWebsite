@@ -47,7 +47,13 @@ function readFilename(entry: unknown) {
 	if (trimmed.includes('..') || trimmed.includes('\\')) return undefined;
 	if (!trimmed.includes('/')) return trimmed;
 	const parts = trimmed.split('/');
-	if (parts.length === 2 && (parts[0] === 'grok-imagine' || parts[0] === 'grok-imagine-videos') && parts[1]) return parts[1];
+	if (
+		parts.length === 2 &&
+		(parts[0] === 'grok-imagine' || parts[0] === 'grok-imagine-videos' || parts[0] === 'grok-imagine-video-thumbs') &&
+		parts[1]
+	) {
+		return parts[1];
+	}
 	return undefined;
 }
 
@@ -91,4 +97,58 @@ export function parseAiArtVideos(raw: unknown): AiArtVideo[] {
 		const size = readPositiveInt(item?.size ?? item?.bytes ?? item?.length, Number.MAX_SAFE_INTEGER);
 		return [{ id: aiArtEntryId('video', index, filename), index, filename, size }];
 	});
+}
+
+export type AiArtPoster = {
+	filename: string;
+	width: number;
+	height: number;
+};
+
+/** `<basename>.jpg` beside each video, including names that contain spaces. */
+export function posterFilenameFor(videoFilename: string) {
+	const thumb = videoFilename.replace(/\.mp4$/i, '') + '.jpg';
+	return safeMediaName(thumb, 'image') ? thumb : undefined;
+}
+
+function addPoster(map: Map<string, AiArtPoster>, entry: unknown, key?: string) {
+	const item = record(entry);
+	let videoName = key && /\.mp4$/i.test(key) ? key : undefined;
+	let thumbName: string | undefined;
+	let width = 0;
+	let height = 0;
+	if (typeof entry === 'string') thumbName = readFilename({ filename: entry });
+	if (item) {
+		const videoRaw = item.video ?? item.videoFilename ?? item.source ?? item.mp4;
+		if (typeof videoRaw === 'string') videoName = readFilename({ filename: videoRaw });
+		const thumbRaw = item.thumb ?? item.poster ?? item.thumbFilename ?? item.image ?? item.jpg;
+		if (typeof thumbRaw === 'string') thumbName = readFilename({ filename: thumbRaw });
+		if (typeof item.filename === 'string') {
+			if (/\.mp4$/i.test(item.filename)) videoName = readFilename(item);
+			else if (/\.jpe?g$/i.test(item.filename)) thumbName = readFilename(item);
+		}
+		width = readPositiveInt(item.width, 8000);
+		height = readPositiveInt(item.height, 8000);
+	}
+	if (!videoName || !safeMediaName(videoName, 'video')) return;
+	thumbName = thumbName && safeMediaName(thumbName, 'image') ? thumbName : posterFilenameFor(videoName);
+	if (!thumbName) return;
+	map.set(videoName, { filename: thumbName, width: width || 480, height: height || 270 });
+}
+
+/** Video filename → poster file. Duplicate video names share one still; every row still renders. */
+export function parseAiArtPosters(raw: unknown) {
+	const map = new Map<string, AiArtPoster>();
+	const list = entryList(raw, ['posters', 'thumbs', 'files', 'items', 'mappings']);
+	if (list.length) {
+		for (const entry of list) addPoster(map, entry);
+		return map;
+	}
+	const item = record(raw);
+	if (!item) return map;
+	for (const [key, value] of Object.entries(item)) {
+		if (key === 'zone' || key === 'folder' || key === 'count' || key === 'generated') continue;
+		if (/\.mp4$/i.test(key)) addPoster(map, value, key);
+	}
+	return map;
 }

@@ -1,14 +1,17 @@
 import manifest from '../data/grokImagineManifest.json';
 import { storageEndpoint } from './bunnyUpload';
-import { parseAiArtImages, safeMediaName, type AiArtImage, type AiArtVideo } from './aiArtParse';
+import { parseAiArtImages, safeMediaName, type AiArtImage, type AiArtPoster, type AiArtVideo } from './aiArtParse';
 
 export {
 	aiArtEntryId,
 	parseAiArtImages,
+	parseAiArtPosters,
 	parseAiArtVideos,
+	posterFilenameFor,
 	safeMediaName,
 	type AiArtImage,
 	type AiArtKind,
+	type AiArtPoster,
 	type AiArtVideo
 } from './aiArtParse';
 
@@ -17,14 +20,15 @@ export {
 
 export const AI_ART_WIDTHS = [320, 640, 960, 1440] as const;
 export const AI_ART_IMAGE_PAGE = 36;
-export const AI_ART_VIDEO_PAGE = 12;
+export const AI_ART_VIDEO_PAGE = 36;
 export const AI_ART_ZONE = 'boudoir123mvp';
 export const AI_ART_REGION = 'ny';
 export const AI_ART_FOLDER = 'grok-imagine';
 export const AI_ART_VIDEO_FOLDER = 'grok-imagine-videos';
+export const AI_ART_THUMB_FOLDER = 'grok-imagine-video-thumbs';
 
 const ID = /^[0-9a-f]{64}$/;
-const OBJECT_PATH = /^(grok-imagine|grok-imagine-videos)\/([^/]+)$/;
+const OBJECT_PATH = /^(grok-imagine|grok-imagine-videos|grok-imagine-video-thumbs)\/([^/]+)$/;
 const PREVIEW_WIDTHS = [320, 640, 960] as const;
 const LIGHTBOX_WIDTH = 1440;
 
@@ -42,6 +46,9 @@ export type AiArtVideoCard = {
 	id: string;
 	label: string;
 	src: string;
+	poster: string;
+	width: number;
+	height: number;
 	size: number;
 };
 
@@ -69,6 +76,11 @@ export function aiArtVideoPath(id: string) {
 	return `/api/vault/ai-art/video/${id}`;
 }
 
+export function aiArtPosterPath(id: string) {
+	if (!isAiArtId(id)) throw new Error('AI art poster is not in the allowlist');
+	return `/api/vault/ai-art/video-poster/${id}`;
+}
+
 export function aiArtImageCard(item: AiArtImage, total: number): AiArtCard {
 	const known = item.width > 0;
 	const previews = (known ? PREVIEW_WIDTHS.filter((width) => width <= item.width) : [...PREVIEW_WIDTHS]).slice();
@@ -85,11 +97,14 @@ export function aiArtImageCard(item: AiArtImage, total: number): AiArtCard {
 	};
 }
 
-export function aiArtVideoCard(item: AiArtVideo, total: number): AiArtVideoCard {
+export function aiArtVideoCard(item: AiArtVideo, total: number, poster?: AiArtPoster): AiArtVideoCard {
 	return {
 		id: item.id,
 		label: `AI video ${item.index + 1} of ${total}`,
 		src: aiArtVideoPath(item.id),
+		poster: aiArtPosterPath(item.id),
+		width: poster?.width || 480,
+		height: poster?.height || 270,
 		size: item.size
 	};
 }
