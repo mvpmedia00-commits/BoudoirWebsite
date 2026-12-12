@@ -159,11 +159,16 @@ const categories = [...new Set(items.map((item) => item.data.category))];
 	.card:hover :global(.cover img) {
 		transform: scale(1.04);
 	}
-	.issue-thumbnail :global(.cover) {
-		aspect-ratio: 2 / 3;
+	.issue-thumbnail :global(.cover:has(img)) {
+		aspect-ratio: auto;
 	}
 	.issue-thumbnail :global(.cover img) {
-		object-fit: contain;
+		display: block;
+		height: auto;
+		aspect-ratio: auto 2 / 3;
+	}
+	.issue-thumbnail [data-explicit] :global(.cover img) {
+		aspect-ratio: auto 1546 / 2000;
 	}
 	.card:hover .issue-thumbnail :global(.cover img) {
 		transform: none;
