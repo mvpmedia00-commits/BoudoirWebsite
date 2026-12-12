@@ -6,6 +6,8 @@ category: Magazine
 mature: true
 status: coming-soon
 image: https://boudoir123mvp.b-cdn.net/issue-01-page-001.webp
+safeThumbnail: /images/mvp-media-magazine-angel-issue-sfw.webp
+explicitThumbnail: https://boudoir123mvp.b-cdn.net/portfolio-2026-11/original/nsfw/nsfw-23.jpg?width=1200
 previewVideo: https://boudoir123mvp.b-cdn.net/beyond-the-frame-issue-01.mp4
 preview:
   - src: https://boudoir123mvp.b-cdn.net/issue-01-page-001.webp

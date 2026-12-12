@@ -1,11 +1,16 @@
 ---
+export const prerender = false;
+
 import BaseHead from '../../components/BaseHead.astro';
 import Footer from '../../components/Footer.astro';
 import Header from '../../components/Header.astro';
 import ProductCover from '../../components/store/ProductCover.astro';
 import { SITE_TITLE } from '../../consts';
+import { hasAdultAccess } from '../../lib/access';
 import { buyableOptions, getStoreItems, priceLabel } from '../../lib/store';
 
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const canViewAdultThumbnails = hasAdultAccess(Astro.cookies);
 const items = await getStoreItems();
 if (items.length === 0) {
 	return Astro.redirect('/');
@@ -43,14 +48,21 @@ const categories = [...new Set(items.map((item) => item.data.category))];
 				{items.map((item) => {
 					const price = priceLabel(item);
 					const buyable = buyableOptions(item).length > 0;
+					const { title, subtitle, mature, image, safeThumbnail } = item.data;
+					const explicitThumbnail = canViewAdultThumbnails ? item.data.explicitThumbnail : undefined;
 					return (
 						<li data-category={item.data.category}>
 							<a class="card" href={`/store/${item.id}`}>
-								<ProductCover
-									title={item.data.title}
-									subtitle={item.data.subtitle}
-									image={item.data.mature ? undefined : item.data.image}
-								/>
+								<div class:list={{ 'issue-thumbnail': safeThumbnail }}>
+									<div data-safe={explicitThumbnail ? true : undefined}>
+										<ProductCover title={title} subtitle={subtitle} image={safeThumbnail ?? (mature ? undefined : image)} />
+									</div>
+									{explicitThumbnail && (
+										<div data-explicit>
+											<ProductCover title={title} subtitle={subtitle} image={explicitThumbnail} />
+										</div>
+									)}
+								</div>
 								<div class="card-body">
 									<div class="tags">
 										<span>{item.data.category}</span>
@@ -146,6 +158,15 @@ const categories = [...new Set(items.map((item) => item.data.category))];
 	}
 	.card:hover :global(.cover img) {
 		transform: scale(1.04);
+	}
+	.issue-thumbnail :global(.cover) {
+		aspect-ratio: 2 / 3;
+	}
+	.issue-thumbnail :global(.cover img) {
+		object-fit: contain;
+	}
+	.card:hover .issue-thumbnail :global(.cover img) {
+		transform: none;
 	}
 	.card-body {
 		padding: 0.9rem 0.1rem 0;

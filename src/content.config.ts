@@ -45,6 +45,9 @@ const store = defineCollection({
 		category: z.string().default('Shop'),
 		/** Main image URL; leave out to show a styled title card instead. */
 		image: z.string().url().optional(),
+		/** Optional storefront thumbnails for the two viewing modes. */
+		safeThumbnail: z.string().url().or(z.string().startsWith('/images/')).optional(),
+		explicitThumbnail: z.string().url().optional(),
 		/** Extra image URLs shown under the main image. */
 		gallery: z.array(z.string().url()).default([]),
 		/** Optional user-controlled video preview on the product page. */
