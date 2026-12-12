@@ -1,23 +1,32 @@
 import manifest from '../data/grokImagineManifest.json';
+import { storageEndpoint } from './bunnyUpload';
+import { parseAiArtImages, safeMediaName, type AiArtImage, type AiArtVideo } from './aiArtParse';
+
+export {
+	aiArtEntryId,
+	parseAiArtImages,
+	parseAiArtVideos,
+	safeMediaName,
+	type AiArtImage,
+	type AiArtKind,
+	type AiArtVideo
+} from './aiArtParse';
 
 // Members-only AI art. The browser receives same-origin proxy paths, never a
 // storage hostname, an API key, or a public pull-zone URL.
 
 export const AI_ART_WIDTHS = [320, 640, 960, 1440] as const;
+export const AI_ART_IMAGE_PAGE = 36;
+export const AI_ART_VIDEO_PAGE = 12;
 export const AI_ART_ZONE = 'boudoir123mvp';
 export const AI_ART_REGION = 'ny';
 export const AI_ART_FOLDER = 'grok-imagine';
+export const AI_ART_VIDEO_FOLDER = 'grok-imagine-videos';
 
-const FILENAME =
-	/^(?:grok-image-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg|imagine-[0-9a-f]{8}(?: \(\d{1,2}\))?\.(?:jpg|png))$/;
-const SHA = /^[0-9a-f]{64}$/;
-
-export type AiArtItem = {
-	filename: string;
-	width: number;
-	height: number;
-	sha256: string;
-};
+const ID = /^[0-9a-f]{64}$/;
+const OBJECT_PATH = /^(grok-imagine|grok-imagine-videos)\/([^/]+)$/;
+const PREVIEW_WIDTHS = [320, 640, 960] as const;
+const LIGHTBOX_WIDTH = 1440;
 
 export type AiArtCard = {
 	id: string;
@@ -29,75 +38,82 @@ export type AiArtCard = {
 	full: string;
 };
 
-type Manifest = {
-	zone?: unknown;
-	folder?: unknown;
-	images?: unknown;
+export type AiArtVideoCard = {
+	id: string;
+	label: string;
+	src: string;
+	size: number;
 };
 
-export function loadAiArtManifest(raw: Manifest): readonly AiArtItem[] {
-	const folder = typeof raw.folder === 'string' ? raw.folder.replace(/\/$/, '') : '';
-	if (raw.zone !== AI_ART_ZONE || folder !== AI_ART_FOLDER || !Array.isArray(raw.images)) {
-		throw new Error('AI art manifest is invalid');
-	}
-	const seen = new Set<string>();
-	return raw.images.map((entry, index) => {
-		if (!entry || typeof entry !== 'object') throw new Error(`AI art manifest entry ${index} is invalid`);
-		const item = entry as Partial<AiArtItem>;
-		if (typeof item.filename !== 'string' || !FILENAME.test(item.filename)) {
-			throw new Error(`AI art manifest entry ${index} is invalid`);
-		}
-		if (typeof item.sha256 !== 'string' || !SHA.test(item.sha256)) {
-			throw new Error(`AI art manifest entry ${index} is invalid`);
-		}
-		if (!Number.isInteger(item.width) || !Number.isInteger(item.height) || item.width! < 1 || item.height! < 1 || item.width! > 8000 || item.height! > 8000) {
-			throw new Error(`AI art manifest entry ${index} is invalid`);
-		}
-		if (seen.has(item.filename) || seen.has(item.sha256)) throw new Error(`AI art manifest entry ${index} is invalid`);
-		seen.add(item.filename);
-		seen.add(item.sha256);
-		return { filename: item.filename, width: item.width!, height: item.height!, sha256: item.sha256 };
-	});
-}
-
-const items = loadAiArtManifest(manifest);
-const byId = new Map(items.map((item) => [item.sha256, item]));
-
-export function listAiArt() {
-	return items;
-}
-
-export function aiArtById(id: string | undefined) {
-	if (!id || !SHA.test(id)) return undefined;
-	return byId.get(id);
+export function isAiArtId(id: string | undefined): id is string {
+	return typeof id === 'string' && ID.test(id);
 }
 
 export function aiArtWidth(value: string | undefined) {
 	return AI_ART_WIDTHS.find((width) => String(width) === value);
 }
 
+export function committedAiArtImages() {
+	return parseAiArtImages(manifest);
+}
+
 export function aiArtImagePath(id: string, width: number) {
-	if (!aiArtById(id) || !AI_ART_WIDTHS.some((allowed) => allowed === width)) {
+	if (!isAiArtId(id) || !AI_ART_WIDTHS.some((allowed) => allowed === width)) {
 		throw new Error('AI art image is not in the allowlist');
 	}
 	return `/api/vault/ai-art/${id}/${width}`;
 }
 
-const PREVIEW_WIDTHS = [320, 640, 960] as const;
-const LIGHTBOX_WIDTH = 1440;
+export function aiArtVideoPath(id: string) {
+	if (!isAiArtId(id)) throw new Error('AI art video is not in the allowlist');
+	return `/api/vault/ai-art/video/${id}`;
+}
 
-export function aiArtCards(): AiArtCard[] {
-	return items.map((item, index) => {
-		const previews = PREVIEW_WIDTHS.filter((width) => width <= item.width);
-		const thumbWidth = previews.includes(640) ? 640 : (previews[previews.length - 1] ?? 320);
-		return {
-			id: item.sha256,
-			width: item.width,
-			height: item.height,
-			alt: `AI art ${index + 1} of ${items.length}`,
-			thumb: aiArtImagePath(item.sha256, thumbWidth),
-			srcset: previews.map((width) => `${aiArtImagePath(item.sha256, width)} ${width}w`).join(', '),
-			full: aiArtImagePath(item.sha256, LIGHTBOX_WIDTH)
-		};
-	});
+export function aiArtImageCard(item: AiArtImage, total: number): AiArtCard {
+	const known = item.width > 0;
+	const previews = (known ? PREVIEW_WIDTHS.filter((width) => width <= item.width) : [...PREVIEW_WIDTHS]).slice();
+	if (previews.length === 0) previews.push(320);
+	const thumbWidth = previews.includes(640) ? 640 : (previews[previews.length - 1] ?? 320);
+	return {
+		id: item.id,
+		width: item.width,
+		height: item.height,
+		alt: `AI art ${item.index + 1} of ${total}`,
+		thumb: aiArtImagePath(item.id, thumbWidth),
+		srcset: previews.map((width) => `${aiArtImagePath(item.id, width)} ${width}w`).join(', '),
+		full: aiArtImagePath(item.id, LIGHTBOX_WIDTH)
+	};
+}
+
+export function aiArtVideoCard(item: AiArtVideo, total: number): AiArtVideoCard {
+	return {
+		id: item.id,
+		label: `AI video ${item.index + 1} of ${total}`,
+		src: aiArtVideoPath(item.id),
+		size: item.size
+	};
+}
+
+/** Bunny storage URL for one allowlisted object. The filename is one path segment. */
+export function aiArtStorageUrl(objectPath: string) {
+	const match = OBJECT_PATH.exec(objectPath);
+	if (!match) throw new Error('AI art storage address was rejected');
+	const filename = match[2];
+	const kind = objectPath.startsWith(`${AI_ART_VIDEO_FOLDER}/`) ? 'video' : 'image';
+	const manifest = filename === 'manifest.json' || filename === 'manifest-all.json';
+	if (!manifest && !safeMediaName(filename, kind)) throw new Error('AI art storage address was rejected');
+	const endpoint = storageEndpoint(AI_ART_ZONE, AI_ART_REGION, objectPath);
+	const url = new URL(endpoint);
+	const storageHost = url.hostname === 'storage.bunnycdn.com' || url.hostname.endsWith('.storage.bunnycdn.com');
+	if (url.protocol !== 'https:' || !storageHost || url.username || url.password || url.search || url.hash) {
+		throw new Error('AI art storage address was rejected');
+	}
+	let path = url.pathname;
+	try {
+		path = decodeURIComponent(url.pathname);
+	} catch {
+		throw new Error('AI art storage address was rejected');
+	}
+	if (!path.endsWith(`/${filename}`) || path.includes('/../')) throw new Error('AI art storage address was rejected');
+	return url;
 }
