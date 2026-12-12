@@ -2,8 +2,9 @@ import type { APIRoute } from 'astro';
 import { BUNNY_STORAGE_API_KEY } from 'astro:env/server';
 import sharp from 'sharp';
 import { hasVaultAccess } from '../../../../../lib/access';
-import { AI_ART_FOLDER, AI_ART_REGION, AI_ART_ZONE, aiArtById, aiArtWidth } from '../../../../../lib/aiArt';
-import { publicFailureDetail, sniffImage, storageEndpoint } from '../../../../../lib/bunnyUpload';
+import { AI_ART_FOLDER, aiArtStorageUrl, aiArtWidth, isAiArtId, safeMediaName } from '../../../../../lib/aiArt';
+import { getAiArtCatalog } from '../../../../../lib/aiArtCatalog';
+import { publicFailureDetail, sniffImage } from '../../../../../lib/bunnyUpload';
 import { privateHeaders } from '../../../../../lib/privateResponse';
 
 export const prerender = false;
@@ -20,22 +21,9 @@ function imageHeaders(extra?: HeadersInit) {
 	};
 }
 
-// The file name comes from the manifest allowlist. The request id is only a key into that list.
-function storageUrl(filename: string) {
-	const endpoint = storageEndpoint(AI_ART_ZONE, AI_ART_REGION, `${AI_ART_FOLDER}/${filename}`);
-	const url = new URL(endpoint);
-	const storageHost = url.hostname === 'storage.bunnycdn.com' || url.hostname.endsWith('.storage.bunnycdn.com');
-	if (url.protocol !== 'https:' || !storageHost || url.username || url.password || url.search || url.hash) {
-		throw new Error('AI art storage address was rejected');
-	}
-	if (url.pathname.includes('..') || !url.pathname.includes(`/${AI_ART_FOLDER}/`)) {
-		throw new Error('AI art storage address was rejected');
-	}
-	return url;
-}
-
 async function readStorage(filename: string, apiKey: string) {
-	const url = storageUrl(filename);
+	if (!safeMediaName(filename, 'image')) throw new Error('AI art storage address was rejected');
+	const url = aiArtStorageUrl(`${AI_ART_FOLDER}/${filename}`);
 	const upstream = await fetch(url, {
 		headers: { AccessKey: apiKey, Accept: 'image/jpeg,image/png,image/webp' },
 		redirect: 'error',
@@ -70,8 +58,8 @@ async function readStorage(filename: string, apiKey: string) {
 
 export const GET: APIRoute = async ({ params, cookies }) => {
 	if (!hasVaultAccess(cookies)) return denied();
-	const item = aiArtById(params.id);
 	const width = aiArtWidth(params.width);
+	const item = isAiArtId(params.id) ? (await getAiArtCatalog()).imageById.get(params.id) : undefined;
 	if (!item || !width) return denied();
 
 	const apiKey = BUNNY_STORAGE_API_KEY?.trim();

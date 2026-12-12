@@ -6,7 +6,7 @@ import Footer from '../../components/Footer.astro';
 import Header from '../../components/Header.astro';
 import ExplicitLock from '../../components/ui/ExplicitLock.astro';
 import { hasVaultAccess } from '../../lib/access';
-import { aiArtCards } from '../../lib/aiArt';
+import { aiArtImagePage, aiArtVideoPage } from '../../lib/aiArtCatalog';
 
 const privatePageHeaders = {
 	'Cache-Control': 'private, no-store',
@@ -23,7 +23,17 @@ for (const [name, value] of Object.entries(privatePageHeaders)) {
 	Astro.response.headers.set(name, value);
 }
 
-const images = aiArtCards();
+const view = Astro.url.searchParams.get('view') === 'videos' ? 'videos' : 'images';
+const images = await aiArtImagePage(0);
+const videos = await aiArtVideoPage(0);
+const shown = view === 'videos' ? videos : images;
+
+const mediaSize = (bytes: number) => {
+	if (bytes >= 1_000_000_000) return `${(bytes / 1_000_000_000).toFixed(1)} GB`;
+	if (bytes >= 1_000_000) return `${Math.max(1, Math.round(bytes / 1_000_000))} MB`;
+	if (bytes >= 1_000) return `${Math.max(1, Math.round(bytes / 1_000))} KB`;
+	return '';
+};
 ---
 
 <!doctype html>
@@ -34,14 +44,15 @@ const images = aiArtCards();
 			description="Members-only AI art collection."
 			noIndex={true}
 		/>
-		<style>
+		<style is:global>
 			.ai-art-lead {
 				max-width: 42rem;
 			}
 			.ai-art-lead p {
 				margin-block: 0.35rem 0;
 			}
-			.ai-art-credit {
+			.ai-art-credit,
+			.ai-art-note {
 				margin: 0.8rem 0 0;
 				color: var(--text-muted);
 				font-size: 0.85rem;
@@ -50,6 +61,28 @@ const images = aiArtCards();
 				display: inline-block;
 				margin-top: 0.9rem;
 			}
+			.ai-art-tabs {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.5rem;
+				margin: 1rem 0 0.4rem;
+			}
+			.ai-art-tabs a {
+				min-height: 44px;
+				padding: 0.45rem 0.9rem;
+				border: 1px solid var(--stroke);
+				border-radius: 999px;
+				color: var(--text-muted);
+				text-decoration: none;
+			}
+			.ai-art-tabs a[aria-current='page'] {
+				border-color: var(--brand-strong);
+				color: var(--brand-strong);
+			}
+			.ai-art-count {
+				margin: 0.8rem 0 1rem;
+				color: var(--text-muted);
+			}
 			.ai-art-lock {
 				max-width: 36rem;
 				min-height: 16rem;
@@ -57,10 +90,13 @@ const images = aiArtCards();
 				border-radius: var(--radius);
 				overflow: hidden;
 			}
-			.ai-art-grid {
+			.ai-art-grid,
+			.ai-video-grid {
 				list-style: none;
 				margin: 0;
 				padding: 0;
+			}
+			.ai-art-grid {
 				columns: 4 15rem;
 				column-gap: 0.7rem;
 			}
@@ -68,12 +104,15 @@ const images = aiArtCards();
 				break-inside: avoid;
 				margin: 0 0 0.7rem;
 			}
-			.ai-art-grid a {
+			.ai-art-grid a,
+			.ai-video-grid video {
 				display: block;
 				overflow: hidden;
 				border-radius: 0.65rem;
 				border: 1px solid color-mix(in srgb, var(--brand-strong) 42%, var(--stroke));
 				background: var(--surface);
+			}
+			.ai-art-grid a {
 				line-height: 0;
 			}
 			.ai-art-grid a:is(:hover, :focus-visible) {
@@ -83,6 +122,28 @@ const images = aiArtCards();
 				width: 100%;
 				height: auto;
 				border-radius: 0;
+			}
+			.ai-video-grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+				gap: 0.8rem;
+			}
+			.ai-video-grid video {
+				width: 100%;
+				aspect-ratio: 9 / 16;
+				object-fit: contain;
+				background: #0a0a0a;
+			}
+			.ai-video-grid p {
+				margin: 0.4rem 0 0;
+				color: var(--text-muted);
+				font-size: 0.85rem;
+			}
+			.ai-art-more {
+				margin: 1.2rem 0 0;
+			}
+			.ai-art-more button[hidden] {
+				display: none !important;
 			}
 			.ai-lightbox {
 				width: min(1200px, calc(100% - 2rem));
@@ -215,54 +276,179 @@ const images = aiArtCards();
 			<section class="section-header ai-art-lead">
 				<p class="eyebrow">Members Vault</p>
 				<h1>AI Art</h1>
-				<p>{images.length} AI-generated images for members. Adults only.</p>
+				<p>{images.total} images and {videos.total} videos for members. Adults only.</p>
 				<p class="ai-art-credit">&copy; Expertco LLC</p>
+				{!images.complete && <p class="ai-art-note">The full collection could not be loaded. Refresh in a moment if these counts look short.</p>}
+				<nav class="ai-art-tabs" aria-label="AI Art">
+					<a href="/vault/ai-art" aria-current={view === 'images' ? 'page' : undefined}>Images ({images.total})</a>
+					<a href="/vault/ai-art?view=videos" aria-current={view === 'videos' ? 'page' : undefined}>Videos ({videos.total})</a>
+				</nav>
 				<p><a class="ai-art-back" href="/vault/library">Back to private library</a></p>
 			</section>
 			<div class="ai-art-lock" data-safe>
 				<ExplicitLock action label="AI Art" />
 			</div>
-			<div data-explicit>
-				<ul class="ai-art-grid">
-					{
-						images.map((image) => (
-							<li>
-								<a data-ai-tile href={image.full} data-full={image.full}>
-									<img
-										src={image.thumb}
-										srcset={image.srcset}
-										sizes="(min-width: 1100px) 25vw, (min-width: 700px) 50vw, 50vw"
-										width={image.width}
-										height={image.height}
-										alt={image.alt}
-										loading="lazy"
-										decoding="async"
-									/>
-								</a>
-							</li>
-						))
-					}
-				</ul>
-				<dialog class="ai-lightbox" data-ai-lightbox aria-label="AI art">
-					<div class="ai-lightbox-frame">
-						<div class="ai-lightbox-media">
-							<button type="button" class="ai-lightbox-close" data-ai-close aria-label="Close expanded image">&times;</button>
-							<p class="ai-lightbox-status" data-ai-status hidden>This image could not be loaded.</p>
-							<img data-ai-photo alt="" hidden />
-							<button type="button" class="ai-lightbox-arrow ai-lightbox-prev" data-ai-prev aria-label="Previous image">‹</button>
-							<button type="button" class="ai-lightbox-arrow ai-lightbox-next" data-ai-next aria-label="Next image">›</button>
-						</div>
-						<div class="ai-lightbox-details">
-							<p class="ai-lightbox-position" data-ai-position></p>
-							<p class="ai-lightbox-credit">&copy; Expertco LLC. Adults only.</p>
-						</div>
-					</div>
-				</dialog>
+			<div
+				data-explicit
+				data-ai-panel
+				data-view={view}
+				data-total={shown.total}
+				data-offset={shown.items.length}
+			>
+				<p class="ai-art-count" data-ai-count>Showing {shown.items.length} of {shown.total}</p>
+				{
+					view === 'images' ? (
+						<ul class="ai-art-grid" data-ai-grid>
+							{images.items.map((image) => (
+								<li>
+									<a data-ai-tile href={image.full} data-full={image.full}>
+										<img
+											src={image.thumb}
+											srcset={image.srcset}
+											sizes="(min-width: 1100px) 25vw, (min-width: 700px) 50vw, 50vw"
+											width={image.width || undefined}
+											height={image.height || undefined}
+											alt={image.alt}
+											loading="lazy"
+											decoding="async"
+										/>
+									</a>
+								</li>
+							))}
+						</ul>
+					) : (
+						<ul class="ai-video-grid" data-ai-grid>
+							{videos.items.map((video) => (
+								<li>
+									<video controls preload="none" playsinline src={video.src} aria-label={video.label}></video>
+									<p>
+										{video.label}
+										{video.size ? ` · ${mediaSize(video.size)}` : ''}
+									</p>
+								</li>
+							))}
+						</ul>
+					)
+				}
+				<p class="ai-art-more">
+					<button type="button" class="btn btn-ghost" data-ai-more hidden={shown.items.length >= shown.total}>
+						Load more
+					</button>
+				</p>
+				{
+					view === 'images' && (
+						<dialog class="ai-lightbox" data-ai-lightbox aria-label="AI art">
+							<div class="ai-lightbox-frame">
+								<div class="ai-lightbox-media">
+									<button type="button" class="ai-lightbox-close" data-ai-close aria-label="Close expanded image">&times;</button>
+									<p class="ai-lightbox-status" data-ai-status hidden>This image could not be loaded.</p>
+									<img data-ai-photo alt="" hidden />
+									<button type="button" class="ai-lightbox-arrow ai-lightbox-prev" data-ai-prev aria-label="Previous image">‹</button>
+									<button type="button" class="ai-lightbox-arrow ai-lightbox-next" data-ai-next aria-label="Next image">›</button>
+								</div>
+								<div class="ai-lightbox-details">
+									<p class="ai-lightbox-position" data-ai-position></p>
+									<p class="ai-lightbox-credit">&copy; Expertco LLC. Adults only.</p>
+								</div>
+							</div>
+						</dialog>
+					)
+				}
 			</div>
 		</main>
 		<Footer />
 		<script>
-			const tiles = [...document.querySelectorAll<HTMLAnchorElement>('[data-ai-tile]')];
+			const panel = document.querySelector<HTMLElement>('[data-ai-panel]');
+			const grid = panel?.querySelector<HTMLElement>('[data-ai-grid]');
+			const moreButton = panel?.querySelector<HTMLButtonElement>('[data-ai-more]');
+			const count = panel?.querySelector<HTMLElement>('[data-ai-count]');
+
+			const localPath = (value: unknown) =>
+				typeof value === 'string' && value.startsWith('/api/vault/ai-art/') && !value.includes('://') ? value : '';
+
+			const addImage = (item: { alt?: unknown; thumb?: unknown; srcset?: unknown; full?: unknown; width?: unknown; height?: unknown }) => {
+				const full = localPath(item.full);
+				const thumb = localPath(item.thumb);
+				if (!grid || !full || !thumb) return;
+				const link = document.createElement('a');
+				link.href = full;
+				link.dataset.full = full;
+				link.dataset.aiTile = '';
+				const img = document.createElement('img');
+				img.src = thumb;
+				if (typeof item.srcset === 'string' && item.srcset.split(',').every((part) => localPath(part.trim().split(' ')[0]))) {
+					img.srcset = item.srcset;
+				}
+				img.sizes = '(min-width: 1100px) 25vw, (min-width: 700px) 50vw, 50vw';
+				img.alt = typeof item.alt === 'string' ? item.alt : 'AI art';
+				img.loading = 'lazy';
+				img.decoding = 'async';
+				if (typeof item.width === 'number' && item.width > 0) img.width = item.width;
+				if (typeof item.height === 'number' && item.height > 0) img.height = item.height;
+				link.append(img);
+				const itemEl = document.createElement('li');
+				itemEl.append(link);
+				grid.append(itemEl);
+			};
+
+			const addVideo = (item: { label?: unknown; src?: unknown; size?: unknown }) => {
+				const src = localPath(item.src);
+				if (!grid || !src) return;
+				const label = typeof item.label === 'string' ? item.label : 'AI video';
+				const video = document.createElement('video');
+				video.controls = true;
+				video.preload = 'none';
+				video.playsInline = true;
+				video.src = src;
+				video.setAttribute('aria-label', label);
+				const caption = document.createElement('p');
+				const size = typeof item.size === 'number' ? item.size : 0;
+				const sizeLabel = size >= 1_000_000 ? `${Math.max(1, Math.round(size / 1_000_000))} MB` : '';
+				caption.textContent = sizeLabel ? `${label} · ${sizeLabel}` : label;
+				const itemEl = document.createElement('li');
+				itemEl.append(video, caption);
+				grid.append(itemEl);
+			};
+
+			let loading = false;
+			const loadMore = async () => {
+				if (loading || !panel) return 0;
+				const total = Number(panel.dataset.total || '0');
+				const offset = Number(panel.dataset.offset || '0');
+				if (offset >= total) return 0;
+				loading = true;
+				moreButton?.setAttribute('disabled', '');
+				try {
+					const response = await fetch(`/api/vault/ai-art/list?view=${panel.dataset.view}&offset=${offset}`, {
+						headers: { Accept: 'application/json' }
+					});
+					if (!response.ok) throw new Error('load failed');
+					const data = (await response.json()) as { items?: unknown[] };
+					const items = Array.isArray(data.items) ? data.items : [];
+					for (const item of items) {
+						if (!item || typeof item !== 'object') continue;
+						if (panel.dataset.view === 'videos') addVideo(item);
+						else addImage(item);
+					}
+					const next = offset + items.length;
+					panel.dataset.offset = String(next);
+					if (count) count.textContent = `Showing ${next} of ${total}`;
+					if (moreButton && next >= total) moreButton.hidden = true;
+					return items.length;
+				} catch {
+					if (moreButton) moreButton.textContent = 'Could not load more. Try again.';
+					return 0;
+				} finally {
+					loading = false;
+					moreButton?.removeAttribute('disabled');
+				}
+			};
+
+			moreButton?.addEventListener('click', () => {
+				if (moreButton) moreButton.textContent = 'Load more';
+				loadMore();
+			});
+
 			const dialog = document.querySelector<HTMLDialogElement>('[data-ai-lightbox]');
 			const photo = dialog?.querySelector<HTMLImageElement>('[data-ai-photo]');
 			const position = dialog?.querySelector<HTMLElement>('[data-ai-position]');
@@ -270,11 +456,22 @@ const images = aiArtCards();
 			const previous = dialog?.querySelector<HTMLButtonElement>('[data-ai-prev]');
 			const next = dialog?.querySelector<HTMLButtonElement>('[data-ai-next]');
 			const closeButton = dialog?.querySelector<HTMLButtonElement>('[data-ai-close]');
-			if (dialog && photo && position && status && previous && next && closeButton && tiles.length > 0) {
+			const tiles = () => [...(grid?.querySelectorAll<HTMLAnchorElement>('[data-ai-tile]') ?? [])];
+			if (dialog && photo && position && status && previous && next && closeButton && panel?.dataset.view === 'images') {
 				let index = 0;
-				const show = (nextIndex: number) => {
-					index = (nextIndex + tiles.length) % tiles.length;
-					const tile = tiles[index];
+				const show = async (nextIndex: number) => {
+					let current = tiles();
+					const total = Number(panel?.dataset.total || String(current.length));
+					if (nextIndex >= current.length && current.length < total) {
+						const added = await loadMore();
+						current = tiles();
+						if (added === 0 && nextIndex >= current.length) nextIndex = 0;
+					}
+					if (current.length === 0) return;
+					if (nextIndex < 0) nextIndex = current.length - 1;
+					if (nextIndex >= current.length) nextIndex = 0;
+					index = nextIndex;
+					const tile = current[index];
 					const src = tile?.dataset.full || tile?.getAttribute('href') || '';
 					const label = tile?.querySelector('img')?.alt || 'AI art';
 					status.hidden = false;
@@ -282,7 +479,7 @@ const images = aiArtCards();
 					photo.hidden = true;
 					photo.alt = label;
 					photo.src = src;
-					position.textContent = `${index + 1} of ${tiles.length}`;
+					position.textContent = `${index + 1} of ${total}`;
 					if (photo.complete && photo.naturalWidth > 0) {
 						photo.hidden = false;
 						status.hidden = true;
@@ -298,11 +495,12 @@ const images = aiArtCards();
 					status.hidden = false;
 					status.textContent = 'This image could not be loaded.';
 				});
-				tiles.forEach((tile, tileIndex) => {
-					tile.addEventListener('click', (event) => {
-						event.preventDefault();
-						show(tileIndex);
-					});
+				grid?.addEventListener('click', (event) => {
+					const tile = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('[data-ai-tile]') : null;
+					if (!tile) return;
+					event.preventDefault();
+					const current = tiles();
+					show(current.indexOf(tile));
 				});
 				previous.addEventListener('click', () => show(index - 1));
 				next.addEventListener('click', () => show(index + 1));

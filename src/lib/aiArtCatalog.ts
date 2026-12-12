@@ -1,0 +1,145 @@
+import { BUNNY_STORAGE_API_KEY } from 'astro:env/server';
+import {
+	AI_ART_FOLDER,
+	AI_ART_IMAGE_PAGE,
+	AI_ART_VIDEO_FOLDER,
+	AI_ART_VIDEO_PAGE,
+	aiArtImageCard,
+	aiArtStorageUrl,
+	aiArtVideoCard,
+	committedAiArtImages,
+	type AiArtCard,
+	type AiArtImage,
+	type AiArtVideo,
+	type AiArtVideoCard
+} from './aiArt';
+import { parseAiArtImages, parseAiArtVideos } from './aiArtParse';
+import { publicFailureDetail } from './bunnyUpload';
+
+// The full catalogs live in Bunny storage. They are the allowlists. A warm
+// instance keeps the parsed rows in memory; pull-zone URLs are not retained.
+
+const FRESH_MS = 10 * 60 * 1000;
+const RETRY_MS = 30 * 1000;
+const MAX_MANIFEST_CHARS = 12_000_000;
+
+export type AiArtCatalog = {
+	images: readonly AiArtImage[];
+	videos: readonly AiArtVideo[];
+	imageById: ReadonlyMap<string, AiArtImage>;
+	videoById: ReadonlyMap<string, AiArtVideo>;
+	complete: boolean;
+};
+
+type Cache = { at: number; catalog: AiArtCatalog };
+let cache: Cache | null = null;
+let pending: Promise<AiArtCatalog> | null = null;
+
+function indexById<T extends { id: string }>(items: readonly T[]) {
+	return new Map(items.map((item) => [item.id, item]));
+}
+
+async function readManifest(objectPath: string, label: string) {
+	const apiKey = BUNNY_STORAGE_API_KEY?.trim();
+	if (!apiKey) {
+		console.error(`ai art manifest ${label} skipped: storage is not configured`);
+		return null;
+	}
+	try {
+		const response = await fetch(aiArtStorageUrl(objectPath), {
+			headers: { AccessKey: apiKey, Accept: 'application/json' },
+			redirect: 'error',
+			signal: AbortSignal.timeout(20000)
+		});
+		if (!response.ok) {
+			await response.body?.cancel();
+			console.error(`ai art manifest ${label} status ${response.status}`);
+			return null;
+		}
+		const text = await response.text();
+		if (text.length > MAX_MANIFEST_CHARS) {
+			console.error(`ai art manifest ${label} is too large`);
+			return null;
+		}
+		return JSON.parse(text) as unknown;
+	} catch (error) {
+		console.error(`ai art manifest ${label} failed: ${publicFailureDetail(error instanceof Error ? error.message : 'error')}`);
+		return null;
+	}
+}
+
+async function loadImages() {
+	const all = await readManifest(`${AI_ART_FOLDER}/manifest-all.json`, 'images-all');
+	if (all) {
+		const images = parseAiArtImages(all);
+		if (images.length > 0) return { images, source: 'all' as const };
+		console.error('ai art manifest images-all had no usable files');
+	}
+	const partial = await readManifest(`${AI_ART_FOLDER}/manifest.json`, 'images');
+	if (partial) {
+		const images = parseAiArtImages(partial);
+		if (images.length > 0) return { images, source: 'partial' as const };
+	}
+	return { images: committedAiArtImages(), source: 'committed' as const };
+}
+
+async function loadVideos() {
+	const raw = await readManifest(`${AI_ART_VIDEO_FOLDER}/manifest.json`, 'videos');
+	if (!raw) return { videos: [] as AiArtVideo[], source: 'missing' as const };
+	const videos = parseAiArtVideos(raw);
+	if (videos.length === 0) console.error('ai art manifest videos had no usable files');
+	return { videos, source: 'bunny' as const };
+}
+
+async function buildCatalog(): Promise<AiArtCatalog> {
+	const [imagesResult, videosResult] = await Promise.all([loadImages(), loadVideos()]);
+	const catalog: AiArtCatalog = {
+		images: imagesResult.images,
+		videos: videosResult.videos,
+		imageById: indexById(imagesResult.images),
+		videoById: indexById(videosResult.videos),
+		complete: imagesResult.source === 'all' && videosResult.source === 'bunny' && videosResult.videos.length > 0
+	};
+	console.error(
+		`ai art catalog images=${catalog.images.length} videos=${catalog.videos.length} source=${imagesResult.source}/${videosResult.source}`
+	);
+	return catalog;
+}
+
+export function getAiArtCatalog() {
+	const now = Date.now();
+	if (cache && now - cache.at < (cache.catalog.complete ? FRESH_MS : RETRY_MS)) return Promise.resolve(cache.catalog);
+	if (!pending) {
+		pending = buildCatalog()
+			.then((catalog) => {
+				cache = { at: Date.now(), catalog };
+				return catalog;
+			})
+			.finally(() => {
+				pending = null;
+			});
+	}
+	return pending;
+}
+
+export async function aiArtImagePage(offset: number): Promise<{ total: number; offset: number; complete: boolean; items: AiArtCard[] }> {
+	const catalog = await getAiArtCatalog();
+	const start = Math.min(offset, catalog.images.length);
+	return {
+		total: catalog.images.length,
+		offset: start,
+		complete: catalog.complete,
+		items: catalog.images.slice(start, start + AI_ART_IMAGE_PAGE).map((item) => aiArtImageCard(item, catalog.images.length))
+	};
+}
+
+export async function aiArtVideoPage(offset: number): Promise<{ total: number; offset: number; complete: boolean; items: AiArtVideoCard[] }> {
+	const catalog = await getAiArtCatalog();
+	const start = Math.min(offset, catalog.videos.length);
+	return {
+		total: catalog.videos.length,
+		offset: start,
+		complete: catalog.complete,
+		items: catalog.videos.slice(start, start + AI_ART_VIDEO_PAGE).map((item) => aiArtVideoCard(item, catalog.videos.length))
+	};
+}

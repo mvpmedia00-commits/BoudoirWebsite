@@ -8,7 +8,8 @@ import Footer from '../../components/Footer.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
 import Header from '../../components/Header.astro';
 import { hasVaultAccess } from '../../lib/access';
-import { aiArtCards, aiArtImagePath } from '../../lib/aiArt';
+import { aiArtImageCard } from '../../lib/aiArt';
+import { getAiArtCatalog } from '../../lib/aiArtCatalog';
 
 if (!hasVaultAccess(Astro.cookies)) {
 	return Astro.redirect('/vault');
@@ -17,8 +18,8 @@ if (!hasVaultAccess(Astro.cookies)) {
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 const entries = (await getCollection('vault')).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
-const aiArt = aiArtCards();
-const aiArtCover = aiArt[0];
+const aiArt = await getAiArtCatalog();
+const aiArtCover = aiArt.images[0] ? aiArtImageCard(aiArt.images[0], aiArt.images.length) : undefined;
 const upcomingCollections: {
 	title: string;
 	description: string;
@@ -31,14 +32,14 @@ const upcomingCollections: {
 	{ title: 'ISIS Fashion', description: 'Fashion editorials and styled portraits from ISIS Fashion.' },
 	{
 		title: 'AI Art',
-		description: 'AI-generated artwork for members. Adults only.',
+		description: 'AI-generated images and videos for members. Adults only.',
 		href: '/vault/ai-art',
-		meta: `${aiArt.length} images`,
+		meta: `${aiArt.images.length} images · ${aiArt.videos.length} videos`,
 		...(aiArtCover
 			? {
-					cover: aiArtImagePath(aiArtCover.id, 640),
-					coverWidth: aiArtCover.width,
-					coverHeight: aiArtCover.height
+					cover: aiArtCover.thumb,
+					coverWidth: aiArtCover.width || undefined,
+					coverHeight: aiArtCover.height || undefined
 				}
 			: {})
 	},
