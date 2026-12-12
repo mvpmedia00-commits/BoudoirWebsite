@@ -169,14 +169,46 @@ const mediaSize = (bytes: number) => {
 			}
 			.ai-video-tile {
 				display: grid;
-				align-content: space-between;
-				justify-items: start;
-				gap: .75rem;
-				aspect-ratio: 16 / 10;
-				padding: clamp(.85rem, 3vw, 1.3rem);
-				background: radial-gradient(ellipse at 10% 0, #c89b5140, transparent 72%), linear-gradient(155deg, #21190f, #0a0909);
+				grid-template-rows: auto 1fr;
 				color: var(--text-primary);
 				text-decoration: none;
+			}
+			.ai-video-poster {
+				display: grid;
+				place-items: center;
+				aspect-ratio: 16 / 10;
+				overflow: hidden;
+				background: radial-gradient(ellipse at 35% 25%, #c89b5140, transparent 75%), #100d0a;
+			}
+			.ai-video-poster canvas {
+				grid-area: 1 / 1;
+				display: block;
+				width: 100%;
+				height: 100%;
+				object-fit: contain;
+			}
+			.ai-video-poster canvas[hidden] {
+				display: none;
+			}
+			.ai-video-icon {
+				grid-area: 1 / 1;
+				z-index: 1;
+				display: grid;
+				place-items: center;
+				width: 2.7rem;
+				height: 2.7rem;
+				border: 1px solid var(--stroke-accent);
+				border-radius: 50%;
+				background: #0a0909d9;
+				color: var(--brand-strong);
+			}
+			.ai-video-caption {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: space-between;
+				align-items: baseline;
+				gap: .35rem .65rem;
+				padding: .7rem .85rem;
 			}
 			.ai-video-tile:is(:hover, :focus-visible) {
 				border-color: var(--brand-strong);
@@ -189,9 +221,6 @@ const mediaSize = (bytes: number) => {
 			.ai-video-size {
 				color: var(--text-muted);
 				font-size: 0.85rem;
-			}
-			.ai-video-play {
-				color: var(--brand-strong);
 			}
 			.ai-art-more {
 				margin: 1.2rem 0 0;
@@ -392,10 +421,15 @@ const mediaSize = (bytes: number) => {
 						<ul class="ai-video-grid" data-ai-grid>
 							{videos.items.map((video, index) => (
 								<li>
-									<a class="ai-video-tile" data-ai-tile href={video.src} data-full={video.src}>
-										<strong>Film {offset + index + 1}</strong>
-										{video.size > 0 && <span class="ai-video-size">{mediaSize(video.size)}</span>}
-										<span class="ai-video-play"><span aria-hidden="true">▶</span> Play film</span>
+									<a class="ai-video-tile" data-ai-tile href={video.src} data-full={video.src} aria-label={`Play film ${offset + index + 1}`}>
+										<span class="ai-video-poster" aria-hidden="true">
+											<canvas hidden></canvas>
+											<span class="ai-video-icon">▶</span>
+										</span>
+										<span class="ai-video-caption">
+											<strong>Film {offset + index + 1}</strong>
+											{video.size > 0 && <span class="ai-video-size">{mediaSize(video.size)}</span>}
+										</span>
 									</a>
 								</li>
 							))}
@@ -431,10 +465,16 @@ const mediaSize = (bytes: number) => {
 		</main>
 		<Footer />
 		<script>
+			import { watchAiFilmThumbnails } from '../../scripts/aiFilmThumbnails';
+
 			const panel = document.querySelector<HTMLElement>('[data-ai-panel]');
 			const grid = panel?.querySelector<HTMLElement>('[data-ai-grid]');
 			const moreButton = panel?.querySelector<HTMLButtonElement>('[data-ai-more]');
 			const count = panel?.querySelector<HTMLElement>('[data-ai-count]');
+			const watchFilm = panel?.dataset.view === 'videos' && 'IntersectionObserver' in window
+				? watchAiFilmThumbnails()
+				: undefined;
+			grid?.querySelectorAll<HTMLAnchorElement>('.ai-video-tile').forEach((card) => watchFilm?.(card));
 
 			const localPath = (value: unknown) =>
 				typeof value === 'string' && value.startsWith('/api/vault/ai-art/') && !value.includes('://') ? value : '';
@@ -472,23 +512,33 @@ const mediaSize = (bytes: number) => {
 				link.href = src;
 				link.dataset.full = src;
 				link.dataset.aiTile = '';
+				link.setAttribute('aria-label', `Play film ${number}`);
+				const poster = document.createElement('span');
+				poster.className = 'ai-video-poster';
+				poster.setAttribute('aria-hidden', 'true');
+				const canvas = document.createElement('canvas');
+				canvas.hidden = true;
+				const icon = document.createElement('span');
+				icon.className = 'ai-video-icon';
+				icon.textContent = '▶';
+				poster.append(canvas, icon);
+				const caption = document.createElement('span');
+				caption.className = 'ai-video-caption';
 				const title = document.createElement('strong');
 				title.textContent = `Film ${number}`;
-				link.append(title);
+				caption.append(title);
 				const size = typeof item.size === 'number' ? item.size : 0;
 				if (size >= 1_000) {
-					const caption = document.createElement('span');
-					caption.className = 'ai-video-size';
-					caption.textContent = size >= 1_000_000 ? `${Math.round(size / 1_000_000)} MB` : `${Math.round(size / 1_000)} KB`;
-					link.append(caption);
+					const sizeText = document.createElement('span');
+					sizeText.className = 'ai-video-size';
+					sizeText.textContent = size >= 1_000_000 ? `${Math.round(size / 1_000_000)} MB` : `${Math.round(size / 1_000)} KB`;
+					caption.append(sizeText);
 				}
-				const play = document.createElement('span');
-				play.className = 'ai-video-play';
-				play.textContent = '▶ Play film';
-				link.append(play);
+				link.append(poster, caption);
 				const itemEl = document.createElement('li');
 				itemEl.append(link);
 				grid.append(itemEl);
+				watchFilm?.(link);
 			};
 
 			let loading = false;
