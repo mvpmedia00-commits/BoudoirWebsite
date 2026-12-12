@@ -9,7 +9,13 @@ import vercel from '@astrojs/vercel';
 const isPrivatePath = (/** @type {string} */ page) => {
 	try {
 		const path = new URL(page).pathname;
-		return path === '/admin' || path.startsWith('/admin/') || path.startsWith('/api/');
+		return (
+			path === '/admin' ||
+			path.startsWith('/admin/') ||
+			path.startsWith('/api/') ||
+			path === '/vault' ||
+			path.startsWith('/vault/')
+		);
 	} catch {
 		return false;
 	}

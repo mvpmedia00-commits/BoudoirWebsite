@@ -1,0 +1,329 @@
+---
+export const prerender = false;
+
+import BaseHead from '../../components/BaseHead.astro';
+import Footer from '../../components/Footer.astro';
+import Header from '../../components/Header.astro';
+import ExplicitLock from '../../components/ui/ExplicitLock.astro';
+import { hasVaultAccess } from '../../lib/access';
+import { aiArtCards } from '../../lib/aiArt';
+
+const privatePageHeaders = {
+	'Cache-Control': 'private, no-store',
+	'X-Robots-Tag': 'noindex, nofollow',
+	'X-Content-Type-Options': 'nosniff',
+	Vary: 'Cookie'
+};
+
+if (!hasVaultAccess(Astro.cookies)) {
+	return new Response(null, { status: 302, headers: { Location: '/vault', ...privatePageHeaders } });
+}
+
+for (const [name, value] of Object.entries(privatePageHeaders)) {
+	Astro.response.headers.set(name, value);
+}
+
+const images = aiArtCards();
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead
+			title="AI Art | Vault | MVP Media"
+			description="Members-only AI art collection."
+			noIndex={true}
+		/>
+		<style>
+			.ai-art-lead {
+				max-width: 42rem;
+			}
+			.ai-art-lead p {
+				margin-block: 0.35rem 0;
+			}
+			.ai-art-credit {
+				margin: 0.8rem 0 0;
+				color: var(--text-muted);
+				font-size: 0.85rem;
+			}
+			.ai-art-back {
+				display: inline-block;
+				margin-top: 0.9rem;
+			}
+			.ai-art-lock {
+				max-width: 36rem;
+				min-height: 16rem;
+				border: 1px solid color-mix(in srgb, var(--brand-strong) 42%, var(--stroke));
+				border-radius: var(--radius);
+				overflow: hidden;
+			}
+			.ai-art-grid {
+				list-style: none;
+				margin: 0;
+				padding: 0;
+				columns: 4 15rem;
+				column-gap: 0.7rem;
+			}
+			.ai-art-grid li {
+				break-inside: avoid;
+				margin: 0 0 0.7rem;
+			}
+			.ai-art-grid a {
+				display: block;
+				overflow: hidden;
+				border-radius: 0.65rem;
+				border: 1px solid color-mix(in srgb, var(--brand-strong) 42%, var(--stroke));
+				background: var(--surface);
+				line-height: 0;
+			}
+			.ai-art-grid a:is(:hover, :focus-visible) {
+				border-color: var(--brand-strong);
+			}
+			.ai-art-grid img {
+				width: 100%;
+				height: auto;
+				border-radius: 0;
+			}
+			.ai-lightbox {
+				width: min(1200px, calc(100% - 2rem));
+				height: calc(100dvh - 2rem);
+				max-width: calc(100% - 2rem);
+				max-height: calc(100dvh - 2rem);
+				margin: auto;
+				padding: 0;
+				border: 1px solid rgba(255, 255, 255, 0.14);
+				border-radius: 16px;
+				background: #111;
+				color: var(--text-primary);
+				overflow: hidden;
+			}
+			.ai-lightbox::backdrop {
+				background: rgba(0, 0, 0, 0.82);
+			}
+			.ai-lightbox-frame {
+				display: grid;
+				grid-template-rows: minmax(0, 1fr) auto;
+				height: 100%;
+			}
+			.ai-lightbox-media {
+				position: relative;
+				display: grid;
+				place-items: center;
+				min-height: 0;
+				background: #0a0a0a;
+			}
+			.ai-lightbox-media img {
+				grid-area: 1 / 1;
+				place-self: stretch;
+				width: 100%;
+				height: 100%;
+				max-width: 100%;
+				object-fit: contain;
+				border-radius: 0;
+			}
+			.ai-lightbox-media img[hidden] {
+				display: none !important;
+			}
+			.ai-lightbox-status {
+				grid-area: 1 / 1;
+				place-self: center;
+				z-index: 0;
+				margin: 0;
+				padding: 0.5rem 1rem;
+				max-width: calc(100% - 8rem);
+				text-align: center;
+				color: var(--text-muted);
+				pointer-events: none;
+			}
+			.ai-lightbox-status[hidden] {
+				display: none !important;
+			}
+			.ai-lightbox-close,
+			.ai-lightbox-arrow {
+				z-index: 1;
+				display: grid;
+				place-items: center;
+				border-radius: 999px;
+				cursor: pointer;
+			}
+			.ai-lightbox-close {
+				position: absolute;
+				top: 0.6rem;
+				right: 0.6rem;
+				z-index: 1;
+				width: 2.75rem;
+				height: 2.75rem;
+				border: 1px solid rgba(255, 255, 255, 0.18);
+				background: rgba(0, 0, 0, 0.75);
+				color: #fff;
+				font-size: 1.3rem;
+				line-height: 1;
+			}
+			.ai-lightbox-arrow {
+				position: absolute;
+				top: 50%;
+				transform: translateY(-50%);
+				width: 2.75rem;
+				height: 2.75rem;
+				border: 1px solid var(--stroke-accent);
+				background: rgba(0, 0, 0, 0.78);
+				color: var(--brand-strong);
+				font-size: 1.8rem;
+				line-height: 1;
+			}
+			.ai-lightbox-prev { left: 0.6rem; }
+			.ai-lightbox-next { right: 0.6rem; }
+			.ai-lightbox-details {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: baseline;
+				justify-content: space-between;
+				gap: 0.4rem 1rem;
+				padding: 0.75rem clamp(0.8rem, 3vw, 1.4rem);
+				border-top: 1px solid var(--stroke-accent);
+				background: var(--surface);
+			}
+			.ai-lightbox-position,
+			.ai-lightbox-credit {
+				margin: 0;
+			}
+			.ai-lightbox-position {
+				color: var(--brand-strong);
+				font-family: 'Cormorant Garamond', Georgia, serif;
+				font-size: 1.45rem;
+				line-height: 1.1;
+			}
+			.ai-lightbox-credit {
+				color: var(--text-muted);
+				font-size: 0.875rem;
+			}
+			@media (max-width: 900px) {
+				.ai-art-grid { columns: 2 10rem; }
+			}
+			@media (max-width: 560px) {
+				.ai-art-grid { columns: 2 8.5rem; }
+				.ai-lightbox { width: calc(100% - 0.75rem); height: calc(100dvh - 0.75rem); }
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.ai-lightbox { transition: none; }
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<section class="section-header ai-art-lead">
+				<p class="eyebrow">Members Vault</p>
+				<h1>AI Art</h1>
+				<p>{images.length} AI-generated images for members. Adults only.</p>
+				<p class="ai-art-credit">&copy; Expertco LLC</p>
+				<p><a class="ai-art-back" href="/vault/library">Back to private library</a></p>
+			</section>
+			<div class="ai-art-lock" data-safe>
+				<ExplicitLock action label="AI Art" />
+			</div>
+			<div data-explicit>
+				<ul class="ai-art-grid">
+					{
+						images.map((image) => (
+							<li>
+								<a data-ai-tile href={image.full} data-full={image.full}>
+									<img
+										src={image.thumb}
+										srcset={image.srcset}
+										sizes="(min-width: 1100px) 25vw, (min-width: 700px) 50vw, 50vw"
+										width={image.width}
+										height={image.height}
+										alt={image.alt}
+										loading="lazy"
+										decoding="async"
+									/>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+				<dialog class="ai-lightbox" data-ai-lightbox aria-label="AI art">
+					<div class="ai-lightbox-frame">
+						<div class="ai-lightbox-media">
+							<button type="button" class="ai-lightbox-close" data-ai-close aria-label="Close expanded image">&times;</button>
+							<p class="ai-lightbox-status" data-ai-status hidden>This image could not be loaded.</p>
+							<img data-ai-photo alt="" hidden />
+							<button type="button" class="ai-lightbox-arrow ai-lightbox-prev" data-ai-prev aria-label="Previous image">‹</button>
+							<button type="button" class="ai-lightbox-arrow ai-lightbox-next" data-ai-next aria-label="Next image">›</button>
+						</div>
+						<div class="ai-lightbox-details">
+							<p class="ai-lightbox-position" data-ai-position></p>
+							<p class="ai-lightbox-credit">&copy; Expertco LLC. Adults only.</p>
+						</div>
+					</div>
+				</dialog>
+			</div>
+		</main>
+		<Footer />
+		<script>
+			const tiles = [...document.querySelectorAll<HTMLAnchorElement>('[data-ai-tile]')];
+			const dialog = document.querySelector<HTMLDialogElement>('[data-ai-lightbox]');
+			const photo = dialog?.querySelector<HTMLImageElement>('[data-ai-photo]');
+			const position = dialog?.querySelector<HTMLElement>('[data-ai-position]');
+			const status = dialog?.querySelector<HTMLElement>('[data-ai-status]');
+			const previous = dialog?.querySelector<HTMLButtonElement>('[data-ai-prev]');
+			const next = dialog?.querySelector<HTMLButtonElement>('[data-ai-next]');
+			const closeButton = dialog?.querySelector<HTMLButtonElement>('[data-ai-close]');
+			if (dialog && photo && position && status && previous && next && closeButton && tiles.length > 0) {
+				let index = 0;
+				const show = (nextIndex: number) => {
+					index = (nextIndex + tiles.length) % tiles.length;
+					const tile = tiles[index];
+					const src = tile?.dataset.full || tile?.getAttribute('href') || '';
+					const label = tile?.querySelector('img')?.alt || 'AI art';
+					status.hidden = false;
+					status.textContent = 'Loading…';
+					photo.hidden = true;
+					photo.alt = label;
+					photo.src = src;
+					position.textContent = `${index + 1} of ${tiles.length}`;
+					if (photo.complete && photo.naturalWidth > 0) {
+						photo.hidden = false;
+						status.hidden = true;
+					}
+					if (!dialog.open) dialog.showModal();
+				};
+				photo.addEventListener('load', () => {
+					photo.hidden = false;
+					status.hidden = true;
+				});
+				photo.addEventListener('error', () => {
+					photo.hidden = true;
+					status.hidden = false;
+					status.textContent = 'This image could not be loaded.';
+				});
+				tiles.forEach((tile, tileIndex) => {
+					tile.addEventListener('click', (event) => {
+						event.preventDefault();
+						show(tileIndex);
+					});
+				});
+				previous.addEventListener('click', () => show(index - 1));
+				next.addEventListener('click', () => show(index + 1));
+				closeButton.addEventListener('click', () => dialog.close());
+				dialog.addEventListener('click', (event) => {
+					if (event.target === dialog) dialog.close();
+				});
+				dialog.addEventListener('close', () => {
+					photo.removeAttribute('src');
+					photo.alt = '';
+				});
+				dialog.addEventListener('keydown', (event) => {
+					if (event.key === 'ArrowLeft') {
+						event.preventDefault();
+						show(index - 1);
+					} else if (event.key === 'ArrowRight') {
+						event.preventDefault();
+						show(index + 1);
+					}
+				});
+			}
+		</script>
+	</body>
+</html>
