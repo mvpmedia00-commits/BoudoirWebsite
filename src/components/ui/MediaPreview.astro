@@ -25,6 +25,8 @@
 		let timer: number | undefined;
 		let trigger: HTMLButtonElement | undefined;
 		let previewVersion = 0;
+		let zoom: Animation | undefined;
+		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 		document.addEventListener('click', (event) => {
 			if (!(event.target instanceof Element) || dialog.open || document.documentElement.classList.contains('entry-open')) return;
@@ -40,13 +42,30 @@
 			const source = media instanceof HTMLVideoElement ? media.currentSrc || media.dataset.src : undefined;
 			dialog.style.setProperty('--preview-width', `${size.width * 2}px`);
 			dialog.style.setProperty('--preview-height', `${size.height * 2}px`);
+			dialog.style.setProperty('--preview-ratio', String(size.width / size.height));
 			const version = ++previewVersion;
 			window.clearTimeout(timer);
+			dialog.setAttribute('data-preview-loading', '');
 			dialog.setAttribute('aria-label', source ? 'Video preview' : 'Image preview');
 			dialog.showModal();
 			const isCurrent = () => dialog.open && version === previewVersion;
-			const startTimer = () => {
-				if (isCurrent()) timer = window.setTimeout(() => dialog.close(), 5000);
+			const revealPreview = (width: number, height: number) => {
+				if (!isCurrent()) return;
+				if (width && height) dialog.style.setProperty('--preview-ratio', String(width / height));
+				dialog.removeAttribute('data-preview-loading');
+
+				if (!reducedMotion.matches && typeof dialog.animate === 'function') {
+					const frame = dialog.getBoundingClientRect();
+					const x = size.left + size.width / 2 - (frame.left + frame.width / 2);
+					const y = size.top + size.height / 2 - (frame.top + frame.height / 2);
+					const scale = Math.min(size.width / frame.width, size.height / frame.height, 1);
+					zoom = dialog.animate([
+						{ transform: `translate(${x}px, ${y}px) scale(${scale})`, opacity: .65 },
+						{ transform: 'translate(0, 0) scale(1)', opacity: 1 }
+					], { duration: 280, easing: 'cubic-bezier(.18,.75,.28,1)' });
+				}
+
+				timer = window.setTimeout(() => dialog.close(), 5000);
 			};
 			const showImage = () => {
 				if (!isCurrent()) return;
@@ -54,7 +73,7 @@
 				image.hidden = false;
 				dialog.setAttribute('aria-label', 'Image preview');
 				image.src = media instanceof HTMLImageElement ? media.currentSrc || poster : poster;
-				void image.decode().then(startTimer).catch(() => {
+				void image.decode().then(() => revealPreview(image.naturalWidth, image.naturalHeight)).catch(() => {
 					if (isCurrent()) dialog.close();
 				});
 			};
@@ -64,7 +83,7 @@
 				video.poster = poster;
 				video.muted = true;
 				video.src = source;
-				void video.play().then(startTimer).catch(showImage);
+				void video.play().then(() => revealPreview(video.videoWidth, video.videoHeight)).catch(showImage);
 			} else {
 				showImage();
 			}
@@ -74,6 +93,8 @@
 		dialog.addEventListener('close', () => {
 			if (dialog.open) return;
 			window.clearTimeout(timer);
+			zoom?.cancel();
+			zoom = undefined;
 			image.removeAttribute('src');
 			if (video.hasAttribute('src')) {
 				video.pause();
@@ -111,9 +132,18 @@
 		padding: 0;
 		border: 0;
 		overflow: visible;
-		width: max-content;
+		width: min(
+			var(--preview-width),
+			calc(var(--preview-height) * var(--preview-ratio)),
+			calc(75svh * var(--preview-ratio)),
+			760px,
+			calc(100vw - 2rem)
+		);
+		aspect-ratio: var(--preview-ratio);
 		max-width: calc(100% - 2rem);
-		background: transparent;
+		background: var(--bg);
+		outline: 1px solid var(--brand-strong);
+		border-radius: 10px;
 		color: var(--text-primary);
 		cursor: zoom-out;
 	}
@@ -125,13 +155,17 @@
 	}
 	.media-preview > :is(img, video):not([hidden]) {
 		display: block;
-		width: min(var(--preview-width), 760px, calc(100vw - 2rem));
-		height: auto;
-		max-height: min(var(--preview-height), 75svh);
+		width: 100%;
+		height: 100%;
 		object-fit: contain;
-		background: var(--bg);
-		border: 1px solid var(--brand-strong);
-		border-radius: 10px;
+		border-radius: inherit;
+	}
+	.media-preview[data-preview-loading] {
+		background: transparent;
+		outline-color: transparent;
+	}
+	.media-preview[data-preview-loading] > :is(img, video) {
+		visibility: hidden;
 	}
 	.media-preview-close {
 		position: absolute;
@@ -145,14 +179,5 @@
 		color: inherit;
 		font-size: 1.5rem;
 		cursor: pointer;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.media-preview[open] {
-			animation: media-preview-open 180ms ease-out;
-		}
-	}
-	@keyframes media-preview-open {
-		from { opacity: 0; transform: scale(.94); }
-		to { opacity: 1; transform: scale(1); }
 	}
 </style>
