@@ -111,44 +111,67 @@ export function posterFilenameFor(videoFilename: string) {
 	return safeMediaName(thumb, 'image') ? thumb : undefined;
 }
 
+function decodeFileKey(value: string) {
+	const trimmed = value.trim();
+	if (!trimmed.includes('%')) return trimmed;
+	try {
+		return decodeURIComponent(trimmed);
+	} catch {
+		return trimmed;
+	}
+}
+
+function jpegName(value: unknown) {
+	if (typeof value !== 'string' || /^https?:/i.test(value)) return undefined;
+	const name = readFilename({ filename: decodeFileKey(value) });
+	return name && safeMediaName(name, 'image') ? name : undefined;
+}
+
 function addPoster(map: Map<string, AiArtPoster>, entry: unknown, key?: string) {
 	const item = record(entry);
-	let videoName = key && /\.mp4$/i.test(key) ? key : undefined;
+	let videoName = key ? decodeFileKey(key) : undefined;
 	let thumbName: string | undefined;
 	let width = 0;
 	let height = 0;
-	if (typeof entry === 'string') thumbName = readFilename({ filename: entry });
+	if (typeof entry === 'string') thumbName = jpegName(entry);
 	if (item) {
 		const videoRaw = item.video ?? item.videoFilename ?? item.source ?? item.mp4;
-		if (typeof videoRaw === 'string') videoName = readFilename({ filename: videoRaw });
-		const thumbRaw = item.thumb ?? item.poster ?? item.thumbFilename ?? item.image ?? item.jpg;
-		if (typeof thumbRaw === 'string') thumbName = readFilename({ filename: thumbRaw });
-		if (typeof item.filename === 'string') {
-			if (/\.mp4$/i.test(item.filename)) videoName = readFilename(item);
-			else if (/\.jpe?g$/i.test(item.filename)) thumbName = readFilename(item);
+		if (typeof videoRaw === 'string') videoName = decodeFileKey(readFilename({ filename: videoRaw }) ?? videoRaw);
+		for (const field of ['thumb', 'poster', 'thumbFilename', 'thumb_filename', 'image', 'jpg', 'file', 'filename']) {
+			thumbName = jpegName(item[field]) ?? thumbName;
 		}
 		width = readPositiveInt(item.width, 8000);
 		height = readPositiveInt(item.height, 8000);
 	}
 	if (!videoName || !safeMediaName(videoName, 'video')) return;
-	thumbName = thumbName && safeMediaName(thumbName, 'image') ? thumbName : posterFilenameFor(videoName);
+	thumbName = thumbName ?? posterFilenameFor(videoName);
 	if (!thumbName) return;
 	map.set(videoName, { filename: thumbName, width: width || 480, height: height || 270 });
 }
 
-/** Video filename → poster file. Duplicate video names share one still; every row still renders. */
+function consumePosterMap(map: Map<string, AiArtPoster>, value: Record<string, unknown>) {
+	for (const [key, entry] of Object.entries(value)) {
+		if (key === 'zone' || key === 'folder' || key === 'count' || key === 'generated') continue;
+		if (/\.mp4$/i.test(decodeFileKey(key))) addPoster(map, entry, key);
+	}
+}
+
+/** Video filename → poster file. CDN URLs in the manifest are ignored. */
 export function parseAiArtPosters(raw: unknown) {
 	const map = new Map<string, AiArtPoster>();
-	const list = entryList(raw, ['posters', 'thumbs', 'files', 'items', 'mappings']);
-	if (list.length) {
-		for (const entry of list) addPoster(map, entry);
-		return map;
-	}
 	const item = record(raw);
 	if (!item) return map;
-	for (const [key, value] of Object.entries(item)) {
-		if (key === 'zone' || key === 'folder' || key === 'count' || key === 'generated') continue;
-		if (/\.mp4$/i.test(key)) addPoster(map, value, key);
+	for (const key of ['posters', 'thumbs', 'files', 'items', 'mappings']) {
+		const value = item[key];
+		if (Array.isArray(value)) {
+			for (const entry of value) addPoster(map, entry);
+			return map;
+		}
+		if (value && typeof value === 'object') {
+			consumePosterMap(map, value as Record<string, unknown>);
+			if (map.size) return map;
+		}
 	}
+	consumePosterMap(map, item);
 	return map;
 }

@@ -109,7 +109,15 @@ export function aiArtVideoCard(item: AiArtVideo, total: number, poster?: AiArtPo
 	};
 }
 
-/** Bunny storage URL for one allowlisted object. The filename is one path segment. */
+/** encodeURIComponent leaves parentheses alone. These stills use both spaces and parentheses. */
+function encodeStoragePath(objectPath: string) {
+	return objectPath
+		.split('/')
+		.map((part) => encodeURIComponent(part).replace(/[!'()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`))
+		.join('/');
+}
+
+/** Encoded Bunny storage URL for one allowlisted object. The filename is one path segment. */
 export function aiArtStorageUrl(objectPath: string) {
 	const match = OBJECT_PATH.exec(objectPath);
 	if (!match) throw new Error('AI art storage address was rejected');
@@ -117,7 +125,7 @@ export function aiArtStorageUrl(objectPath: string) {
 	const kind = objectPath.startsWith(`${AI_ART_VIDEO_FOLDER}/`) ? 'video' : 'image';
 	const manifest = filename === 'manifest.json' || filename === 'manifest-all.json';
 	if (!manifest && !safeMediaName(filename, kind)) throw new Error('AI art storage address was rejected');
-	const endpoint = storageEndpoint(AI_ART_ZONE, AI_ART_REGION, objectPath);
+	const endpoint = `https://${new URL(storageEndpoint(AI_ART_ZONE, AI_ART_REGION, 'x')).host}/${AI_ART_ZONE}/${encodeStoragePath(objectPath)}`;
 	const url = new URL(endpoint);
 	const storageHost = url.hostname === 'storage.bunnycdn.com' || url.hostname.endsWith('.storage.bunnycdn.com');
 	if (url.protocol !== 'https:' || !storageHost || url.username || url.password || url.search || url.hash) {
@@ -130,5 +138,5 @@ export function aiArtStorageUrl(objectPath: string) {
 		throw new Error('AI art storage address was rejected');
 	}
 	if (!path.endsWith(`/${filename}`) || path.includes('/../')) throw new Error('AI art storage address was rejected');
-	return url;
+	return endpoint;
 }
