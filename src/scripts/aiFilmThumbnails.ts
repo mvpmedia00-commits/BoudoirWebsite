@@ -2,7 +2,7 @@
 function captureFrame(canvas: HTMLCanvasElement, source: string) {
 	return new Promise<void>((resolve) => {
 		const video = document.createElement('video');
-		video.preload = 'metadata';
+		video.preload = 'auto';
 		video.muted = true;
 		video.playsInline = true;
 
@@ -22,8 +22,7 @@ function captureFrame(canvas: HTMLCanvasElement, source: string) {
 					}
 				}
 			}
-			video.removeEventListener('loadedmetadata', seek);
-			video.removeEventListener('seeked', capture);
+			video.removeEventListener('loadeddata', capture);
 			video.removeEventListener('error', fail);
 			video.removeAttribute('src');
 			video.load();
@@ -31,16 +30,8 @@ function captureFrame(canvas: HTMLCanvasElement, source: string) {
 		};
 		const capture = () => finish(true);
 		const fail = () => finish(false);
-		const seek = () => {
-			try {
-				video.currentTime = Math.min(0.5, (video.duration || 1) * 0.15);
-			} catch {
-				finish(true);
-			}
-		};
-		const timeout = window.setTimeout(capture, 12000);
-		video.addEventListener('loadedmetadata', seek, { once: true });
-		video.addEventListener('seeked', capture, { once: true });
+		const timeout = window.setTimeout(capture, 5500);
+		video.addEventListener('loadeddata', capture, { once: true });
 		video.addEventListener('error', fail, { once: true });
 		video.src = source;
 	});

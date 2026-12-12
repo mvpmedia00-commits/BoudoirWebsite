@@ -6,7 +6,7 @@ import Footer from '../../components/Footer.astro';
 import Header from '../../components/Header.astro';
 import ExplicitLock from '../../components/ui/ExplicitLock.astro';
 import { hasVaultAccess } from '../../lib/access';
-import { AI_ART_IMAGE_PAGE, AI_ART_VIDEO_PAGE } from '../../lib/aiArt';
+import { AI_ART_IMAGE_PAGE } from '../../lib/aiArt';
 import { aiArtImagePage, aiArtVideoPage } from '../../lib/aiArtCatalog';
 
 const privatePageHeaders = {
@@ -25,26 +25,18 @@ for (const [name, value] of Object.entries(privatePageHeaders)) {
 }
 
 const view = Astro.url.searchParams.get('view') === 'videos' ? 'videos' : 'images';
-const [firstImages, firstVideos] = await Promise.all([aiArtImagePage(0), aiArtVideoPage(0)]);
-const firstPage = view === 'videos' ? firstVideos : firstImages;
-const pageSize = view === 'videos' ? AI_ART_VIDEO_PAGE : AI_ART_IMAGE_PAGE;
-const totalPages = Math.max(1, Math.ceil(firstPage.total / pageSize));
+const screening = view === 'videos';
+const emptyPage = { total: 0, complete: true, items: [] };
+const [firstImages, firstVideos] = screening ? [emptyPage, emptyPage] : await Promise.all([aiArtImagePage(0), aiArtVideoPage(0)]);
+const totalPages = Math.max(1, Math.ceil(firstImages.total / AI_ART_IMAGE_PAGE));
 const requestedPage = Number(Astro.url.searchParams.get('page'));
-const page = Number.isSafeInteger(requestedPage) ? Math.min(totalPages, Math.max(1, requestedPage)) : 1;
-const offset = (page - 1) * pageSize;
-const images = view === 'images' && offset ? await aiArtImagePage(offset) : firstImages;
-const videos = view === 'videos' && offset ? await aiArtVideoPage(offset) : firstVideos;
-const shown = view === 'videos' ? videos : images;
+const page = Number.isSafeInteger(requestedPage) ? Math.max(1, screening ? requestedPage : Math.min(totalPages, requestedPage)) : 1;
+const offset = screening ? 0 : (page - 1) * AI_ART_IMAGE_PAGE;
+const images = offset ? await aiArtImagePage(offset) : firstImages;
+const shown = screening ? emptyPage : images;
 const end = offset + shown.items.length;
 const pageUrl = (number: number) => `/vault/ai-art?view=${view}&page=${number}`;
-const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pieces to show yet.';
-
-const mediaSize = (bytes: number) => {
-	if (bytes >= 1_000_000_000) return `${(bytes / 1_000_000_000).toFixed(1)} GB`;
-	if (bytes >= 1_000_000) return `${Math.max(1, Math.round(bytes / 1_000_000))} MB`;
-	if (bytes >= 1_000) return `${Math.max(1, Math.round(bytes / 1_000))} KB`;
-	return '';
-};
+const range = screening ? 'Loading films…' : end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pieces to show yet.';
 ---
 
 <!doctype html>
@@ -121,6 +113,10 @@ const mediaSize = (bytes: number) => {
 				background: var(--surface);
 				border: 1px solid var(--stroke);
 				border-radius: .35rem;
+			}
+			.ai-art-pages[hidden],
+			.ai-art-pages a[hidden] {
+				display: none;
 			}
 			.ai-art-lock {
 				max-width: 36rem;
@@ -360,12 +356,12 @@ const mediaSize = (bytes: number) => {
 			<section class="section-header ai-art-lead">
 				<p class="eyebrow">Members Vault</p>
 				<h1>AI Art</h1>
-				<p>{images.total} images and {videos.total} short films. Open any piece to explore the collection at your own pace.</p>
+				<p data-ai-intro>{screening ? 'Browse the films and select one to watch.' : `${images.total} images and ${firstVideos.total} films for Vault members.`}</p>
 				<p class="ai-art-credit">&copy; Expertco LLC</p>
 				{!images.complete && <p class="ai-art-note">The full collection could not be loaded. Refresh in a moment if these counts look short.</p>}
 				<nav class="ai-art-tabs" aria-label="AI Art">
-					<a href="/vault/ai-art" aria-current={view === 'images' ? 'page' : undefined}>Image gallery ({images.total})</a>
-					<a href="/vault/ai-art?view=videos" aria-current={view === 'videos' ? 'page' : undefined}>Screening room ({videos.total})</a>
+					<a href="/vault/ai-art" aria-current={view === 'images' ? 'page' : undefined} data-ai-image-tab>Image gallery{screening ? '' : ` (${images.total})`}</a>
+					<a href="/vault/ai-art?view=videos" aria-current={screening ? 'page' : undefined} data-ai-video-tab>Screening room{screening ? '' : ` (${firstVideos.total})`}</a>
 				</nav>
 				<p><a class="ai-art-back" href="/vault/library">Back to private library</a></p>
 			</section>
@@ -379,21 +375,22 @@ const mediaSize = (bytes: number) => {
 				data-total={shown.total}
 				data-start={offset}
 				data-offset={end}
+				data-page={page}
 			>
 				<section class="ai-art-toolbar" aria-label="Collection navigation">
 					<div>
 						<h2 class="ai-art-heading">{view === 'images' ? 'Image gallery' : 'Screening room'}</h2>
 						<p class="ai-art-count" data-ai-count aria-live="polite">{range}</p>
 					</div>
-					{totalPages > 1 && (
-						<form class="ai-art-pages" action="/vault/ai-art">
-							{page > 1 && <a href={pageUrl(page - 1)} class="btn btn-ghost" aria-label="Previous page">←</a>}
+					{(screening || totalPages > 1) && (
+						<form class="ai-art-pages" action="/vault/ai-art" data-ai-pages hidden={screening}>
+							<a href={pageUrl(page - 1)} class="btn btn-ghost" aria-label="Previous page" data-ai-page-prev hidden={page <= 1}>←</a>
 							<input type="hidden" name="view" value={view} />
 							<label for="ai-art-page">Page</label>
 							<input id="ai-art-page" type="number" name="page" min="1" max={totalPages} value={page} required />
-							<span>of {totalPages}</span>
+							<span data-ai-page-count>of {totalPages}</span>
 							<button class="btn btn-ghost" type="submit">Go</button>
-							{page < totalPages && <a href={pageUrl(page + 1)} class="btn btn-ghost" aria-label="Next page">→</a>}
+							<a href={pageUrl(page + 1)} class="btn btn-ghost" aria-label="Next page" data-ai-page-next hidden={page >= totalPages}>→</a>
 						</form>
 					)}
 				</section>
@@ -418,22 +415,7 @@ const mediaSize = (bytes: number) => {
 							))}
 						</ul>
 					) : (
-						<ul class="ai-video-grid" data-ai-grid>
-							{videos.items.map((video, index) => (
-								<li>
-									<a class="ai-video-tile" data-ai-tile href={video.src} data-full={video.src} aria-label={`Play film ${offset + index + 1}`}>
-										<span class="ai-video-poster" aria-hidden="true">
-											<canvas hidden></canvas>
-											<span class="ai-video-icon">▶</span>
-										</span>
-										<span class="ai-video-caption">
-											<strong>Film {offset + index + 1}</strong>
-											{video.size > 0 && <span class="ai-video-size">{mediaSize(video.size)}</span>}
-										</span>
-									</a>
-								</li>
-							))}
-						</ul>
+						<ul class="ai-video-grid" data-ai-grid></ul>
 					)
 				}
 				<p class="ai-art-more">
@@ -442,7 +424,7 @@ const mediaSize = (bytes: number) => {
 					</button>
 				</p>
 				{
-					shown.items.length > 0 && (
+					(screening || shown.items.length > 0) && (
 						<dialog class="ai-lightbox" data-ai-lightbox aria-label={view === 'images' ? 'AI art viewer' : 'AI film viewer'}>
 							<div class="ai-lightbox-frame">
 								<div class="ai-lightbox-media">
@@ -542,19 +524,49 @@ const mediaSize = (bytes: number) => {
 			};
 
 			let loading = false;
+			let pendingFirstPage = panel?.dataset.view === 'videos';
 			const loadMore = async () => {
 				if (loading || !panel) return 0;
-				const total = Number(panel.dataset.total || '0');
-				const offset = Number(panel.dataset.offset || '0');
-				if (offset >= total) return 0;
+				let total = Number(panel.dataset.total || '0');
+				let offset = Number(panel.dataset.offset || '0');
+				if (!pendingFirstPage && offset >= total) return 0;
 				loading = true;
 				moreButton?.setAttribute('disabled', '');
 				try {
-					const response = await fetch(`/api/vault/ai-art/list?view=${panel.dataset.view}&offset=${offset}`, {
+					const selector = pendingFirstPage ? `page=${panel.dataset.page}` : `offset=${offset}`;
+					const response = await fetch(`/api/vault/ai-art/list?view=${panel.dataset.view}&${selector}`, {
 						headers: { Accept: 'application/json' }
 					});
 					if (!response.ok) throw new Error('load failed');
-					const data = (await response.json()) as { items?: unknown[] };
+					const data = await response.json() as {
+						items?: unknown[]; total: number; offset: number; complete: boolean;
+						page: number; pageCount: number; imageTotal: number;
+					};
+					if (pendingFirstPage) {
+						total = data.total;
+						offset = data.offset;
+						panel.dataset.start = String(offset);
+						panel.dataset.total = String(total);
+						const pagination = panel.querySelector<HTMLFormElement>('[data-ai-pages]');
+						const pageInput = pagination?.querySelector<HTMLInputElement>('input[name="page"]');
+						if (pagination && pageInput) {
+							pagination.hidden = data.pageCount < 2;
+							pageInput.value = String(data.page);
+							pageInput.max = String(data.pageCount);
+							pagination.querySelector('[data-ai-page-count]')!.textContent = `of ${data.pageCount}`;
+							for (const [selector, delta] of [['[data-ai-page-prev]', -1], ['[data-ai-page-next]', 1]] as const) {
+								const link = pagination.querySelector<HTMLAnchorElement>(selector);
+								if (!link) continue;
+								const target = data.page + delta;
+								link.hidden = target < 1 || target > data.pageCount;
+								link.href = `/vault/ai-art?view=videos&page=${target}`;
+							}
+						}
+						document.querySelector('[data-ai-intro]')!.textContent = `${data.imageTotal} images and ${total} films for Vault members.`;
+						document.querySelector('[data-ai-image-tab]')!.textContent = `Image gallery (${data.imageTotal})`;
+						document.querySelector('[data-ai-video-tab]')!.textContent = `Screening room (${total})`;
+						pendingFirstPage = false;
+					}
 					const items = Array.isArray(data.items) ? data.items : [];
 					items.forEach((item, index) => {
 						if (!item || typeof item !== 'object') return;
@@ -563,11 +575,24 @@ const mediaSize = (bytes: number) => {
 					});
 					const next = offset + items.length;
 					panel.dataset.offset = String(next);
-					if (count) count.textContent = `Showing ${Number(panel.dataset.start || '0') + 1}–${next} of ${total}`;
-					if (moreButton && next >= total) moreButton.hidden = true;
+					if (count) count.textContent = total
+						? `Showing ${Number(panel.dataset.start || '0') + 1}–${next} of ${total}`
+						: data.complete ? 'No films to show yet.' : 'The films could not be loaded. Try again.';
+					if (moreButton) {
+						moreButton.hidden = next >= total;
+						if (!total && !data.complete) {
+							pendingFirstPage = true;
+							moreButton.hidden = false;
+							moreButton.textContent = 'Retry';
+						}
+					}
 					return items.length;
 				} catch {
-					if (moreButton) moreButton.textContent = 'Could not load more. Try again.';
+					if (moreButton) {
+						moreButton.hidden = false;
+						moreButton.textContent = pendingFirstPage ? 'Could not load films. Try again.' : 'Could not load more. Try again.';
+					}
+					if (pendingFirstPage && count) count.textContent = 'The films could not be loaded.';
 					return 0;
 				} finally {
 					loading = false;
@@ -579,6 +604,11 @@ const mediaSize = (bytes: number) => {
 				if (moreButton) moreButton.textContent = 'Load more';
 				loadMore();
 			});
+			const loadScreeningRoom = () => {
+				if (pendingFirstPage && document.documentElement.classList.contains('explicit')) void loadMore();
+			};
+			loadScreeningRoom();
+			document.addEventListener('mvp-modechange', loadScreeningRoom);
 
 			const dialog = document.querySelector<HTMLDialogElement>('[data-ai-lightbox]');
 			const photo = dialog?.querySelector<HTMLImageElement>('[data-ai-photo]');
@@ -591,12 +621,12 @@ const mediaSize = (bytes: number) => {
 			const tiles = () => [...(grid?.querySelectorAll<HTMLAnchorElement>('[data-ai-tile]') ?? [])];
 			if (dialog && photo && film && position && status && previous && next && closeButton && panel) {
 				const watching = panel.dataset.view === 'videos';
-				const start = Number(panel.dataset.start || '0');
 				let index = 0;
 				let revision = 0;
 				const show = async (nextIndex: number) => {
 					const requested = ++revision;
 					let current = tiles();
+					const start = Number(panel.dataset.start || '0');
 					const total = Number(panel.dataset.total || String(current.length));
 					if (nextIndex < 0 || start + nextIndex >= total) return;
 					if (nextIndex >= current.length) {
