@@ -332,7 +332,7 @@ const homeSchema = {
 <script>
 	const sessionVideos = [...document.querySelectorAll<HTMLVideoElement>('[data-home-session-video]')];
 	const sessionMotion = matchMedia('(prefers-reduced-motion: reduce)');
-	const sessionConnection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean; effectiveType?: string } }).connection;
+	const sessionConnection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection;
 	const activeVideos = new Set<HTMLVideoElement>();
 	const showPoster = (video: HTMLVideoElement) => {
 		video.pause();
@@ -346,7 +346,6 @@ const homeSchema = {
 			const onScreen = video.getClientRects().length > 0 && activeVideos.has(video);
 			if (onScreen && video.dataset.clipPoster && !video.poster) video.poster = video.dataset.clipPoster;
 			const stopMotion = sessionMotion.matches || sessionConnection?.saveData ||
-				['slow-2g', '2g', '3g'].includes(sessionConnection?.effectiveType ?? '') ||
 				document.documentElement.classList.contains('entry-open');
 			if (stopMotion || !onScreen || document.hidden) {
 				if (stopMotion || !video.getClientRects().length) showPoster(video);

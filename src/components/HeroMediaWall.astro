@@ -51,7 +51,7 @@ const heroWalls = [
 <script>
 	const heroWall = document.querySelector<HTMLElement>('.hero-media-wall');
 	if (heroWall) {
-		const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean; effectiveType?: string } })
+		const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } })
 			.connection;
 		const phone = matchMedia('(max-width: 640px)');
 		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -64,8 +64,7 @@ const heroWalls = [
 
 		const updatePlayback = () => {
 			const offscreen = !heroVisible || document.hidden || root.classList.contains('entry-open');
-			const stillsOnly = reducedMotion.matches || connection?.saveData === true ||
-				['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '');
+			const stillsOnly = reducedMotion.matches || connection?.saveData === true;
 			heroWall.classList.toggle('is-offscreen', offscreen);
 			const active = new Set<HTMLVideoElement>();
 
@@ -82,10 +81,9 @@ const heroWalls = [
 					}
 					if (best) active.add(best);
 				} else {
-					const priority = (video: HTMLVideoElement, ratio: number) => ratio + (playing.has(video) ? 0.15 : 0);
-					const visible = [...visibility].filter(([, ratio]) => ratio >= 0.15);
-					visible.sort(([a, aRatio], [b, bRatio]) => priority(b, bRatio) - priority(a, aRatio));
-					for (const [video] of visible.slice(0, 2)) active.add(video);
+					for (const [video, ratio] of visibility) {
+						if (ratio > 0) active.add(video);
+					}
 				}
 			}
 
@@ -115,7 +113,7 @@ const heroWalls = [
 		if ('IntersectionObserver' in window) {
 			const observer = new IntersectionObserver((entries) => {
 				for (const entry of entries) {
-					if (entry.target === heroWall) heroVisible = entry.intersectionRatio >= 0.15;
+					if (entry.target === heroWall) heroVisible = entry.isIntersecting;
 					else if (entry.target instanceof HTMLVideoElement) {
 						visibility.set(entry.target, entry.isIntersecting ? entry.intersectionRatio : 0);
 					}

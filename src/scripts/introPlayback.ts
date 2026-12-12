@@ -1,13 +1,12 @@
 // Pause playback offscreen or in a hidden tab, without undoing a user's pause.
 export function manageIntroPlayback(video: HTMLVideoElement, button: HTMLButtonElement) {
 	const motion = matchMedia('(prefers-reduced-motion: reduce)');
-	const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean; effectiveType?: string } }).connection;
+	const connection = (navigator as Navigator & { connection?: EventTarget & { saveData?: boolean } }).connection;
 	const root = document.documentElement;
 	let manual: boolean | undefined;
 	let visible = !('IntersectionObserver' in window);
 	const sync = () => {
-		const constrained = connection?.saveData || ['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '');
-		const permitted = manual ?? (!motion.matches && !constrained);
+		const permitted = manual ?? (!motion.matches && !connection?.saveData);
 		if (!permitted || document.hidden || !visible || root.classList.contains('entry-open')) {
 			video.pause();
 			return;
