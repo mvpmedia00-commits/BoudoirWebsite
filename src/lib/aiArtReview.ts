@@ -9,7 +9,7 @@ const MAX_BYTES = 32 * 1024 * 1024;
 export type ReviewStatus = 'pending' | 'approved' | 'removed';
 type ReviewState = { approved: Set<string>; removed: Set<string>; queued: Set<string>; queueEnabled: boolean };
 const QUEUE_SETTING = 'queue-enabled.txt';
-type Decision = 'approve' | 'hide' | 'remove';
+type Decision = 'approve' | 'hide' | 'remove' | 'restore';
 
 // Removal always applies. Requiring approval for all stills is a separate opt-in.
 export const reviewHoldsEnabled = () => AI_VAULT_REVIEW_REQUIRED === 'true';
@@ -67,13 +67,36 @@ export function getAiArtReviewState() {
 	return pending ??= readState().finally(() => { pending = undefined; });
 }
 
-export function reviewStatus(state: ReviewState, filename: string): ReviewStatus {
-	const key = aiReviewKey(filename);
+export function reviewStatusForKey(state: ReviewState, key: string): ReviewStatus {
 	return state.removed.has(key) ? 'removed' : state.approved.has(key) ? 'approved' : 'pending';
+}
+
+export function reviewStatus(state: ReviewState, filename: string): ReviewStatus {
+	return reviewStatusForKey(state, aiReviewKey(filename));
 }
 
 export function isQueuedForBunnyDeletion(state: ReviewState, filename: string) {
 	return state.queued.has(aiReviewKey(filename));
+}
+
+export function isQueuedReviewKey(state: ReviewState, key: string) {
+	return state.queued.has(key);
+}
+
+/** Removed videos stay off the members vault. With review holds on, unapproved videos do too. */
+export function memberMaySeeReviewKey(state: ReviewState, key: string) {
+	if (state.removed.has(key)) return false;
+	if (reviewHoldsEnabled() && !state.approved.has(key)) return false;
+	return true;
+}
+
+export async function memberMayViewVideo(id: string) {
+	if (!KEY.test(id)) return false;
+	try {
+		return memberMaySeeReviewKey(await getAiArtReviewState(), id);
+	} catch {
+		return false;
+	}
 }
 
 export async function setBunnyDeletionQueueEnabled(enabled: boolean) {
@@ -137,13 +160,28 @@ export async function readAiVaultOriginal(filename: string) {
 	return raw;
 }
 
-export async function setAiArtReview(filename: string, decision: Decision) {
-	if (decision !== 'remove' && !reviewHoldsEnabled()) return false;
+async function deleteMarker(type: 'approved' | 'removed' | 'queued', key: string) {
+	const response = await storage(marker(type, key), { method: 'DELETE' });
+	await response.body?.cancel();
+	if (!response.ok && response.status !== 404) throw new Error('Vault review decision was not saved');
+}
+
+async function applyReview(key: string, decision: Decision, options: {
+	filename: string;
+	videoId?: string;
+	approveBody: () => Promise<string>;
+}) {
+	if (!KEY.test(key)) return false;
+	if (decision !== 'remove' && decision !== 'restore' && !reviewHoldsEnabled()) return false;
 	// Fresh read prevents a recently removed item from being republished by a stale tab.
 	const state = await readState();
-	const key = aiReviewKey(filename);
-	if (decision === 'approve' && reviewStatus(state, filename) === 'removed') return false;
+	if (decision === 'approve' && state.removed.has(key)) return false;
 	if (decision === 'hide' && !state.approved.has(key)) return true;
+	if (decision === 'restore') {
+		await deleteMarker('removed', key);
+		await deleteMarker('queued', key);
+		return true;
+	}
 	const queued = decision === 'remove' && state.queueEnabled;
 	const object = marker(decision === 'remove' ? queued ? 'queued' : 'removed' : 'approved', key);
 	const response = decision === 'hide'
@@ -151,10 +189,30 @@ export async function setAiArtReview(filename: string, decision: Decision) {
 		: await storage(object, {
 			method: 'PUT',
 			headers: { 'Content-Type': 'text/plain' },
-			body: decision === 'approve' ? aiImageDigest(await readAiVaultOriginal(filename))
-				: queued ? JSON.stringify({ filename, queuedAt: new Date().toISOString() }) : 'removed'
+			body: decision === 'approve' ? await options.approveBody()
+				: queued ? JSON.stringify({
+					filename: options.filename,
+					...(options.videoId ? { videoId: options.videoId } : {}),
+					queuedAt: new Date().toISOString()
+				}) : 'removed'
 		});
 	await response.body?.cancel();
 	if (!response.ok && !(decision === 'hide' && response.status === 404)) throw new Error('Vault review decision was not saved');
 	return queued ? 'queued' as const : true;
+}
+
+export function setAiArtReview(filename: string, decision: Decision) {
+	return applyReview(aiReviewKey(filename), decision, {
+		filename,
+		approveBody: async () => aiImageDigest(await readAiVaultOriginal(filename))
+	});
+}
+
+/** Same review markers as images. The key is the catalog video id, not a new store. */
+export function setAiArtVideoReview(videoId: string, filename: string, decision: Decision) {
+	return applyReview(videoId, decision, {
+		filename,
+		videoId,
+		approveBody: async () => 'video'
+	});
 }

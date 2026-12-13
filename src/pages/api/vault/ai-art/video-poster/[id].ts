@@ -5,6 +5,7 @@ import { hasVaultAccess } from '../../../../../lib/access';
 import { hasImageAdminSession } from '../../../../../lib/imageAdminAccess';
 import { AI_ART_THUMB_FOLDER, aiArtStorageUrl, isAiArtId, safeMediaName } from '../../../../../lib/aiArt';
 import { getAiArtCatalog } from '../../../../../lib/aiArtCatalog';
+import { memberMayViewVideo } from '../../../../../lib/aiArtReview';
 import { posterFilenameFor } from '../../../../../lib/aiArtParse';
 import { publicFailureDetail, sniffImage } from '../../../../../lib/bunnyUpload';
 
@@ -87,10 +88,12 @@ async function readPoster(filename: string, apiKey: string) {
 }
 
 export const GET: APIRoute = async ({ params, cookies }) => {
-	if ((!hasVaultAccess(cookies) && !hasImageAdminSession(cookies)) || !isAiArtId(params.id)) return denied();
+	const admin = hasImageAdminSession(cookies);
+	if ((!hasVaultAccess(cookies) && !admin) || !isAiArtId(params.id)) return denied();
 	const catalog = await getAiArtCatalog();
 	const video = catalog.videoById.get(params.id);
 	if (!video || !safeMediaName(video.filename, 'video')) return denied();
+	if (!admin && !(await memberMayViewVideo(video.id))) return denied();
 
 	const poster = catalog.posterByVideo.get(video.filename);
 	const filename = poster?.filename ?? posterFilenameFor(video.filename);

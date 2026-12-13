@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { hasVaultAccess } from '../../../../lib/access';
 import { AI_ART_VIDEO_PAGE } from '../../../../lib/aiArt';
-import { aiArtImagePage, aiArtMixedPage, aiArtVideoPage, getAiArtCatalog } from '../../../../lib/aiArtCatalog';
+import { aiArtImagePage, aiArtMixedPage, aiArtVideoPage } from '../../../../lib/aiArtCatalog';
 import { privateHeaders } from '../../../../lib/privateResponse';
 
 export const prerender = false;
@@ -22,8 +22,8 @@ export const GET: APIRoute = async ({ url, cookies }) => {
 	let pagination;
 	const requestedPage = url.searchParams.get('page');
 	if (view === 'videos' && requestedPage !== null) {
-		const catalog = await getAiArtCatalog();
-		const pageCount = Math.max(1, Math.ceil(catalog.videos.length / AI_ART_VIDEO_PAGE));
+		const visible = await aiArtVideoPage(0);
+		const pageCount = Math.max(1, Math.ceil(visible.total / AI_ART_VIDEO_PAGE));
 		const parsed = Number(requestedPage);
 		const page = Number.isSafeInteger(parsed) ? Math.min(pageCount, Math.max(1, parsed)) : 1;
 		offset = (page - 1) * AI_ART_VIDEO_PAGE;
