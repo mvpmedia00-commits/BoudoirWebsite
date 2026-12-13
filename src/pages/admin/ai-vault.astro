@@ -5,6 +5,7 @@ import { hasImageAdminSession, imageAdminConfigured, sameSiteRequest } from '../
 import { getAiArtCatalog } from '../../lib/aiArtCatalog';
 import { getAiArtReviewState, isQueuedForBunnyDeletion, isQueuedReviewKey, reviewHoldsEnabled, reviewStatus, reviewStatusForKey, setAiArtReview, setAiArtVideoReview, setBunnyDeletionQueueEnabled } from '../../lib/aiArtReview';
 import { aiArtPosterPath, aiArtVideoPath, isAiArtId } from '../../lib/aiArt';
+import { AI_VAULT_TAGS, dismissVaultReport, listTagIndex, listVaultReports, reportCount, vaultReasonLabel, vaultTagLabel } from '../../lib/aiVaultTags';
 import { privateHeaders } from '../../lib/privateResponse';
 
 const headers = { ...privateHeaders, Vary: 'Cookie' };
@@ -19,7 +20,7 @@ for (const [name, value] of Object.entries(headers)) Astro.response.headers.set(
 
 const hold = reviewHoldsEnabled();
 const tab = Astro.url.searchParams.get('status');
-const filter = tab === 'removed' || tab === 'queued' || tab === 'videos' || (hold && tab === 'approved') ? tab : 'pending';
+const filter = tab === 'removed' || tab === 'queued' || tab === 'videos' || tab === 'reports' || (hold && tab === 'approved') ? tab : 'pending';
 const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100);
 const back = () => {
 	const params = new URLSearchParams({ status: filter });
@@ -38,7 +39,8 @@ const message = notice === 'approve' ? 'Approved for the members-only Vault.'
 	: notice === 'queued' ? 'Removed from the Vault and queued for Bunny deletion. The original has not been deleted.'
 	: notice === 'restore' ? 'Restored to the Vault. The Bunny original was not changed.'
 	: notice === 'queue-on' ? 'Queue on: future removals will be marked for Bunny deletion.'
-	: notice === 'queue-off' ? 'Queue off: future removals will not be marked. Existing queue entries are unchanged.' : '';
+	: notice === 'queue-off' ? 'Queue off: future removals will not be marked. Existing queue entries are unchanged.'
+	: notice === 'dismissed' ? 'Report dismissed. The piece was not hidden or deleted.' : '';
 let error = '';
 const catalog = await getAiArtCatalog();
 if (Astro.request.method === 'POST') {
@@ -53,6 +55,17 @@ if (Astro.request.method === 'POST') {
 			return redirect('/admin/ai-vault?' + params);
 		} catch {
 			error = 'The Bunny queue setting was not saved.';
+		}
+	} else if (decision === 'dismiss-report') {
+		const reportId = form?.get('report');
+		if (typeof reportId !== 'string' || !/^[a-z0-9]{8,40}$/.test(reportId)) return new Response(null, { status: 400, headers });
+		try {
+			await dismissVaultReport(reportId);
+			const params = back();
+			params.set('notice', 'dismissed');
+			return redirect('/admin/ai-vault?' + params);
+		} catch {
+			error = 'The report was not dismissed.';
 		}
 	} else {
 		const id = form?.get('id');
@@ -110,6 +123,13 @@ const visibleItems = pageItems.slice((page - 1) * pageSize, page * pageSize);
 const titles = hold
 	? { pending: 'Needs review', approved: 'Approved', removed: 'Removed', queued: 'Bunny deletion queue' }
 	: { pending: 'On site', removed: 'Removed', queued: 'Bunny deletion queue' };
+const reports = filter === 'reports' ? await listVaultReports().catch(() => []) : [];
+const openReports = filter === 'reports' ? reports.length : await reportCount();
+const tagIndex = await listTagIndex();
+const visibleReports = reports.filter((report) => !query
+	|| report.filename.toLowerCase().includes(query.toLowerCase())
+	|| report.note.toLowerCase().includes(query.toLowerCase())
+	|| report.itemId.startsWith(query.toLowerCase()));
 ---
 <!doctype html>
 <html lang="en">
@@ -131,6 +151,11 @@ const titles = hold
 				<div class="preview-stage" data-preview-stage>
 					<img data-preview-photo alt="Private Vault image preview" hidden />
 				</div>
+				<div class="ai-tag-bar" data-admin-tags hidden>
+					{AI_VAULT_TAGS.map((tag) => (
+						<button type="button" class="ai-tag-pill" data-admin-tag={tag.id} aria-pressed="false">{tag.label}</button>
+					))}
+				</div>
 			</dialog>
 			{!state ? <p role="alert">The review status is unavailable. No AI Vault images are served until it can be read.</p> : (
 				<>
@@ -149,6 +174,7 @@ const titles = hold
 							</a>
 						))}
 						<a href="?status=videos" aria-current={filter === 'videos' ? 'page' : undefined}>Videos ({catalog.videos.length})</a>
+						<a href="?status=reports" aria-current={filter === 'reports' ? 'page' : undefined}>Reports ({openReports})</a>
 					</nav>
 					{!catalog.complete && <p>The full Bunny catalog may not have loaded. Some files may be missing from this list.</p>}
 					<form method="get" action="/admin/ai-vault">
@@ -157,7 +183,39 @@ const titles = hold
 						<button type="submit">Search</button>
 					</form>
 					{filter === 'queued' && state.queued.size > rows.filter((entry) => entry.queued).length + videoRows.filter((entry) => entry.queued).length && <p>Some queued items are no longer in the current catalog. Their deletion records are still saved in Bunny.</p>}
-					{visibleItems.length === 0 && <p>No matching items.</p>}
+					{filter === 'reports' ? (
+						visibleReports.length === 0 ? <p>No reports.</p> : (
+							<ul class="report-list">
+								{visibleReports.map((report) => {
+									const known = report.kind === 'video' ? catalog.videoById.has(report.itemId) : catalog.imageById.has(report.itemId);
+									return (
+										<li class="report-row">
+											{known && (
+												<img
+													src={report.kind === 'video' ? aiArtPosterPath(report.itemId) : thumbSrc(report.itemId)}
+													alt=""
+													width="160"
+													height="160"
+													loading="lazy"
+													decoding="async"
+												/>
+											)}
+											<div>
+												<p><strong>{vaultReasonLabel(report.reason)}</strong> · {report.kind} · {report.filename}</p>
+												{report.note && <p>{report.note}</p>}
+												<p><time datetime={report.at}>{report.at.replace('T', ' ').slice(0, 16)} UTC</time></p>
+												<p>Tags: {(tagIndex.get(report.itemId) ?? []).map((tag) => vaultTagLabel(tag)).join(', ') || 'none'}</p>
+												<form method="post" action={pageLink(page)}>
+													<input type="hidden" name="report" value={report.id} />
+													<button name="decision" value="dismiss-report">Dismiss</button>
+												</form>
+											</div>
+										</li>
+									);
+								})}
+							</ul>
+						)
+					) : visibleItems.length === 0 ? <p>No matching items.</p> : (
 					<ul class="review-grid">
 						{visibleItems.map((item) => {
 							const filename = item.kind === 'image' ? item.image.filename : item.video.filename;
@@ -179,6 +237,8 @@ const titles = hold
 										data-src={item.kind === 'video' ? aiArtVideoPath(id) : undefined}
 										data-poster={item.kind === 'video' ? aiArtPosterPath(id) : undefined}
 										data-caption={filename}
+										data-id={id}
+										data-tags={(tagIndex.get(id) ?? []).join(' ')}
 										aria-label={item.kind === 'video' ? `Play ${filename}` : `Open ${filename}`}
 									>
 										<img
@@ -194,6 +254,7 @@ const titles = hold
 									<p class="caption">
 										<span>{item.kind === 'video' ? 'Video · ' : ''}{filename}</span>
 										<span>{item.kind === 'image' && item.image.width && item.image.height ? item.image.width + ' × ' + item.image.height + ' · ' : item.kind === 'video' ? width + ' × ' + height + ' · ' : ''}ID {id.slice(0, 12)}</span>
+										{(tagIndex.get(id) ?? []).length > 0 && <span>Tags: {(tagIndex.get(id) ?? []).map((tag) => vaultTagLabel(tag)).join(', ')}</span>}
 									</p>
 									{item.queued && <p class="queued">Queued for Bunny deletion. Original retained.</p>}
 									{(item.status === 'removed' || item.queued) ? (
@@ -219,7 +280,8 @@ const titles = hold
 							);
 						})}
 					</ul>
-					{pages > 1 && (
+					)}
+					{filter !== 'reports' && pages > 1 && (
 						<nav aria-label="Review pages">
 							{page > 1 && <a href={pageLink(page - 1)}>Previous</a>}
 							<span>Page {page} of {pages}</span>
@@ -283,7 +345,40 @@ const titles = hold
 					photo.alt = title.textContent || 'Private Vault image preview';
 					photo.src = full;
 				}
+				const tags = new Set((button.dataset.tags || '').split(' ').filter(Boolean));
+				dialog.querySelectorAll<HTMLButtonElement>('[data-admin-tag]').forEach((pill) => {
+					pill.setAttribute('aria-pressed', tags.has(pill.dataset.adminTag || '') ? 'true' : 'false');
+					pill.dataset.itemId = button.dataset.id || '';
+				});
+				const tagBar = dialog.querySelector<HTMLElement>('[data-admin-tags]');
+				if (tagBar) tagBar.hidden = false;
 				if (!dialog.open) dialog.showModal();
+			});
+			dialog?.querySelector('[data-admin-tags]')?.addEventListener('click', async (event) => {
+				const pill = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-admin-tag]') : null;
+				const id = pill?.dataset.itemId;
+				const tag = pill?.dataset.adminTag;
+				if (!pill || !id || !tag || pill.disabled) return;
+				const on = pill.getAttribute('aria-pressed') !== 'true';
+				pill.disabled = true;
+				try {
+					const response = await fetch('/api/admin/ai-vault/tag', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+						body: JSON.stringify({ id, tag, on })
+					});
+					if (!response.ok) return;
+					pill.setAttribute('aria-pressed', on ? 'true' : 'false');
+					const tile = document.querySelector<HTMLButtonElement>(`[data-preview][data-id="${id}"]`);
+					if (tile) {
+						const next = new Set((tile.dataset.tags || '').split(' ').filter(Boolean));
+						if (on) next.add(tag);
+						else next.delete(tag);
+						tile.dataset.tags = [...next].join(' ');
+					}
+				} finally {
+					pill.disabled = false;
+				}
 			});
 		</script>
 	</body>
@@ -322,6 +417,20 @@ const titles = hold
 		background: #100d0a;
 		cursor: pointer;
 	}
+	.report-list { display: grid; gap: 1rem; padding: 0; list-style: none; }
+	.report-row { display: flex; gap: 1rem; align-items: flex-start; }
+	.report-row img { width: 10rem; height: 10rem; object-fit: cover; background: #100d0a; }
+	.ai-tag-bar { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; }
+	.ai-tag-pill {
+		min-height: 44px;
+		padding: .35rem .8rem;
+		border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+		border-radius: 999px;
+		background: color-mix(in srgb, currentColor 12%, transparent);
+		color: inherit;
+		cursor: pointer;
+	}
+	.ai-tag-pill[aria-pressed='true'] { background: rgba(216, 189, 146, .88); color: #20160e; border-color: transparent; }
 	.thumb-button img {
 		width: 100%;
 		height: 100%;
