@@ -16,6 +16,7 @@ import {
 } from './aiArt';
 import { parseAiArtImages, parseAiArtPosters, parseAiArtVideos, type AiArtPoster } from './aiArtParse';
 import { getAiArtReviewState, memberMaySeeReviewKey, reviewHoldsEnabled, reviewStatus } from './aiArtReview';
+import { isVaultTag, listTagIndex, type VaultTagId } from './aiVaultTags';
 import { publicFailureDetail } from './bunnyUpload';
 
 // The full catalogs live in Bunny storage. They are the allowlists. A warm
@@ -209,4 +210,28 @@ export async function aiArtMixedPage(offset: number): Promise<{
 		}
 	}
 	return { total, offset: start, complete: catalog.complete && available && videosAvailable, items };
+}
+
+const TAGGED_PAGE = 36;
+
+export async function aiArtTaggedPage(tag: string, offset: number): Promise<{
+	total: number; offset: number; complete: boolean; items: (AiArtMixedCard & { tags: VaultTagId[] })[];
+}> {
+	if (!isVaultTag(tag)) return { total: 0, offset: 0, complete: true, items: [] };
+	const catalog = await getAiArtCatalog();
+	const { images, available } = await visibleImages(catalog);
+	const { videos, available: videosAvailable } = await visibleVideos(catalog);
+	const index = await listTagIndex();
+	const tagged = [
+		...images.filter((item) => index.get(item.id)?.includes(tag)),
+		...videos.filter((item) => index.get(item.id)?.includes(tag))
+	];
+	const start = Math.min(Math.max(0, offset), tagged.length);
+	const items = tagged.slice(start, start + TAGGED_PAGE).map((item) => {
+		const tags = index.get(item.id) ?? [];
+		return 'size' in item
+			? { ...aiArtVideoCard(item, tagged.length, catalog.posterByVideo.get(item.filename)), kind: 'video' as const, tags }
+			: { ...aiArtImageCard(item, tagged.length), kind: 'image' as const, tags };
+	});
+	return { total: tagged.length, offset: start, complete: catalog.complete && available && videosAvailable, items };
 }

@@ -7,7 +7,8 @@ import Header from '../../components/Header.astro';
 import ExplicitLock from '../../components/ui/ExplicitLock.astro';
 import { hasVaultAccess } from '../../lib/access';
 import { AI_ART_IMAGE_PAGE, AI_ART_VIDEO_PAGE } from '../../lib/aiArt';
-import { AI_ART_MIXED_PAGE, aiArtImagePage, aiArtMixedPage, aiArtVideoPage } from '../../lib/aiArtCatalog';
+import { AI_ART_MIXED_PAGE, aiArtImagePage, aiArtMixedPage, aiArtTaggedPage, aiArtVideoPage } from '../../lib/aiArtCatalog';
+import { AI_VAULT_REPORT_REASONS, AI_VAULT_TAGS, isVaultTag, listTagIndex, vaultTagLabel } from '../../lib/aiVaultTags';
 
 const privatePageHeaders = {
 	'Cache-Control': 'private, no-store',
@@ -24,26 +25,33 @@ for (const [name, value] of Object.entries(privatePageHeaders)) {
 	Astro.response.headers.set(name, value);
 }
 
+const requestedTag = Astro.url.searchParams.get('tag');
+const activeTag = isVaultTag(requestedTag) ? requestedTag : null;
 const filter = Astro.url.searchParams.get('view');
-const view = filter === 'videos' || filter === 'images' ? filter : 'all';
+const view = activeTag ? 'tag' : filter === 'videos' || filter === 'images' ? filter : 'all';
 const mixed = view === 'all';
 const screening = view === 'videos';
 const requestedPage = Number(Astro.url.searchParams.get('page'));
-const [imageProbe, videoProbe] = await Promise.all([aiArtImagePage(0), aiArtVideoPage(0)]);
-const pageSize = mixed ? AI_ART_MIXED_PAGE : screening ? AI_ART_VIDEO_PAGE : AI_ART_IMAGE_PAGE;
-const totalPages = Math.max(1, Math.ceil((mixed ? imageProbe.total + videoProbe.total : screening ? videoProbe.total : imageProbe.total) / pageSize));
+const [imageProbe, videoProbe, tagIndex] = await Promise.all([aiArtImagePage(0), aiArtVideoPage(0), listTagIndex()]);
+const taggedProbe = activeTag ? await aiArtTaggedPage(activeTag, 0) : null;
+const pageSize = view === 'tag' ? 36 : mixed ? AI_ART_MIXED_PAGE : screening ? AI_ART_VIDEO_PAGE : AI_ART_IMAGE_PAGE;
+const collectionTotal = view === 'tag' ? (taggedProbe?.total ?? 0) : mixed ? imageProbe.total + videoProbe.total : screening ? videoProbe.total : imageProbe.total;
+const totalPages = Math.max(1, Math.ceil(collectionTotal / pageSize));
 const page = Number.isSafeInteger(requestedPage) ? Math.min(totalPages, Math.max(1, requestedPage)) : 1;
 const offset = (page - 1) * pageSize;
 const images = view === 'images' && offset ? await aiArtImagePage(offset) : imageProbe;
 const videos = screening && offset ? await aiArtVideoPage(offset) : videoProbe;
 const all = mixed ? await aiArtMixedPage(offset) : null;
-const shown = all ?? (screening ? videos : images);
-const cards = all?.items ?? (screening
+const tagged = activeTag && offset ? await aiArtTaggedPage(activeTag, offset) : taggedProbe;
+const shown = tagged ?? all ?? (screening ? videos : images);
+const cards = tagged?.items ?? all?.items ?? (screening
 	? videos.items.map((item) => ({ ...item, kind: 'video' as const }))
 	: images.items.map((item) => ({ ...item, kind: 'image' as const })));
 const end = offset + shown.items.length;
-const pageUrl = (number: number) => `/vault/ai-art?view=${view}&page=${number}`;
-const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pieces to show yet.';
+const pageUrl = (number: number) => activeTag ? `/vault/ai-art?tag=${activeTag}&page=${number}` : `/vault/ai-art?view=${view}&page=${number}`;
+const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : activeTag ? `Nothing is tagged ${vaultTagLabel(activeTag)} yet.` : 'No pieces to show yet.';
+const cardTags = (id: string, attached: unknown) =>
+	(Array.isArray(attached) ? attached.filter((tag): tag is string => typeof tag === 'string') : tagIndex.get(id) ?? []).join(' ');
 ---
 
 <!doctype html>
@@ -371,6 +379,56 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 				color: var(--text-muted);
 				font-size: 0.875rem;
 			}
+			.ai-tag-bar,
+			.ai-report {
+				display: flex;
+				flex-basis: 100%;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.4rem;
+				margin-top: 0.35rem;
+			}
+			.ai-tag-pill,
+			.ai-report-open {
+				min-height: 44px;
+				padding: 0.35rem 0.8rem;
+				border: 1px solid color-mix(in srgb, var(--text-primary) 35%, transparent);
+				border-radius: 999px;
+				background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+				color: var(--text-primary);
+				cursor: pointer;
+			}
+			.ai-tag-pill[aria-pressed='true'] {
+				border-color: transparent;
+				background: rgba(216, 189, 146, 0.88);
+				color: #20160e;
+			}
+			.ai-report {
+				align-items: end;
+			}
+			.ai-report label {
+				display: grid;
+				gap: 0.25rem;
+				color: var(--text-muted);
+				font-size: 0.85rem;
+			}
+			.ai-report select,
+			.ai-report textarea {
+				min-width: 12rem;
+				padding: 0.4rem;
+				color: var(--text-primary);
+				background: var(--surface);
+				border: 1px solid var(--stroke);
+				border-radius: 0.4rem;
+			}
+			.ai-report textarea {
+				min-height: 4.5rem;
+			}
+			.ai-report-status {
+				flex-basis: 100%;
+				margin: 0;
+				color: var(--text-muted);
+			}
 			@media (max-width: 900px) {
 				.ai-art-grid { columns: 2 10rem; }
 			}
@@ -396,6 +454,9 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 					<a href="/vault/ai-art" aria-current={mixed ? 'page' : undefined}>All creations</a>
 					<a href="/vault/ai-art?view=images" aria-current={view === 'images' ? 'page' : undefined} data-ai-image-tab>Images ({imageProbe.total})</a>
 					<a href="/vault/ai-art?view=videos" aria-current={screening ? 'page' : undefined} data-ai-video-tab>Videos ({videoProbe.total})</a>
+					{AI_VAULT_TAGS.map((tag) => (
+						<a href={`/vault/ai-art?tag=${tag.id}`} aria-current={activeTag === tag.id ? 'page' : undefined}>{tag.label}</a>
+					))}
 				</nav>
 				<p><a class="ai-art-back" href="/vault/library">Back to private library</a></p>
 			</section>
@@ -406,6 +467,7 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 				data-explicit
 				data-ai-panel
 				data-view={view}
+				data-tag={activeTag ?? ''}
 				data-total={shown.total}
 				data-start={offset}
 				data-offset={end}
@@ -414,13 +476,13 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 			>
 				<section class="ai-art-toolbar" aria-label="Collection navigation">
 					<div>
-						<h2 class="ai-art-heading">{mixed ? 'All creations' : screening ? 'Screening room' : 'Image gallery'}</h2>
+						<h2 class="ai-art-heading">{activeTag ? vaultTagLabel(activeTag) : mixed ? 'All creations' : screening ? 'Screening room' : 'Image gallery'}</h2>
 						<p class="ai-art-count" data-ai-count aria-live="polite">{range}</p>
 					</div>
 					{totalPages > 1 && (
 						<form class="ai-art-pages" action="/vault/ai-art" data-ai-pages>
 							<a href={pageUrl(page - 1)} class="btn btn-ghost" aria-label="Previous page" data-ai-page-prev hidden={page <= 1}>←</a>
-							<input type="hidden" name="view" value={view} />
+							{activeTag ? <input type="hidden" name="tag" value={activeTag} /> : <input type="hidden" name="view" value={view} />}
 							<label for="ai-art-page">Page</label>
 							<input id="ai-art-page" type="number" name="page" min="1" max={totalPages} value={page} required />
 							<span data-ai-page-count>of {totalPages}</span>
@@ -433,7 +495,7 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 					{cards.map((item, index) => (
 						<li>
 							{item.kind === 'image' ? (
-								<a data-ai-tile data-kind="image" href={item.full} data-full={item.full}>
+								<a data-ai-tile data-kind="image" data-id={item.id} data-tags={cardTags(item.id, 'tags' in item ? item.tags : undefined)} href={item.full} data-full={item.full}>
 									<img
 										src={item.thumb}
 										srcset={item.srcset}
@@ -446,7 +508,7 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 									/>
 								</a>
 							) : (
-								<a class="ai-video-tile" href={item.src} data-full={item.src} data-ai-tile data-kind="video" aria-label={mixed ? `Play video, creation ${offset + index + 1}` : `Play film ${offset + index + 1}`}>
+								<a class="ai-video-tile" href={item.src} data-full={item.src} data-ai-tile data-kind="video" data-id={item.id} data-tags={cardTags(item.id, 'tags' in item ? item.tags : undefined)} aria-label={mixed ? `Play video, creation ${offset + index + 1}` : `Play film ${offset + index + 1}`}>
 									<span class="ai-video-poster">
 										<img src={item.poster} alt="" width={item.width} height={item.height} loading="lazy" decoding="async" />
 										<span class="ai-video-icon" aria-hidden="true">▶</span>
@@ -482,6 +544,26 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 								</div>
 								<div class="ai-lightbox-details">
 									<p class="ai-lightbox-position" data-ai-position></p>
+									<div class="ai-tag-bar" data-ai-tags>
+										{AI_VAULT_TAGS.map((tag) => (
+											<button type="button" class="ai-tag-pill" data-ai-tag={tag.id} aria-pressed="false">{tag.label}</button>
+										))}
+										<button type="button" class="ai-report-open" data-ai-report>Report</button>
+										<p class="ai-report-status" data-ai-tag-status role="status"></p>
+									</div>
+									<form class="ai-report" data-ai-report-form hidden>
+										<label>Reason
+											<select name="reason" data-ai-reason>
+												<option value="">Optional</option>
+												{AI_VAULT_REPORT_REASONS.map((reason) => <option value={reason.id}>{reason.label}</option>)}
+											</select>
+										</label>
+										<label>Note
+											<textarea name="note" data-ai-note maxlength="400" placeholder="Optional"></textarea>
+										</label>
+										<button class="btn btn-ghost" type="submit">Send report</button>
+										<p class="ai-report-status" data-ai-report-status role="status"></p>
+									</form>
 									<p class="ai-lightbox-credit">&copy; Expertco LLC. Adults only.</p>
 								</div>
 							</div>
@@ -500,14 +582,19 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 			const localPath = (value: unknown) =>
 				typeof value === 'string' && value.startsWith('/api/vault/ai-art/') && !value.includes('://') ? value : '';
 
-			const addImage = (item: { alt?: unknown; thumb?: unknown; srcset?: unknown; full?: unknown; width?: unknown; height?: unknown }) => {
+			const tagList = (value: unknown) =>
+				Array.isArray(value) ? value.filter((tag): tag is string => typeof tag === 'string' && /^[a-z0-9-]+$/.test(tag)).join(' ') : '';
+
+			const addImage = (item: { id?: unknown; tags?: unknown; alt?: unknown; thumb?: unknown; srcset?: unknown; full?: unknown; width?: unknown; height?: unknown }) => {
 				const full = localPath(item.full);
 				const thumb = localPath(item.thumb);
-				if (!grid || !full || !thumb) return;
+				if (!grid || !full || !thumb || typeof item.id !== 'string') return;
 				const link = document.createElement('a');
 				link.href = full;
 				link.dataset.full = full;
 				link.dataset.kind = 'image';
+				link.dataset.id = item.id;
+				link.dataset.tags = tagList(item.tags);
 				link.dataset.aiTile = '';
 				const img = document.createElement('img');
 				img.src = thumb;
@@ -526,15 +613,17 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 				grid.append(itemEl);
 			};
 
-			const addVideo = (item: { src?: unknown; poster?: unknown; width?: unknown; height?: unknown; size?: unknown }, number: number) => {
+			const addVideo = (item: { id?: unknown; tags?: unknown; src?: unknown; poster?: unknown; width?: unknown; height?: unknown; size?: unknown }, number: number) => {
 				const src = localPath(item.src);
 				const posterSrc = localPath(item.poster);
-				if (!grid || !src || !posterSrc) return;
+				if (!grid || !src || !posterSrc || typeof item.id !== 'string') return;
 				const link = document.createElement('a');
 				link.className = 'ai-video-tile';
 				link.href = src;
 				link.dataset.full = src;
 				link.dataset.kind = 'video';
+				link.dataset.id = item.id;
+				link.dataset.tags = tagList(item.tags);
 				link.dataset.aiTile = '';
 				link.setAttribute('aria-label', panel?.dataset.view === 'all' ? `Play video, creation ${number}` : `Play film ${number}`);
 				const poster = document.createElement('span');
@@ -580,7 +669,8 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 				moreButton?.setAttribute('disabled', '');
 				try {
 					const selector = pendingFirstPage ? `page=${panel.dataset.page}` : `offset=${offset}`;
-					const response = await fetch(`/api/vault/ai-art/list?view=${panel.dataset.view}&${selector}`, {
+					const tagQuery = panel.dataset.tag ? `&tag=${encodeURIComponent(panel.dataset.tag)}` : '';
+					const response = await fetch(`/api/vault/ai-art/list?view=${panel.dataset.view}${tagQuery}&${selector}`, {
 						headers: { Accept: 'application/json' }
 					});
 					if (!response.ok) throw new Error('load failed');
@@ -709,7 +799,17 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 					const number = start + index + 1;
 					previous.disabled = index === 0;
 					next.disabled = number >= total;
-					position.textContent = `${panel.dataset.view === 'all' ? 'Creation' : watching ? 'Film' : 'Image'} ${number} of ${total}`;
+					position.textContent = `${panel.dataset.view === 'all' || panel.dataset.view === 'tag' ? 'Creation' : watching ? 'Film' : 'Image'} ${number} of ${total}`;
+					const active = new Set((tile.dataset.tags || '').split(' ').filter(Boolean));
+					dialog.querySelectorAll<HTMLButtonElement>('[data-ai-tag]').forEach((pill) => {
+						pill.setAttribute('aria-pressed', active.has(pill.dataset.aiTag || '') ? 'true' : 'false');
+					});
+					const reportForm = dialog.querySelector<HTMLFormElement>('[data-ai-report-form]');
+					const reportStatus = dialog.querySelector<HTMLElement>('[data-ai-report-status]');
+					const tagStatus = dialog.querySelector<HTMLElement>('[data-ai-tag-status]');
+					if (reportForm) reportForm.hidden = true;
+					if (reportStatus) reportStatus.textContent = '';
+					if (tagStatus) tagStatus.textContent = '';
 					if (!dialog.open) dialog.showModal();
 					if (watching) {
 						photo.hidden = true;
@@ -778,8 +878,63 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 						film.load();
 					}
 				});
+				dialog.querySelector('[data-ai-tags]')?.addEventListener('click', async (event) => {
+					const pill = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-ai-tag]') : null;
+					const tile = tiles()[index];
+					const id = tile?.dataset.id;
+					const tag = pill?.dataset.aiTag;
+					if (!pill || !id || !tag || pill.disabled) return;
+					const on = pill.getAttribute('aria-pressed') !== 'true';
+					const tagStatus = dialog.querySelector<HTMLElement>('[data-ai-tag-status]');
+					pill.disabled = true;
+					if (tagStatus) tagStatus.textContent = '';
+					try {
+						const response = await fetch('/api/vault/ai-art/tag', {
+							method: 'POST',
+							headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+							body: JSON.stringify({ id, tag, on })
+						});
+						const payload = await response.json().catch(() => null) as { error?: string } | null;
+						if (!response.ok) {
+							if (tagStatus) tagStatus.textContent = payload?.error || 'The tag was not saved.';
+							return;
+						}
+						pill.setAttribute('aria-pressed', on ? 'true' : 'false');
+						const nextTags = new Set((tile.dataset.tags || '').split(' ').filter(Boolean));
+						if (on) nextTags.add(tag);
+						else nextTags.delete(tag);
+						tile.dataset.tags = [...nextTags].join(' ');
+					} finally {
+						pill.disabled = false;
+					}
+				});
+				const reportButton = dialog.querySelector<HTMLButtonElement>('[data-ai-report]');
+				const reportForm = dialog.querySelector<HTMLFormElement>('[data-ai-report-form]');
+				const reportStatus = dialog.querySelector<HTMLElement>('[data-ai-report-status]');
+				reportButton?.addEventListener('click', () => {
+					if (!reportForm) return;
+					reportForm.hidden = !reportForm.hidden;
+					if (reportStatus) reportStatus.textContent = '';
+				});
+				reportForm?.addEventListener('submit', async (event) => {
+					event.preventDefault();
+					const tile = tiles()[index];
+					const id = tile?.dataset.id;
+					if (!id || !reportStatus) return;
+					const reason = reportForm.querySelector<HTMLSelectElement>('[data-ai-reason]')?.value ?? '';
+					const note = reportForm.querySelector<HTMLTextAreaElement>('[data-ai-note]')?.value ?? '';
+					reportStatus.textContent = 'Sending…';
+					const response = await fetch('/api/vault/ai-art/report', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+						body: JSON.stringify({ id, reason, note })
+					});
+					const payload = await response.json().catch(() => null) as { error?: string } | null;
+					reportStatus.textContent = response.ok ? 'Report saved. The piece stays in the vault.' : (payload?.error || 'The report was not saved.');
+					if (response.ok) reportForm.reset();
+				});
 				dialog.addEventListener('keydown', (event) => {
-					if (event.target === film) return;
+					if (event.target === film || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) return;
 					if (event.key === 'ArrowLeft') {
 						event.preventDefault();
 						show(index - 1);
