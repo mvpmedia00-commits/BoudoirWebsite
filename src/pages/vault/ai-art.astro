@@ -7,7 +7,7 @@ import Header from '../../components/Header.astro';
 import ExplicitLock from '../../components/ui/ExplicitLock.astro';
 import { hasVaultAccess } from '../../lib/access';
 import { AI_ART_IMAGE_PAGE, AI_ART_VIDEO_PAGE } from '../../lib/aiArt';
-import { aiArtImagePage, aiArtVideoPage } from '../../lib/aiArtCatalog';
+import { AI_ART_MIXED_PAGE, aiArtImagePage, aiArtMixedPage, aiArtVideoPage } from '../../lib/aiArtCatalog';
 
 const privatePageHeaders = {
 	'Cache-Control': 'private, no-store',
@@ -24,17 +24,23 @@ for (const [name, value] of Object.entries(privatePageHeaders)) {
 	Astro.response.headers.set(name, value);
 }
 
-const view = Astro.url.searchParams.get('view') === 'videos' ? 'videos' : 'images';
+const filter = Astro.url.searchParams.get('view');
+const view = filter === 'videos' || filter === 'images' ? filter : 'all';
+const mixed = view === 'all';
 const screening = view === 'videos';
 const requestedPage = Number(Astro.url.searchParams.get('page'));
 const [imageProbe, videoProbe] = await Promise.all([aiArtImagePage(0), aiArtVideoPage(0)]);
-const pageSize = screening ? AI_ART_VIDEO_PAGE : AI_ART_IMAGE_PAGE;
-const totalPages = Math.max(1, Math.ceil((screening ? videoProbe.total : imageProbe.total) / pageSize));
+const pageSize = mixed ? AI_ART_MIXED_PAGE : screening ? AI_ART_VIDEO_PAGE : AI_ART_IMAGE_PAGE;
+const totalPages = Math.max(1, Math.ceil((mixed ? imageProbe.total + videoProbe.total : screening ? videoProbe.total : imageProbe.total) / pageSize));
 const page = Number.isSafeInteger(requestedPage) ? Math.min(totalPages, Math.max(1, requestedPage)) : 1;
 const offset = (page - 1) * pageSize;
-const images = !screening && offset ? await aiArtImagePage(offset) : imageProbe;
+const images = view === 'images' && offset ? await aiArtImagePage(offset) : imageProbe;
 const videos = screening && offset ? await aiArtVideoPage(offset) : videoProbe;
-const shown = screening ? videos : images;
+const all = mixed ? await aiArtMixedPage(offset) : null;
+const shown = all ?? (screening ? videos : images);
+const cards = all?.items ?? (screening
+	? videos.items.map((item) => ({ ...item, kind: 'video' as const }))
+	: images.items.map((item) => ({ ...item, kind: 'image' as const })));
 const end = offset + shown.items.length;
 const pageUrl = (number: number) => `/vault/ai-art?view=${view}&page=${number}`;
 const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pieces to show yet.';
@@ -151,6 +157,21 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 			.ai-art-grid a {
 				line-height: 0;
 			}
+			.ai-art-mixed .ai-video-poster {
+				aspect-ratio: auto;
+			}
+			.ai-art-mixed .ai-video-poster img {
+				position: static;
+				height: auto;
+			}
+			.ai-art-mixed .ai-video-icon {
+				position: absolute;
+				right: .55rem;
+				bottom: .55rem;
+				width: 2rem;
+				height: 2rem;
+			}
+			.ai-art-mixed .ai-video-caption { display: none; }
 			.ai-art-grid a:is(:hover, :focus-visible) {
 				border-color: var(--brand-strong);
 			}
@@ -367,13 +388,14 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 		<main>
 			<section class="section-header ai-art-lead">
 				<p class="eyebrow">Members Vault</p>
-				<h1>AI Art</h1>
+				<h1>AI Vault</h1>
 				<p data-ai-intro>{imageProbe.total} images and {videoProbe.total} films for Vault members. Adults only.</p>
 				<p class="ai-art-credit">&copy; Expertco LLC</p>
 				{!images.complete && <p class="ai-art-note">The full collection could not be loaded. Refresh in a moment if these counts look short.</p>}
 				<nav class="ai-art-tabs" aria-label="AI Art">
-					<a href="/vault/ai-art" aria-current={view === 'images' ? 'page' : undefined} data-ai-image-tab>Image gallery ({imageProbe.total})</a>
-					<a href="/vault/ai-art?view=videos" aria-current={screening ? 'page' : undefined} data-ai-video-tab>Screening room ({videoProbe.total})</a>
+					<a href="/vault/ai-art" aria-current={mixed ? 'page' : undefined}>All creations</a>
+					<a href="/vault/ai-art?view=images" aria-current={view === 'images' ? 'page' : undefined} data-ai-image-tab>Images ({imageProbe.total})</a>
+					<a href="/vault/ai-art?view=videos" aria-current={screening ? 'page' : undefined} data-ai-video-tab>Videos ({videoProbe.total})</a>
 				</nav>
 				<p><a class="ai-art-back" href="/vault/library">Back to private library</a></p>
 			</section>
@@ -392,7 +414,7 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 			>
 				<section class="ai-art-toolbar" aria-label="Collection navigation">
 					<div>
-						<h2 class="ai-art-heading">{view === 'images' ? 'Image gallery' : 'Screening room'}</h2>
+						<h2 class="ai-art-heading">{mixed ? 'All creations' : screening ? 'Screening room' : 'Image gallery'}</h2>
 						<p class="ai-art-count" data-ai-count aria-live="polite">{range}</p>
 					</div>
 					{totalPages > 1 && (
@@ -407,56 +429,41 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 						</form>
 					)}
 				</section>
-				{
-					view === 'images' ? (
-						<ul class="ai-art-grid" data-ai-grid>
-							{images.items.map((image) => (
-								<li>
-									<a data-ai-tile href={image.full} data-full={image.full}>
-										<img
-											src={image.thumb}
-											srcset={image.srcset}
-											sizes="(min-width: 1100px) 25vw, (min-width: 700px) 50vw, 50vw"
-											width={image.width || undefined}
-											height={image.height || undefined}
-											alt={image.alt}
-											loading="lazy"
-											decoding="async"
-										/>
-									</a>
-								</li>
-							))}
-						</ul>
-					) : (
-						<ul class="ai-video-grid" data-ai-grid>
-							{videos.items.map((video, index) => (
-								<li>
-									<a class="ai-video-tile" href={video.src} data-full={video.src} data-ai-tile aria-label={`Play film ${offset + index + 1}`}>
-										<span class="ai-video-poster">
-											<img
-												src={video.poster}
-												alt=""
-												width={video.width}
-												height={video.height}
-												loading="lazy"
-												decoding="async"
-											/>
-											<span class="ai-video-icon" aria-hidden="true">▶</span>
-										</span>
-										<span class="ai-video-caption">
-											<strong>Film {offset + index + 1}</strong>
-											{video.size >= 1000 && (
-												<span class="ai-video-size">
-													{video.size >= 1_000_000 ? `${Math.round(video.size / 1_000_000)} MB` : `${Math.round(video.size / 1_000)} KB`}
-												</span>
-											)}
-										</span>
-									</a>
-								</li>
-							))}
-						</ul>
-					)
-				}
+				<ul class:list={[screening ? 'ai-video-grid' : 'ai-art-grid', { 'ai-art-mixed': mixed }]} data-ai-grid>
+					{cards.map((item, index) => (
+						<li>
+							{item.kind === 'image' ? (
+								<a data-ai-tile data-kind="image" href={item.full} data-full={item.full}>
+									<img
+										src={item.thumb}
+										srcset={item.srcset}
+										sizes="(min-width: 1100px) 25vw, 50vw"
+										width={item.width || undefined}
+										height={item.height || undefined}
+										alt={item.alt}
+										loading="lazy"
+										decoding="async"
+									/>
+								</a>
+							) : (
+								<a class="ai-video-tile" href={item.src} data-full={item.src} data-ai-tile data-kind="video" aria-label={mixed ? `Play video, creation ${offset + index + 1}` : `Play film ${offset + index + 1}`}>
+									<span class="ai-video-poster">
+										<img src={item.poster} alt="" width={item.width} height={item.height} loading="lazy" decoding="async" />
+										<span class="ai-video-icon" aria-hidden="true">▶</span>
+									</span>
+									<span class="ai-video-caption">
+										<strong>Film {offset + index + 1}</strong>
+										{item.size >= 1000 && (
+											<span class="ai-video-size">
+												{item.size >= 1_000_000 ? `${Math.round(item.size / 1_000_000)} MB` : `${Math.round(item.size / 1_000)} KB`}
+											</span>
+										)}
+									</span>
+								</a>
+							)}
+						</li>
+					))}
+				</ul>
 				<p class="ai-art-more">
 					<button type="button" class="btn btn-ghost" data-ai-more hidden={shown.complete && end >= shown.total}>
 						{shown.complete || shown.total > 0 ? 'Load more' : 'Retry'}
@@ -464,7 +471,7 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 				</p>
 				{
 					(screening || shown.items.length > 0) && (
-						<dialog class="ai-lightbox" data-ai-lightbox aria-label={view === 'images' ? 'AI art viewer' : 'AI film viewer'}>
+						<dialog class="ai-lightbox" data-ai-lightbox aria-label="AI Vault media viewer">
 							<div class="ai-lightbox-frame">
 								<div class="ai-lightbox-media">
 									<button type="button" class="ai-lightbox-close" data-ai-close aria-label="Close viewer">&times;</button>
@@ -500,6 +507,7 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 				const link = document.createElement('a');
 				link.href = full;
 				link.dataset.full = full;
+				link.dataset.kind = 'image';
 				link.dataset.aiTile = '';
 				const img = document.createElement('img');
 				img.src = thumb;
@@ -526,8 +534,9 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 				link.className = 'ai-video-tile';
 				link.href = src;
 				link.dataset.full = src;
+				link.dataset.kind = 'video';
 				link.dataset.aiTile = '';
-				link.setAttribute('aria-label', `Play film ${number}`);
+				link.setAttribute('aria-label', panel?.dataset.view === 'all' ? `Play video, creation ${number}` : `Play film ${number}`);
 				const poster = document.createElement('span');
 				poster.className = 'ai-video-poster';
 				const image = document.createElement('img');
@@ -600,14 +609,14 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 							}
 						}
 						document.querySelector('[data-ai-intro]')!.textContent = `${data.imageTotal} images and ${total} films for Vault members.`;
-						document.querySelector('[data-ai-image-tab]')!.textContent = `Image gallery (${data.imageTotal})`;
-						document.querySelector('[data-ai-video-tab]')!.textContent = `Screening room (${total})`;
+						document.querySelector('[data-ai-image-tab]')!.textContent = `Images (${data.imageTotal})`;
+						document.querySelector('[data-ai-video-tab]')!.textContent = `Videos (${total})`;
 						pendingFirstPage = false;
 					}
 					const items = Array.isArray(data.items) ? data.items : [];
 					items.forEach((item, index) => {
 						if (!item || typeof item !== 'object') return;
-						if (panel.dataset.view === 'videos') addVideo(item, offset + index + 1);
+						if (panel.dataset.view === 'videos' || ('kind' in item && item.kind === 'video')) addVideo(item, offset + index + 1);
 						else addImage(item);
 					});
 					const next = offset + items.length;
@@ -662,7 +671,7 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 				film.setAttribute('controlslist', 'nodownload');
 				film.setAttribute('disableremoteplayback', '');
 				film.addEventListener('error', () => {
-					if (!dialog?.open || !film) return;
+					if (!dialog?.open || !film || film.hidden || !film.hasAttribute('src')) return;
 					film.hidden = true;
 					if (status) {
 						status.hidden = false;
@@ -678,7 +687,6 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 			const closeButton = dialog?.querySelector<HTMLButtonElement>('[data-ai-close]');
 			const tiles = () => [...(grid?.querySelectorAll<HTMLAnchorElement>('[data-ai-tile]') ?? [])];
 			if (dialog && photo && position && status && previous && next && closeButton && panel) {
-				const watching = panel.dataset.view === 'videos';
 				let index = 0;
 				let revision = 0;
 				const show = async (nextIndex: number) => {
@@ -695,25 +703,36 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 					}
 					const tile = current[nextIndex];
 					const src = tile?.dataset.full;
+					const watching = tile?.dataset.kind === 'video';
 					if (!src) return;
 					index = nextIndex;
 					const number = start + index + 1;
 					previous.disabled = index === 0;
 					next.disabled = number >= total;
-					position.textContent = `${watching ? 'Film' : 'Image'} ${number} of ${total}`;
+					position.textContent = `${panel.dataset.view === 'all' ? 'Creation' : watching ? 'Film' : 'Image'} ${number} of ${total}`;
 					if (!dialog.open) dialog.showModal();
 					if (watching) {
+						photo.hidden = true;
+						photo.removeAttribute('src');
 						const player = ensureFilm();
 						status.hidden = true;
 						player.hidden = false;
 						const still = tile.querySelector('img');
 						if (still instanceof HTMLImageElement && still.src) player.poster = still.currentSrc || still.src;
+						else player.removeAttribute('poster');
 						player.src = src;
 						player.setAttribute('aria-label', `Film ${number}`);
 						void player.play().catch(() => {});
 					} else {
 						status.hidden = false;
 						status.textContent = 'Loading…';
+						if (film?.hasAttribute('src')) {
+							film.hidden = true;
+							film.pause();
+							film.removeAttribute('src');
+							film.removeAttribute('poster');
+							film.load();
+						}
 						photo.hidden = true;
 						photo.alt = tile.querySelector('img')?.alt || 'AI art';
 						photo.src = src;
@@ -724,10 +743,12 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 					}
 				};
 				photo.addEventListener('load', () => {
+					if (!dialog.open || !photo.hasAttribute('src') || (film && !film.hidden)) return;
 					photo.hidden = false;
 					status.hidden = true;
 				});
 				photo.addEventListener('error', () => {
+					if (!dialog.open || !photo.hasAttribute('src') || (film && !film.hidden)) return;
 					photo.hidden = true;
 					status.hidden = false;
 					status.textContent = 'This image could not be loaded.';
@@ -750,6 +771,7 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 					photo.removeAttribute('src');
 					photo.alt = '';
 					if (film?.hasAttribute('src')) {
+						film.hidden = true;
 						film.pause();
 						film.removeAttribute('src');
 						film.removeAttribute('poster');

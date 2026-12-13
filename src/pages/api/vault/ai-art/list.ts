@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { hasVaultAccess } from '../../../../lib/access';
 import { AI_ART_VIDEO_PAGE } from '../../../../lib/aiArt';
-import { aiArtImagePage, aiArtVideoPage, getAiArtCatalog } from '../../../../lib/aiArtCatalog';
+import { aiArtImagePage, aiArtMixedPage, aiArtVideoPage, getAiArtCatalog } from '../../../../lib/aiArtCatalog';
 import { privateHeaders } from '../../../../lib/privateResponse';
 
 export const prerender = false;
@@ -16,7 +16,7 @@ export const GET: APIRoute = async ({ url, cookies }) => {
 	if (!hasVaultAccess(cookies)) return denied();
 	const view = url.searchParams.get('view');
 	let offset = Number(url.searchParams.get('offset') ?? '0');
-	if ((view !== 'images' && view !== 'videos') || !Number.isInteger(offset) || offset < 0 || offset > 100_000) {
+	if ((view !== 'images' && view !== 'videos' && view !== 'all') || !Number.isInteger(offset) || offset < 0 || offset > 100_000) {
 		return denied();
 	}
 	let pagination;
@@ -29,7 +29,7 @@ export const GET: APIRoute = async ({ url, cookies }) => {
 		offset = (page - 1) * AI_ART_VIDEO_PAGE;
 		pagination = { page, pageCount, imageTotal: catalog.images.length };
 	}
-	const page = view === 'videos' ? await aiArtVideoPage(offset) : await aiArtImagePage(offset);
+	const page = view === 'videos' ? await aiArtVideoPage(offset) : view === 'all' ? await aiArtMixedPage(offset) : await aiArtImagePage(offset);
 	return new Response(JSON.stringify({ view, ...page, ...pagination }), {
 		headers: {
 			...privateHeaders,

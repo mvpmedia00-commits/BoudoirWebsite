@@ -156,3 +156,30 @@ export async function aiArtVideoPage(offset: number): Promise<{ total: number; o
 		)
 	};
 }
+
+export const AI_ART_MIXED_PAGE = 24;
+
+type AiArtMixedCard = (AiArtCard & { kind: 'image' }) | (AiArtVideoCard & { kind: 'video' });
+
+/** Browse the existing manifest order, interleaving one film per three stills. */
+export async function aiArtMixedPage(offset: number): Promise<{
+	total: number; offset: number; complete: boolean; items: AiArtMixedCard[];
+}> {
+	const catalog = await getAiArtCatalog();
+	const total = catalog.images.length + catalog.videos.length;
+	const start = Math.min(offset, total);
+	const items: AiArtMixedCard[] = [];
+	let imageIndex = 0;
+	let videoIndex = 0;
+	for (let index = 0; index < Math.min(start + AI_ART_MIXED_PAGE, total); index++) {
+		const isVideo = videoIndex < catalog.videos.length && (imageIndex >= catalog.images.length || (index + 1) % 4 === 0);
+		if (isVideo) {
+			const item = catalog.videos[videoIndex++]!;
+			if (index >= start) items.push({ ...aiArtVideoCard(item, catalog.videos.length, catalog.posterByVideo.get(item.filename)), kind: 'video' });
+		} else {
+			const item = catalog.images[imageIndex++]!;
+			if (index >= start) items.push({ ...aiArtImageCard(item, catalog.images.length), kind: 'image' });
+		}
+	}
+	return { total, offset: start, complete: catalog.complete, items };
+}
