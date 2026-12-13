@@ -2,10 +2,9 @@
 export const prerender = false;
 import BaseHead from '../../components/BaseHead.astro';
 import { hasImageAdminSession, imageAdminConfigured, sameSiteRequest } from '../../lib/imageAdminAccess';
-import { grantAiAdminPreview, hasAiAdminPreview } from '../../lib/aiArtAdminPreview';
 import { getAiArtCatalog } from '../../lib/aiArtCatalog';
-import { aiVaultImagePermission, getAiArtReviewState, isQueuedForBunnyDeletion, reviewHoldsEnabled, reviewStatus, setAiArtReview, setBunnyDeletionQueueEnabled } from '../../lib/aiArtReview';
-import { aiArtImagePath, aiArtVideoPath, isAiArtId } from '../../lib/aiArt';
+import { getAiArtReviewState, isQueuedForBunnyDeletion, reviewHoldsEnabled, reviewStatus, setAiArtReview, setBunnyDeletionQueueEnabled } from '../../lib/aiArtReview';
+import { aiArtPosterPath, aiArtVideoPath, isAiArtId } from '../../lib/aiArt';
 import { privateHeaders } from '../../lib/privateResponse';
 
 const headers = { ...privateHeaders, Vary: 'Cookie' };
@@ -45,23 +44,7 @@ if (Astro.request.method === 'POST') {
 	if (!sameSiteRequest(Astro.request, Astro.url)) return new Response(null, { status: 403, headers });
 	const form = await Astro.request.formData().catch(() => null);
 	const decision = form?.get('decision');
-	if (decision === 'preview-image' || decision === 'preview-video') {
-		const id = form?.get('id');
-		const kind = decision === 'preview-image' ? 'image' : 'video';
-		if (typeof id !== 'string' || !isAiArtId(id) || form?.get('cleared') !== 'yes') {
-			return new Response(null, { status: 400, headers });
-		}
-		const media = (kind === 'image' ? catalog.imageById : catalog.videoById).get(id);
-		const previewable = media && (kind === 'video' || await aiVaultImagePermission(media.filename).catch(() => null));
-		if (!previewable || !grantAiAdminPreview(Astro.cookies, Astro.url, kind, id)) {
-			return new Response(null, { status: 404, headers });
-		}
-		const params = back();
-		params.set('page', Astro.url.searchParams.get('page') ?? '1');
-		params.set('preview', id);
-		params.set('kind', kind);
-		return redirect('/admin/ai-vault?' + params + '#media-preview');
-	} else if (decision === 'queue-on' || decision === 'queue-off') {
+	if (decision === 'queue-on' || decision === 'queue-off') {
 		try {
 			await setBunnyDeletionQueueEnabled(decision === 'queue-on');
 			const params = back();
@@ -96,23 +79,19 @@ if (Astro.request.method === 'POST') {
 }
 
 const state = await getAiArtReviewState().catch(() => null);
-const rows = state ? [...new Map(catalog.images.map((image) => [image.filename, image])).values()]
-	.map((image) => {
+const rows = state ? catalog.images.map((image) => {
 		const status = reviewStatus(state, image.filename);
 		return { image, status: !hold && status === 'approved' ? 'pending' as const : status, queued: isQueuedForBunnyDeletion(state, image.filename) };
 	}) : [];
 const selected = rows.filter(({ image, status, queued }) => (filter === 'queued' ? queued : status === filter)
 	&& (!query || image.filename.toLowerCase().includes(query.toLowerCase()) || image.id.startsWith(query.toLowerCase())));
 const videos = catalog.videos.filter((video) => !query || video.filename.toLowerCase().includes(query.toLowerCase()) || video.id.startsWith(query.toLowerCase()));
-const pageSize = 30;
+const pageSize = 80;
+const thumbSrc = (id: string) => `/api/admin/ai-vault/image/${id}/320`;
+const fullSrc = (id: string) => `/api/admin/ai-vault/image/${id}/960`;
 const pages = Math.max(1, Math.ceil((filter === 'videos' ? videos.length : selected.length) / pageSize));
 const rawPage = Number(Astro.url.searchParams.get('page'));
 const page = Number.isSafeInteger(rawPage) ? Math.min(pages, Math.max(1, rawPage)) : 1;
-const previewId = Astro.url.searchParams.get('preview') ?? '';
-const previewKind = Astro.url.searchParams.get('kind') === 'video' ? 'video' : 'image';
-const preview = hasAiAdminPreview(Astro.cookies, previewKind, previewId)
-	? (previewKind === 'video' ? catalog.videoById.get(previewId) : catalog.imageById.get(previewId))
-	: null;
 const titles = hold
 	? { pending: 'Needs review', approved: 'Approved', removed: 'Removed', queued: 'Bunny deletion queue' }
 	: { pending: 'On site', removed: 'Removed', queued: 'Bunny deletion queue' };
@@ -125,25 +104,19 @@ const titles = hold
 			<a href="/admin">Back to site images</a>
 			<p class="eyebrow">Private back office</p>
 			<h1>AI Vault media</h1>
-			<p>{hold ? 'Unreviewed and removed images are hidden from members.' : 'Automatic review hold is off. Only images you remove are taken off the Vault.'} Previews load one at a time, only after you confirm the file is safe to view.</p>
-			{hold && <p>Match the filename to your original. Approve only if every person depicted is unambiguously an adult. If there is any doubt, leave it hidden or remove it.</p>}
+			<p>{hold ? 'Unreviewed and removed images are hidden from members.' : 'Automatic review hold is off. Only images you remove are taken off the Vault.'} Thumbnails are small. Click one for a larger view. Approve only if every person depicted is unambiguously an adult.</p>
 			<p>Remove from Vault blocks the image on this site, including its old Vault link. It does not permanently delete the Bunny original.</p>
 			{message && <p role="status">{message}</p>}
 			{error && <p role="alert">{error}</p>}
-			{preview && (
-				<section id="media-preview" aria-label="Private media preview">
-					<header><h2>{preview.filename}</h2><a href={pageLink(page)}>Close preview</a></header>
-					{previewKind === 'video'
-						? <video src={aiArtVideoPath(preview.id)} preload="none" controls playsinline controlslist="nodownload"></video>
-						: <img src={aiArtImagePath(preview.id, 960)} alt="Private Vault image preview" />}
-					{previewKind === 'image' && state && reviewStatus(state, preview.filename) !== 'removed' && (
-						<form method="post" action={pageLink(page)}>
-							<input type="hidden" name="id" value={preview.id} />
-							<button name="decision" value="remove">{state.queueEnabled ? 'Remove and queue Bunny deletion' : 'Remove from Vault'}</button>
-						</form>
-					)}
-				</section>
-			)}
+			<dialog id="media-preview" aria-label="Private media preview">
+				<header>
+					<h2 data-preview-title></h2>
+					<button type="button" data-preview-close>Close</button>
+				</header>
+				<div class="preview-stage" data-preview-stage>
+					<img data-preview-photo alt="Private Vault image preview" hidden />
+				</div>
+			</dialog>
 			{!state ? <p role="alert">The review status is unavailable. No AI Vault images are served until it can be read.</p> : (
 				<>
 					<section aria-label="Bunny deletion setting">
@@ -170,33 +143,71 @@ const titles = hold
 					{filter === 'videos' ? (
 						<>
 							{videos.length === 0 && <p>No matching videos.</p>}
-							<ul>{videos.slice((page - 1) * pageSize, page * pageSize).map((video) => (
-								<li>
-									<strong>{video.filename}</strong>
-									<form method="post" action={pageLink(page)}>
-										<input type="hidden" name="id" value={video.id} />
-										<label><input type="checkbox" name="cleared" value="yes" required /> I know this exact video is safe to preview and everyone shown is clearly an adult.</label>
-										<button name="decision" value="preview-video">Preview video</button>
-									</form>
-								</li>
-							))}</ul>
+							<ul class="review-grid">
+								{videos.slice((page - 1) * pageSize, page * pageSize).map((video) => {
+									const poster = catalog.posterByVideo.get(video.filename);
+									const width = poster?.width || 480;
+									const height = poster?.height || 270;
+									return (
+									<li class="review-tile">
+										<button
+											type="button"
+											class="thumb-button"
+											data-preview
+											data-kind="video"
+											data-src={aiArtVideoPath(video.id)}
+											data-poster={aiArtPosterPath(video.id)}
+											data-caption={video.filename}
+											aria-label={`Play ${video.filename}`}
+										>
+											<img
+												src={aiArtPosterPath(video.id)}
+												alt=""
+												width={width}
+												height={height}
+												loading="lazy"
+												decoding="async"
+											/>
+											<span class="play-mark" aria-hidden="true">▶</span>
+										</button>
+										<p class="caption">
+											<span>{video.filename}</span>
+											<span>{width + ' × ' + height + ' · '}ID {video.id.slice(0, 12)}</span>
+										</p>
+									</li>
+									);
+								})}
+							</ul>
 						</>
 					) : (
 					<>
 					{selected.length === 0 && <p>No matching images.</p>}
-					<ul>
+					<ul class="review-grid">
 						{selected.slice((page - 1) * pageSize, page * pageSize).map(({ image, status, queued }) => (
-							<li>
-								<strong>{image.filename}</strong>
-								{queued && <p>Queued for Bunny deletion. Original retained.</p>}
-								<p>{image.width && image.height ? image.width + ' × ' + image.height + ' · ' : ''}ID {image.id.slice(0, 12)}</p>
-								{status !== 'removed' && (!hold || status === 'approved') && (
-									<form method="post" action={pageLink(page)}>
-										<input type="hidden" name="id" value={image.id} />
-										<label><input type="checkbox" name="cleared" value="yes" required /> I know this exact image is safe to preview and everyone shown is clearly an adult.</label>
-										<button name="decision" value="preview-image">Preview image</button>
-									</form>
-								)}
+							<li class="review-tile">
+								<button
+									type="button"
+									class="thumb-button"
+									data-preview
+									data-kind="image"
+									data-full={fullSrc(image.id)}
+									data-caption={image.filename}
+									aria-label={`Open ${image.filename}`}
+								>
+									<img
+										src={thumbSrc(image.id)}
+										alt=""
+										width="320"
+										height={image.width && image.height ? Math.max(1, Math.round(320 * image.height / image.width)) : 427}
+										loading="lazy"
+										decoding="async"
+									/>
+								</button>
+								<p class="caption">
+									<span>{image.filename}</span>
+									<span>{image.width && image.height ? image.width + ' × ' + image.height + ' · ' : ''}ID {image.id.slice(0, 12)}</span>
+								</p>
+								{queued && <p class="queued">Queued for Bunny deletion. Original retained.</p>}
 								{status !== 'removed' && (
 									<form method="post" action={pageLink(page)}>
 										<input type="hidden" name="id" value={image.id} />
@@ -224,17 +235,137 @@ const titles = hold
 				</>
 			)}
 		</main>
+		<script>
+			const dialog = document.querySelector<HTMLDialogElement>('#media-preview');
+			const stage = dialog?.querySelector<HTMLElement>('[data-preview-stage]');
+			const photo = dialog?.querySelector<HTMLImageElement>('[data-preview-photo]');
+			const title = dialog?.querySelector<HTMLElement>('[data-preview-title]');
+			const close = dialog?.querySelector<HTMLButtonElement>('[data-preview-close]');
+			let film: HTMLVideoElement | undefined;
+			const localMedia = (value: string | undefined): value is string =>
+				!!value &&
+				(value.startsWith('/api/admin/ai-vault/image/') || value.startsWith('/api/vault/ai-art/')) &&
+				!value.includes('://');
+			const clearFilm = () => {
+				if (!film) return;
+				film.pause();
+				film.removeAttribute('src');
+				film.removeAttribute('poster');
+				film.load();
+				film.remove();
+				film = undefined;
+			};
+			close?.addEventListener('click', () => dialog?.close());
+			dialog?.addEventListener('close', () => {
+				photo?.removeAttribute('src');
+				if (photo) photo.hidden = true;
+				clearFilm();
+			});
+			document.querySelector('.vault-review')?.addEventListener('click', (event) => {
+				const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-preview]') : null;
+				if (!button || !dialog || !photo || !stage || !title) return;
+				clearFilm();
+				title.textContent = button.dataset.caption || '';
+				if (button.dataset.kind === 'video') {
+					const src = button.dataset.src;
+					const poster = button.dataset.poster;
+					if (!localMedia(src) || !localMedia(poster)) return;
+					photo.hidden = true;
+					film = document.createElement('video');
+					film.controls = true;
+					film.preload = 'none';
+					film.playsInline = true;
+					film.poster = poster;
+					film.src = src;
+					film.setAttribute('controlslist', 'nodownload');
+					film.setAttribute('disableremoteplayback', '');
+					film.setAttribute('aria-label', title.textContent || 'AI vault video');
+					stage.append(film);
+					void film.play().catch(() => {});
+				} else {
+					const full = button.dataset.full;
+					if (!localMedia(full)) return;
+					photo.hidden = false;
+					photo.alt = title.textContent || 'Private Vault image preview';
+					photo.src = full;
+				}
+				if (!dialog.open) dialog.showModal();
+			});
+		</script>
 	</body>
 </html>
-<style>
-	.vault-review { max-width: 60rem; padding: 2rem 1rem 4rem; margin: auto; }
-	nav, form { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; margin: 1rem 0; }
+<style is:global>
+	.vault-review { max-width: 88rem; padding: 2rem 1rem 4rem; margin: auto; }
+	nav, .vault-review > form { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; margin: 1rem 0; }
 	[aria-current='page'] { font-weight: bold; }
-	ul { padding: 0; list-style: none; }
-	li { border: 1px solid var(--stroke); border-radius: .6rem; padding: 1rem; margin: .7rem 0; overflow-wrap: anywhere; }
-	#media-preview { border: 1px solid var(--stroke); border-radius: .6rem; padding: 1rem; }
+	.review-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+		gap: .75rem;
+		padding: 0;
+		margin: 1rem 0;
+		list-style: none;
+	}
+	.review-tile {
+		display: grid;
+		align-content: start;
+		gap: .4rem;
+		margin: 0;
+		padding: .45rem;
+		border: 1px solid var(--stroke);
+		border-radius: .6rem;
+		overflow-wrap: anywhere;
+	}
+	.thumb-button {
+		position: relative;
+		display: block;
+		width: 100%;
+		aspect-ratio: 3 / 4;
+		padding: 0;
+		overflow: hidden;
+		border: 0;
+		border-radius: .4rem;
+		background: #100d0a;
+		cursor: pointer;
+	}
+	.thumb-button img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.play-mark {
+		position: absolute;
+		inset: auto .45rem .45rem auto;
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border-radius: 50%;
+		background: #0a0909d9;
+		color: var(--brand-strong);
+		border: 1px solid var(--stroke-accent);
+	}
+	.caption, .queued {
+		margin: 0;
+		color: var(--text-muted);
+		font-size: .72rem;
+	}
+	.caption { display: grid; gap: .15rem; }
+	.review-tile form { display: grid; gap: .35rem; margin: 0; }
+	#media-preview {
+		width: min(960px, calc(100% - 2rem));
+		max-height: calc(100dvh - 2rem);
+		padding: 1rem;
+		border: 1px solid var(--stroke);
+		border-radius: .6rem;
+		background: var(--surface);
+		color: var(--text-primary);
+	}
+	#media-preview::backdrop { background: rgba(0, 0, 0, .82); }
 	#media-preview header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; }
-	#media-preview :is(img, video) { display: block; margin: auto; width: 100%; max-height: 70vh; object-fit: contain; }
+	#media-preview :is(img, video) { display: block; margin: auto; width: 100%; max-height: 70vh; object-fit: contain; background: #100d0a; }
+	#media-preview img[hidden], #media-preview video[hidden] { display: none; }
 	button, input { font: inherit; }
 	button { padding: .55rem .8rem; cursor: pointer; }
+	.thumb-button { padding: 0; }
 </style>

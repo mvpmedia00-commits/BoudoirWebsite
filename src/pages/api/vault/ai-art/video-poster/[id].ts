@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { BUNNY_STORAGE_API_KEY } from 'astro:env/server';
 import sharp from 'sharp';
 import { hasVaultAccess } from '../../../../../lib/access';
+import { hasImageAdminSession } from '../../../../../lib/imageAdminAccess';
 import { AI_ART_THUMB_FOLDER, aiArtStorageUrl, isAiArtId, safeMediaName } from '../../../../../lib/aiArt';
 import { getAiArtCatalog } from '../../../../../lib/aiArtCatalog';
 import { posterFilenameFor } from '../../../../../lib/aiArtParse';
@@ -86,7 +87,7 @@ async function readPoster(filename: string, apiKey: string) {
 }
 
 export const GET: APIRoute = async ({ params, cookies }) => {
-	if (!hasVaultAccess(cookies) || !isAiArtId(params.id)) return denied();
+	if ((!hasVaultAccess(cookies) && !hasImageAdminSession(cookies)) || !isAiArtId(params.id)) return denied();
 	const catalog = await getAiArtCatalog();
 	const video = catalog.videoById.get(params.id);
 	if (!video || !safeMediaName(video.filename, 'video')) return denied();
