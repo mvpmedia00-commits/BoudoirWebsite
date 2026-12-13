@@ -171,18 +171,24 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 				text-decoration: none;
 			}
 			.ai-video-poster {
+				position: relative;
 				display: grid;
 				place-items: center;
+				width: 100%;
+				min-width: 0;
 				aspect-ratio: 16 / 10;
 				overflow: hidden;
 				background: radial-gradient(ellipse at 35% 25%, #c89b5140, transparent 75%), #100d0a;
 			}
 			.ai-video-poster img {
-				grid-area: 1 / 1;
+				position: absolute;
+				inset: 0;
 				display: block;
 				width: 100%;
 				height: 100%;
 				object-fit: contain;
+				object-position: center;
+				border-radius: 0;
 				background: #100d0a;
 			}
 			.ai-video-icon {
@@ -252,12 +258,13 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 				background: #0a0a0a;
 			}
 			.ai-lightbox-media :is(img, video) {
-				grid-area: 1 / 1;
-				place-self: stretch;
+				position: absolute;
+				inset: 0;
 				width: 100%;
 				height: 100%;
 				max-width: 100%;
 				object-fit: contain;
+				object-position: center;
 				border-radius: 0;
 			}
 			.ai-lightbox-media :is(img, video)[hidden] {
