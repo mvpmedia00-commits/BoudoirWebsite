@@ -7,7 +7,8 @@ const REVIEW_FOLDER = AI_ART_FOLDER + '/review-v1/';
 const KEY = /^[a-f0-9]{64}$/;
 const MAX_BYTES = 32 * 1024 * 1024;
 export type ReviewStatus = 'pending' | 'approved' | 'removed';
-type ReviewState = { approved: Set<string>; removed: Set<string> };
+type ReviewState = { approved: Set<string>; removed: Set<string>; queued: Set<string>; queueEnabled: boolean };
+const QUEUE_SETTING = 'queue-enabled.txt';
 type Decision = 'approve' | 'hide' | 'remove';
 
 // Removal always applies. Requiring approval for all stills is a separate opt-in.
@@ -32,9 +33,11 @@ async function readState(): Promise<ReviewState> {
 	const response = await storage(REVIEW_FOLDER, { headers: { Accept: 'application/json' } });
 	const approved = new Set<string>();
 	const removed = new Set<string>();
+	const queued = new Set<string>();
+	let queueEnabled = false;
 	if (response.status === 404) {
 		await response.body?.cancel();
-		return { approved, removed };
+		return { approved, removed, queued, queueEnabled };
 	}
 	if (!response.ok) {
 		await response.body?.cancel();
@@ -45,10 +48,17 @@ async function readState(): Promise<ReviewState> {
 	for (const row of payload) {
 		const name = row?.ObjectName;
 		if (typeof name !== 'string' || row?.IsDirectory) continue;
-		const entry = /^(approved|removed)-([a-f0-9]{64})\.txt$/.exec(name);
-		if (entry) (entry[1] === 'approved' ? approved : removed).add(entry[2]!);
+		if (name === QUEUE_SETTING) queueEnabled = true;
+		const entry = /^(approved|removed|queued)-([a-f0-9]{64})\.txt$/.exec(name);
+		if (!entry) continue;
+		const key = entry[2]!;
+		if (entry[1] === 'approved') approved.add(key);
+		else {
+			removed.add(key);
+			if (entry[1] === 'queued') queued.add(key);
+		}
 	}
-	return { approved, removed };
+	return { approved, removed, queued, queueEnabled };
 }
 
 // Coalesce only in-flight reads; never reuse a stale approval across requests.
@@ -62,7 +72,19 @@ export function reviewStatus(state: ReviewState, filename: string): ReviewStatus
 	return state.removed.has(key) ? 'removed' : state.approved.has(key) ? 'approved' : 'pending';
 }
 
-function marker(type: 'approved' | 'removed', key: string) {
+export function isQueuedForBunnyDeletion(state: ReviewState, filename: string) {
+	return state.queued.has(aiReviewKey(filename));
+}
+
+export async function setBunnyDeletionQueueEnabled(enabled: boolean) {
+	const response = await storage(REVIEW_FOLDER + QUEUE_SETTING, enabled
+		? { method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: 'on' }
+		: { method: 'DELETE' });
+	await response.body?.cancel();
+	if (!response.ok && !(!enabled && response.status === 404)) throw new Error('Queue setting was not saved');
+}
+
+function marker(type: 'approved' | 'removed' | 'queued', key: string) {
 	if (!KEY.test(key)) throw new Error('Invalid review key');
 	return REVIEW_FOLDER + type + '-' + key + '.txt';
 }
@@ -122,15 +144,17 @@ export async function setAiArtReview(filename: string, decision: Decision) {
 	const key = aiReviewKey(filename);
 	if (decision === 'approve' && reviewStatus(state, filename) === 'removed') return false;
 	if (decision === 'hide' && !state.approved.has(key)) return true;
-	const object = marker(decision === 'remove' ? 'removed' : 'approved', key);
+	const queued = decision === 'remove' && state.queueEnabled;
+	const object = marker(decision === 'remove' ? queued ? 'queued' : 'removed' : 'approved', key);
 	const response = decision === 'hide'
 		? await storage(object, { method: 'DELETE' })
 		: await storage(object, {
 			method: 'PUT',
 			headers: { 'Content-Type': 'text/plain' },
-			body: decision === 'approve' ? aiImageDigest(await readAiVaultOriginal(filename)) : 'removed'
+			body: decision === 'approve' ? aiImageDigest(await readAiVaultOriginal(filename))
+				: queued ? JSON.stringify({ filename, queuedAt: new Date().toISOString() }) : 'removed'
 		});
 	await response.body?.cancel();
 	if (!response.ok && !(decision === 'hide' && response.status === 404)) throw new Error('Vault review decision was not saved');
-	return true;
+	return queued ? 'queued' as const : true;
 }

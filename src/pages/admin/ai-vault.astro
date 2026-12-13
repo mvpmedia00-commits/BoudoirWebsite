@@ -3,7 +3,7 @@ export const prerender = false;
 import BaseHead from '../../components/BaseHead.astro';
 import { hasImageAdminSession, imageAdminConfigured, sameSiteRequest } from '../../lib/imageAdminAccess';
 import { getAiArtCatalog } from '../../lib/aiArtCatalog';
-import { getAiArtReviewState, reviewHoldsEnabled, reviewStatus, setAiArtReview } from '../../lib/aiArtReview';
+import { getAiArtReviewState, isQueuedForBunnyDeletion, reviewHoldsEnabled, reviewStatus, setAiArtReview, setBunnyDeletionQueueEnabled } from '../../lib/aiArtReview';
 import { isAiArtId } from '../../lib/aiArt';
 import { privateHeaders } from '../../lib/privateResponse';
 
@@ -19,7 +19,7 @@ for (const [name, value] of Object.entries(headers)) Astro.response.headers.set(
 
 const hold = reviewHoldsEnabled();
 const tab = Astro.url.searchParams.get('status');
-const filter = tab === 'removed' || (hold && tab === 'approved') ? tab : 'pending';
+const filter = tab === 'removed' || tab === 'queued' || (hold && tab === 'approved') ? tab : 'pending';
 const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100);
 const back = () => {
 	const params = new URLSearchParams({ status: filter });
@@ -34,31 +34,46 @@ const pageLink = (page: number) => {
 const notice = Astro.url.searchParams.get('notice');
 const message = notice === 'approve' ? 'Approved for the members-only Vault.'
 	: notice === 'hide' ? 'Hidden from the Vault and returned to the review queue.'
-	: notice === 'remove' ? 'Removed from the Vault. The Bunny original was not deleted.' : '';
+	: notice === 'remove' ? 'Removed from the Vault. The Bunny original was not deleted.'
+	: notice === 'queued' ? 'Removed from the Vault and queued for Bunny deletion. The original has not been deleted.'
+	: notice === 'queue-on' ? 'Queue on: future removals will be marked for Bunny deletion.'
+	: notice === 'queue-off' ? 'Queue off: future removals will not be marked. Existing queue entries are unchanged.' : '';
 let error = '';
 const catalog = await getAiArtCatalog();
 if (Astro.request.method === 'POST') {
 	if (!sameSiteRequest(Astro.request, Astro.url)) return new Response(null, { status: 403, headers });
 	const form = await Astro.request.formData().catch(() => null);
-	const id = form?.get('id');
 	const decision = form?.get('decision');
-	const image = typeof id === 'string' && isAiArtId(id) ? catalog.imageById.get(id) : undefined;
-	if (!image || (decision !== 'approve' && decision !== 'hide' && decision !== 'remove')) {
-		return new Response(null, { status: 400, headers });
-	}
-	if (decision !== 'remove' && !hold) return new Response(null, { status: 400, headers });
-	if (decision === 'approve' && form?.get('reviewed') !== 'yes') {
-		error = 'Review the exact original first. Confirm only clearly adult subjects.';
-	} else {
+	if (decision === 'queue-on' || decision === 'queue-off') {
 		try {
-			if (await setAiArtReview(image.filename, decision)) {
-				const params = back();
-				params.set('notice', decision);
-				return redirect('/admin/ai-vault?' + params);
-			}
-			error = 'A removed image cannot be approved from this queue.';
+			await setBunnyDeletionQueueEnabled(decision === 'queue-on');
+			const params = back();
+			params.set('notice', decision);
+			return redirect('/admin/ai-vault?' + params);
 		} catch {
-			error = 'Could not save this decision. Try again before assuming access changed.';
+			error = 'The Bunny queue setting was not saved.';
+		}
+	} else {
+		const id = form?.get('id');
+		const image = typeof id === 'string' && isAiArtId(id) ? catalog.imageById.get(id) : undefined;
+		if (!image || (decision !== 'approve' && decision !== 'hide' && decision !== 'remove')) {
+			return new Response(null, { status: 400, headers });
+		}
+		if (decision !== 'remove' && !hold) return new Response(null, { status: 400, headers });
+		if (decision === 'approve' && form?.get('reviewed') !== 'yes') {
+			error = 'Review the exact original first. Confirm only clearly adult subjects.';
+		} else {
+			try {
+				const saved = await setAiArtReview(image.filename, decision);
+				if (saved) {
+					const params = back();
+					params.set('notice', saved === 'queued' ? 'queued' : decision);
+					return redirect('/admin/ai-vault?' + params);
+				}
+				error = 'A removed image cannot be approved from this queue.';
+			} catch {
+				error = 'Could not save this decision. Try again before assuming access changed.';
+			}
 		}
 	}
 }
@@ -67,17 +82,17 @@ const state = await getAiArtReviewState().catch(() => null);
 const rows = state ? [...new Map(catalog.images.map((image) => [image.filename, image])).values()]
 	.map((image) => {
 		const status = reviewStatus(state, image.filename);
-		return { image, status: !hold && status === 'approved' ? 'pending' as const : status };
+		return { image, status: !hold && status === 'approved' ? 'pending' as const : status, queued: isQueuedForBunnyDeletion(state, image.filename) };
 	}) : [];
-const selected = rows.filter(({ image, status }) => status === filter
+const selected = rows.filter(({ image, status, queued }) => (filter === 'queued' ? queued : status === filter)
 	&& (!query || image.filename.toLowerCase().includes(query.toLowerCase()) || image.id.startsWith(query.toLowerCase())));
 const pageSize = 30;
 const pages = Math.max(1, Math.ceil(selected.length / pageSize));
 const rawPage = Number(Astro.url.searchParams.get('page'));
 const page = Number.isSafeInteger(rawPage) ? Math.min(pages, Math.max(1, rawPage)) : 1;
 const titles = hold
-	? { pending: 'Needs review', approved: 'Approved', removed: 'Removed' }
-	: { pending: 'On site', removed: 'Removed' };
+	? { pending: 'Needs review', approved: 'Approved', removed: 'Removed', queued: 'Bunny deletion queue' }
+	: { pending: 'On site', removed: 'Removed', queued: 'Bunny deletion queue' };
 ---
 <!doctype html>
 <html lang="en">
@@ -94,10 +109,16 @@ const titles = hold
 			{error && <p role="alert">{error}</p>}
 			{!state ? <p role="alert">The review status is unavailable. No AI Vault images are served until it can be read.</p> : (
 				<>
+					<section aria-label="Bunny deletion setting">
+						<p>Queue future removals for Bunny deletion: <strong>{state.queueEnabled ? 'On' : 'Off'}</strong>. Nothing is permanently deleted here.</p>
+						<form method="post" action={pageLink(page)}>
+							<button name="decision" value={state.queueEnabled ? 'queue-off' : 'queue-on'}>{state.queueEnabled ? 'Turn queue off' : 'Turn queue on'}</button>
+						</form>
+					</section>
 					<nav aria-label="Review status">
 						{Object.entries(titles).map(([key, title]) => (
 							<a href={'?status=' + key} aria-current={key === filter ? 'page' : undefined}>
-								{title} ({rows.filter((entry) => entry.status === key).length})
+								{title} ({key === 'queued' ? state.queued.size : rows.filter((entry) => entry.status === key).length})
 							</a>
 						))}
 					</nav>
@@ -107,11 +128,13 @@ const titles = hold
 						<label>Filename or ID <input name="q" type="search" value={query} maxlength="100" /></label>
 						<button type="submit">Search</button>
 					</form>
+					{filter === 'queued' && state.queued.size > rows.filter((entry) => entry.queued).length && <p>Some queued items are no longer in the current catalog. Their deletion records are still saved in Bunny.</p>}
 					{selected.length === 0 && <p>No matching images.</p>}
 					<ul>
-						{selected.slice((page - 1) * pageSize, page * pageSize).map(({ image, status }) => (
+						{selected.slice((page - 1) * pageSize, page * pageSize).map(({ image, status, queued }) => (
 							<li>
 								<strong>{image.filename}</strong>
+								{queued && <p>Queued for Bunny deletion. Original retained.</p>}
 								<p>{image.width && image.height ? image.width + ' × ' + image.height + ' · ' : ''}ID {image.id.slice(0, 12)}</p>
 								{status !== 'removed' && (
 									<form method="post" action={pageLink(page)}>
@@ -122,7 +145,7 @@ const titles = hold
 												<button name="decision" value="approve">Approve for Vault</button>
 											</>
 										) : <button name="decision" value="hide">Hide for review</button>)}
-										<button name="decision" value="remove">Remove from Vault</button>
+										<button name="decision" value="remove">{state.queueEnabled ? 'Remove and queue Bunny deletion' : 'Remove from Vault'}</button>
 									</form>
 								)}
 							</li>
