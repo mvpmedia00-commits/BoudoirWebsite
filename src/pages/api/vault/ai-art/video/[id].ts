@@ -5,6 +5,7 @@ import { hasVaultAccess } from '../../../../../lib/access';
 import { hasImageAdminSession } from '../../../../../lib/imageAdminAccess';
 import { AI_ART_VIDEO_FOLDER, aiArtStorageUrl, isAiArtId, safeMediaName } from '../../../../../lib/aiArt';
 import { getAiArtCatalog } from '../../../../../lib/aiArtCatalog';
+import { memberMayViewVideo } from '../../../../../lib/aiArtReview';
 import { publicFailureDetail } from '../../../../../lib/bunnyUpload';
 import { privateHeaders } from '../../../../../lib/privateResponse';
 
@@ -29,9 +30,11 @@ function singleRange(header: string | null) {
 }
 
 export const GET: APIRoute = async ({ params, request, cookies }) => {
-	if (!isAiArtId(params.id) || (!hasVaultAccess(cookies) && !hasImageAdminSession(cookies) && !hasAiAdminPreview(cookies, 'video', params.id))) return denied();
+	const admin = hasImageAdminSession(cookies);
+	if (!isAiArtId(params.id) || (!hasVaultAccess(cookies) && !admin && !hasAiAdminPreview(cookies, 'video', params.id))) return denied();
 	const item = (await getAiArtCatalog()).videoById.get(params.id);
 	if (!item || !safeMediaName(item.filename, 'video')) return denied();
+	if (!admin && !(await memberMayViewVideo(item.id))) return denied();
 
 	const apiKey = BUNNY_STORAGE_API_KEY?.trim();
 	if (!apiKey) {

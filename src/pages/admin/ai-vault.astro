@@ -3,7 +3,7 @@ export const prerender = false;
 import BaseHead from '../../components/BaseHead.astro';
 import { hasImageAdminSession, imageAdminConfigured, sameSiteRequest } from '../../lib/imageAdminAccess';
 import { getAiArtCatalog } from '../../lib/aiArtCatalog';
-import { getAiArtReviewState, isQueuedForBunnyDeletion, reviewHoldsEnabled, reviewStatus, setAiArtReview, setBunnyDeletionQueueEnabled } from '../../lib/aiArtReview';
+import { getAiArtReviewState, isQueuedForBunnyDeletion, isQueuedReviewKey, reviewHoldsEnabled, reviewStatus, reviewStatusForKey, setAiArtReview, setAiArtVideoReview, setBunnyDeletionQueueEnabled } from '../../lib/aiArtReview';
 import { aiArtPosterPath, aiArtVideoPath, isAiArtId } from '../../lib/aiArt';
 import { privateHeaders } from '../../lib/privateResponse';
 
@@ -36,6 +36,7 @@ const message = notice === 'approve' ? 'Approved for the members-only Vault.'
 	: notice === 'hide' ? 'Hidden from the Vault and returned to the review queue.'
 	: notice === 'remove' ? 'Removed from the Vault. The Bunny original was not deleted.'
 	: notice === 'queued' ? 'Removed from the Vault and queued for Bunny deletion. The original has not been deleted.'
+	: notice === 'restore' ? 'Restored to the Vault. The Bunny original was not changed.'
 	: notice === 'queue-on' ? 'Queue on: future removals will be marked for Bunny deletion.'
 	: notice === 'queue-off' ? 'Queue off: future removals will not be marked. Existing queue entries are unchanged.' : '';
 let error = '';
@@ -55,22 +56,25 @@ if (Astro.request.method === 'POST') {
 		}
 	} else {
 		const id = form?.get('id');
-		const image = typeof id === 'string' && isAiArtId(id) ? catalog.imageById.get(id) : undefined;
-		if (!image || (decision !== 'approve' && decision !== 'hide' && decision !== 'remove')) {
-			return new Response(null, { status: 400, headers });
-		}
-		if (decision !== 'remove' && !hold) return new Response(null, { status: 400, headers });
+		const kind = form?.get('kind') === 'video' ? 'video' : 'image';
+		const allowed = decision === 'approve' || decision === 'hide' || decision === 'remove' || decision === 'restore';
+		if (typeof id !== 'string' || !isAiArtId(id) || !allowed) return new Response(null, { status: 400, headers });
+		if ((decision === 'approve' || decision === 'hide') && !hold) return new Response(null, { status: 400, headers });
+		const media = kind === 'video' ? catalog.videoById.get(id) : catalog.imageById.get(id);
+		if (!media) return new Response(null, { status: 400, headers });
 		if (decision === 'approve' && form?.get('reviewed') !== 'yes') {
 			error = 'Review the exact original first. Confirm only clearly adult subjects.';
 		} else {
 			try {
-				const saved = await setAiArtReview(image.filename, decision);
+				const saved = kind === 'video'
+					? await setAiArtVideoReview(id, media.filename, decision)
+					: await setAiArtReview(media.filename, decision);
 				if (saved) {
 					const params = back();
 					params.set('notice', saved === 'queued' ? 'queued' : decision);
 					return redirect('/admin/ai-vault?' + params);
 				}
-				error = 'A removed image cannot be approved from this queue.';
+				error = 'A removed item cannot be approved from this queue.';
 			} catch {
 				error = 'Could not save this decision. Try again before assuming access changed.';
 			}
@@ -79,19 +83,30 @@ if (Astro.request.method === 'POST') {
 }
 
 const state = await getAiArtReviewState().catch(() => null);
+const displayStatus = (status: 'pending' | 'approved' | 'removed') => !hold && status === 'approved' ? 'pending' as const : status;
 const rows = state ? catalog.images.map((image) => {
 		const status = reviewStatus(state, image.filename);
-		return { image, status: !hold && status === 'approved' ? 'pending' as const : status, queued: isQueuedForBunnyDeletion(state, image.filename) };
+		return { image, status: displayStatus(status), queued: isQueuedForBunnyDeletion(state, image.filename) };
 	}) : [];
-const selected = rows.filter(({ image, status, queued }) => (filter === 'queued' ? queued : status === filter)
-	&& (!query || image.filename.toLowerCase().includes(query.toLowerCase()) || image.id.startsWith(query.toLowerCase())));
-const videos = catalog.videos.filter((video) => !query || video.filename.toLowerCase().includes(query.toLowerCase()) || video.id.startsWith(query.toLowerCase()));
+const videoRows = state ? catalog.videos.map((video) => {
+		const status = reviewStatusForKey(state, video.id);
+		return { video, status: displayStatus(status), queued: isQueuedReviewKey(state, video.id) };
+	}) : [];
+const matchesQuery = (filename: string, id: string) => !query || filename.toLowerCase().includes(query.toLowerCase()) || id.startsWith(query.toLowerCase());
+const selected = rows.filter(({ image, status, queued }) => (filter === 'queued' ? queued : status === filter) && matchesQuery(image.filename, image.id));
+const selectedVideos = videoRows.filter(({ video, status, queued }) => matchesQuery(video.filename, video.id)
+	&& (filter === 'videos' || (filter === 'queued' ? queued : status === filter)));
 const pageSize = 80;
 const thumbSrc = (id: string) => `/api/admin/ai-vault/image/${id}/320`;
 const fullSrc = (id: string) => `/api/admin/ai-vault/image/${id}/960`;
-const pages = Math.max(1, Math.ceil((filter === 'videos' ? videos.length : selected.length) / pageSize));
+const pageItems = [
+	...(filter === 'videos' ? [] : selected.map((row) => ({ kind: 'image' as const, ...row }))),
+	...selectedVideos.map((row) => ({ kind: 'video' as const, ...row }))
+];
+const pages = Math.max(1, Math.ceil(pageItems.length / pageSize));
 const rawPage = Number(Astro.url.searchParams.get('page'));
 const page = Number.isSafeInteger(rawPage) ? Math.min(pages, Math.max(1, rawPage)) : 1;
+const visibleItems = pageItems.slice((page - 1) * pageSize, page * pageSize);
 const titles = hold
 	? { pending: 'Needs review', approved: 'Approved', removed: 'Removed', queued: 'Bunny deletion queue' }
 	: { pending: 'On site', removed: 'Removed', queued: 'Bunny deletion queue' };
@@ -104,8 +119,8 @@ const titles = hold
 			<a href="/admin">Back to site images</a>
 			<p class="eyebrow">Private back office</p>
 			<h1>AI Vault media</h1>
-			<p>{hold ? 'Unreviewed and removed images are hidden from members.' : 'Automatic review hold is off. Only images you remove are taken off the Vault.'} Thumbnails are small. Click one for a larger view. Approve only if every person depicted is unambiguously an adult.</p>
-			<p>Remove from Vault blocks the image on this site, including its old Vault link. It does not permanently delete the Bunny original.</p>
+			<p>{hold ? 'Unreviewed and removed images and videos are hidden from members.' : 'Automatic review hold is off. Only images and videos you remove are taken off the Vault.'} Thumbnails are small. Click one for a larger view. Approve only if every person depicted is unambiguously an adult.</p>
+			<p>Remove from Vault blocks that file on this site. It does not permanently delete the Bunny original. Restore puts it back.</p>
 			{message && <p role="status">{message}</p>}
 			{error && <p role="alert">{error}</p>}
 			<dialog id="media-preview" aria-label="Private media preview">
@@ -128,7 +143,9 @@ const titles = hold
 					<nav aria-label="Review status">
 						{Object.entries(titles).map(([key, title]) => (
 							<a href={'?status=' + key} aria-current={key === filter ? 'page' : undefined}>
-								{title} ({key === 'queued' ? state.queued.size : rows.filter((entry) => entry.status === key).length})
+								{title} ({key === 'queued'
+									? rows.filter((entry) => entry.queued).length + videoRows.filter((entry) => entry.queued).length
+									: rows.filter((entry) => entry.status === key).length + videoRows.filter((entry) => entry.status === key).length})
 							</a>
 						))}
 						<a href="?status=videos" aria-current={filter === 'videos' ? 'page' : undefined}>Videos ({catalog.videos.length})</a>
@@ -139,92 +156,69 @@ const titles = hold
 						<label>Filename or ID <input name="q" type="search" value={query} maxlength="100" /></label>
 						<button type="submit">Search</button>
 					</form>
-					{filter === 'queued' && state.queued.size > rows.filter((entry) => entry.queued).length && <p>Some queued items are no longer in the current catalog. Their deletion records are still saved in Bunny.</p>}
-					{filter === 'videos' ? (
-						<>
-							{videos.length === 0 && <p>No matching videos.</p>}
-							<ul class="review-grid">
-								{videos.slice((page - 1) * pageSize, page * pageSize).map((video) => {
-									const poster = catalog.posterByVideo.get(video.filename);
-									const width = poster?.width || 480;
-									const height = poster?.height || 270;
-									return (
-									<li class="review-tile">
-										<button
-											type="button"
-											class="thumb-button"
-											data-preview
-											data-kind="video"
-											data-src={aiArtVideoPath(video.id)}
-											data-poster={aiArtPosterPath(video.id)}
-											data-caption={video.filename}
-											aria-label={`Play ${video.filename}`}
-										>
-											<img
-												src={aiArtPosterPath(video.id)}
-												alt=""
-												width={width}
-												height={height}
-												loading="lazy"
-												decoding="async"
-											/>
-											<span class="play-mark" aria-hidden="true">▶</span>
-										</button>
-										<p class="caption">
-											<span>{video.filename}</span>
-											<span>{width + ' × ' + height + ' · '}ID {video.id.slice(0, 12)}</span>
-										</p>
-									</li>
-									);
-								})}
-							</ul>
-						</>
-					) : (
-					<>
-					{selected.length === 0 && <p>No matching images.</p>}
+					{filter === 'queued' && state.queued.size > rows.filter((entry) => entry.queued).length + videoRows.filter((entry) => entry.queued).length && <p>Some queued items are no longer in the current catalog. Their deletion records are still saved in Bunny.</p>}
+					{visibleItems.length === 0 && <p>No matching items.</p>}
 					<ul class="review-grid">
-						{selected.slice((page - 1) * pageSize, page * pageSize).map(({ image, status, queued }) => (
-							<li class="review-tile">
-								<button
-									type="button"
-									class="thumb-button"
-									data-preview
-									data-kind="image"
-									data-full={fullSrc(image.id)}
-									data-caption={image.filename}
-									aria-label={`Open ${image.filename}`}
-								>
-									<img
-										src={thumbSrc(image.id)}
-										alt=""
-										width="320"
-										height={image.width && image.height ? Math.max(1, Math.round(320 * image.height / image.width)) : 427}
-										loading="lazy"
-										decoding="async"
-									/>
-								</button>
-								<p class="caption">
-									<span>{image.filename}</span>
-									<span>{image.width && image.height ? image.width + ' × ' + image.height + ' · ' : ''}ID {image.id.slice(0, 12)}</span>
-								</p>
-								{queued && <p class="queued">Queued for Bunny deletion. Original retained.</p>}
-								{status !== 'removed' && (
-									<form method="post" action={pageLink(page)}>
-										<input type="hidden" name="id" value={image.id} />
-										{hold && (status === 'pending' ? (
-											<>
-												<label><input name="reviewed" type="checkbox" value="yes" /> I reviewed this exact original. Every person depicted is clearly an adult.</label>
-												<button name="decision" value="approve">Approve for Vault</button>
-											</>
-										) : <button name="decision" value="hide">Hide for review</button>)}
-										<button name="decision" value="remove">{state.queueEnabled ? 'Remove and queue Bunny deletion' : 'Remove from Vault'}</button>
-									</form>
-								)}
-							</li>
-						))}
+						{visibleItems.map((item) => {
+							const filename = item.kind === 'image' ? item.image.filename : item.video.filename;
+							const id = item.kind === 'image' ? item.image.id : item.video.id;
+							const width = item.kind === 'image'
+								? 320
+								: (catalog.posterByVideo.get(item.video.filename)?.width || 480);
+							const height = item.kind === 'image'
+								? (item.image.width && item.image.height ? Math.max(1, Math.round(320 * item.image.height / item.image.width)) : 427)
+								: (catalog.posterByVideo.get(item.video.filename)?.height || 270);
+							return (
+								<li class="review-tile">
+									<button
+										type="button"
+										class="thumb-button"
+										data-preview
+										data-kind={item.kind}
+										data-full={item.kind === 'image' ? fullSrc(id) : undefined}
+										data-src={item.kind === 'video' ? aiArtVideoPath(id) : undefined}
+										data-poster={item.kind === 'video' ? aiArtPosterPath(id) : undefined}
+										data-caption={filename}
+										aria-label={item.kind === 'video' ? `Play ${filename}` : `Open ${filename}`}
+									>
+										<img
+											src={item.kind === 'image' ? thumbSrc(id) : aiArtPosterPath(id)}
+											alt=""
+											width={width}
+											height={height}
+											loading="lazy"
+											decoding="async"
+										/>
+										{item.kind === 'video' && <span class="play-mark" aria-hidden="true">▶</span>}
+									</button>
+									<p class="caption">
+										<span>{item.kind === 'video' ? 'Video · ' : ''}{filename}</span>
+										<span>{item.kind === 'image' && item.image.width && item.image.height ? item.image.width + ' × ' + item.image.height + ' · ' : item.kind === 'video' ? width + ' × ' + height + ' · ' : ''}ID {id.slice(0, 12)}</span>
+									</p>
+									{item.queued && <p class="queued">Queued for Bunny deletion. Original retained.</p>}
+									{(item.status === 'removed' || item.queued) ? (
+										<form method="post" action={pageLink(page)}>
+											<input type="hidden" name="kind" value={item.kind} />
+											<input type="hidden" name="id" value={id} />
+											<button name="decision" value="restore">Restore to Vault</button>
+										</form>
+									) : (
+										<form method="post" action={pageLink(page)}>
+											<input type="hidden" name="kind" value={item.kind} />
+											<input type="hidden" name="id" value={id} />
+											{hold && (item.status === 'pending' ? (
+												<>
+													<label><input name="reviewed" type="checkbox" value="yes" /> I reviewed this exact original. Every person depicted is clearly an adult.</label>
+													<button name="decision" value="approve">Approve for Vault</button>
+												</>
+											) : <button name="decision" value="hide">Hide for review</button>)}
+											<button name="decision" value="remove">{state.queueEnabled ? 'Remove and queue Bunny deletion' : 'Remove from Vault'}</button>
+										</form>
+									)}
+								</li>
+							);
+						})}
 					</ul>
-					</>
-					)}
 					{pages > 1 && (
 						<nav aria-label="Review pages">
 							{page > 1 && <a href={pageLink(page - 1)}>Previous</a>}
