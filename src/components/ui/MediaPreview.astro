@@ -114,7 +114,14 @@
 		padding: 0;
 		overflow: hidden;
 	}
+	button[data-media-preview],
+	.media-preview-close {
+		-webkit-appearance: none;
+		appearance: none;
+	}
 	button[data-media-preview] {
+		min-width: 0;
+		color: inherit;
 		cursor: zoom-in;
 	}
 	.media-preview-tile > :is(img, video) {
@@ -129,23 +136,31 @@
 		outline-offset: -4px;
 	}
 	.media-preview {
+		--preview-viewport-height: 75vh;
+		position: fixed;
+		inset: 0;
+		margin: auto;
 		padding: 0;
 		border: 0;
 		overflow: visible;
-		width: min(
+		--preview-frame-width: min(
 			var(--preview-width),
 			calc(var(--preview-height) * var(--preview-ratio)),
-			calc(75svh * var(--preview-ratio)),
+			calc(var(--preview-viewport-height) * var(--preview-ratio)),
 			760px,
 			calc(100vw - 2rem)
 		);
-		aspect-ratio: var(--preview-ratio);
+		width: var(--preview-frame-width);
+		height: calc(var(--preview-frame-width) / var(--preview-ratio));
 		max-width: calc(100% - 2rem);
 		background: var(--bg);
 		outline: 1px solid var(--brand-strong);
 		border-radius: 10px;
 		color: var(--text-primary);
 		cursor: zoom-out;
+	}
+	@supports (height: 1svh) {
+		.media-preview { --preview-viewport-height: 75svh; }
 	}
 	.media-preview::backdrop {
 		background: rgb(10 8 7 / 75%);

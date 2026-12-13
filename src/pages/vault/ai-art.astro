@@ -230,10 +230,14 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 				display: none !important;
 			}
 			.ai-lightbox {
-				width: min(1200px, calc(100% - 2rem));
-				height: calc(100dvh - 2rem);
-				max-width: calc(100% - 2rem);
-				max-height: calc(100dvh - 2rem);
+				--viewer-gutter: 2rem;
+				position: fixed;
+				inset: 0;
+				width: min(1200px, calc(100% - var(--viewer-gutter)));
+				height: calc(100vh - var(--viewer-gutter));
+				height: calc(100dvh - var(--viewer-gutter));
+				max-width: none;
+				max-height: none;
 				margin: auto;
 				padding: 0;
 				border: 1px solid rgba(255, 255, 255, 0.14);
@@ -286,6 +290,8 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 			}
 			.ai-lightbox-close,
 			.ai-lightbox-arrow {
+				-webkit-appearance: none;
+				appearance: none;
 				z-index: 1;
 				display: grid;
 				place-items: center;
@@ -349,7 +355,7 @@ const range = end ? `Showing ${offset + 1}–${end} of ${shown.total}` : 'No pie
 			}
 			@media (max-width: 560px) {
 				.ai-art-grid { columns: 2 8.5rem; }
-				.ai-lightbox { width: calc(100% - 0.75rem); height: calc(100dvh - 0.75rem); }
+				.ai-lightbox { --viewer-gutter: 0.75rem; }
 			}
 			@media (prefers-reduced-motion: reduce) {
 				.ai-lightbox { transition: none; }
