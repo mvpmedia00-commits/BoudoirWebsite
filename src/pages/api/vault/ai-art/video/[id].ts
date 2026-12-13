@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { BUNNY_STORAGE_API_KEY } from 'astro:env/server';
 import { hasAiAdminPreview } from '../../../../../lib/aiArtAdminPreview';
 import { hasVaultAccess } from '../../../../../lib/access';
+import { hasImageAdminSession } from '../../../../../lib/imageAdminAccess';
 import { AI_ART_VIDEO_FOLDER, aiArtStorageUrl, isAiArtId, safeMediaName } from '../../../../../lib/aiArt';
 import { getAiArtCatalog } from '../../../../../lib/aiArtCatalog';
 import { publicFailureDetail } from '../../../../../lib/bunnyUpload';
@@ -28,7 +29,7 @@ function singleRange(header: string | null) {
 }
 
 export const GET: APIRoute = async ({ params, request, cookies }) => {
-	if (!isAiArtId(params.id) || (!hasVaultAccess(cookies) && !hasAiAdminPreview(cookies, 'video', params.id))) return denied();
+	if (!isAiArtId(params.id) || (!hasVaultAccess(cookies) && !hasImageAdminSession(cookies) && !hasAiAdminPreview(cookies, 'video', params.id))) return denied();
 	const item = (await getAiArtCatalog()).videoById.get(params.id);
 	if (!item || !safeMediaName(item.filename, 'video')) return denied();
 
