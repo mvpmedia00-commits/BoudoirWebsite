@@ -1,0 +1,143 @@
+---
+export const prerender = false;
+import BaseHead from '../../components/BaseHead.astro';
+import { hasImageAdminSession, imageAdminConfigured, sameSiteRequest } from '../../lib/imageAdminAccess';
+import { getAiArtCatalog } from '../../lib/aiArtCatalog';
+import { getAiArtReviewState, reviewStatus, setAiArtReview } from '../../lib/aiArtReview';
+import { isAiArtId } from '../../lib/aiArt';
+import { privateHeaders } from '../../lib/privateResponse';
+
+const headers = { ...privateHeaders, Vary: 'Cookie' };
+const redirect = (location: string) => new Response(null, {
+	status: 303, headers: { ...headers, Location: location }
+});
+if (!imageAdminConfigured() || !hasImageAdminSession(Astro.cookies)) {
+	if (Astro.request.method === 'POST') return new Response(null, { status: 404, headers });
+	return redirect('/admin');
+}
+for (const [name, value] of Object.entries(headers)) Astro.response.headers.set(name, value);
+
+const tab = Astro.url.searchParams.get('status');
+const filter = tab === 'approved' || tab === 'removed' ? tab : 'pending';
+const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100);
+const back = () => {
+	const params = new URLSearchParams({ status: filter });
+	if (query) params.set('q', query);
+	return params;
+};
+const pageLink = (page: number) => {
+	const params = back();
+	params.set('page', String(page));
+	return '/admin/ai-vault?' + params;
+};
+const notice = Astro.url.searchParams.get('notice');
+const message = notice === 'approve' ? 'Approved for the members-only Vault.'
+	: notice === 'hide' ? 'Hidden from the Vault and returned to the review queue.'
+	: notice === 'remove' ? 'Removed from the Vault. The Bunny original was not deleted.' : '';
+let error = '';
+const catalog = await getAiArtCatalog();
+if (Astro.request.method === 'POST') {
+	if (!sameSiteRequest(Astro.request, Astro.url)) return new Response(null, { status: 403, headers });
+	const form = await Astro.request.formData().catch(() => null);
+	const id = form?.get('id');
+	const decision = form?.get('decision');
+	const image = typeof id === 'string' && isAiArtId(id) ? catalog.imageById.get(id) : undefined;
+	if (!image || (decision !== 'approve' && decision !== 'hide' && decision !== 'remove')) {
+		return new Response(null, { status: 400, headers });
+	}
+	if (decision === 'approve' && form?.get('reviewed') !== 'yes') {
+		error = 'Review the exact original first. Confirm only clearly adult subjects.';
+	} else {
+		try {
+			if (await setAiArtReview(image.filename, decision)) {
+				const params = back();
+				params.set('notice', decision);
+				return redirect('/admin/ai-vault?' + params);
+			}
+			error = 'A removed image cannot be approved from this queue.';
+		} catch {
+			error = 'Could not save this decision. Try again before assuming access changed.';
+		}
+	}
+}
+
+const state = await getAiArtReviewState().catch(() => null);
+const rows = state ? [...new Map(catalog.images.map((image) => [image.filename, image])).values()]
+	.map((image) => ({ image, status: reviewStatus(state, image.filename) })) : [];
+const selected = rows.filter(({ image, status }) => status === filter
+	&& (!query || image.filename.toLowerCase().includes(query.toLowerCase()) || image.id.startsWith(query.toLowerCase())));
+const pageSize = 30;
+const pages = Math.max(1, Math.ceil(selected.length / pageSize));
+const rawPage = Number(Astro.url.searchParams.get('page'));
+const page = Number.isSafeInteger(rawPage) ? Math.min(pages, Math.max(1, rawPage)) : 1;
+const titles = { pending: 'Needs review', approved: 'Approved', removed: 'Removed' } as const;
+---
+<!doctype html>
+<html lang="en">
+	<head><BaseHead title="AI Vault review | MVP Media" description="Private AI Vault review queue." noIndex={true} /></head>
+	<body>
+		<main class="vault-review">
+			<a href="/admin">Back to site images</a>
+			<p class="eyebrow">Private back office</p>
+			<h1>AI Vault image review</h1>
+			<p>Unreviewed and removed images are hidden from members. This queue shows file details only, no thumbnails or source links.</p>
+			<p>Match the filename to your original. Approve only if you know the exact original is appropriate for the Vault and every person depicted is unambiguously an adult. If there is any doubt, leave it hidden or remove it. These controls do not delete files from Bunny.</p>
+			{message && <p role="status">{message}</p>}
+			{error && <p role="alert">{error}</p>}
+			{!state ? <p role="alert">The review status is unavailable. No AI Vault images are served until it can be read.</p> : (
+				<>
+					<nav aria-label="Review status">
+						{Object.entries(titles).map(([key, title]) => (
+							<a href={'?status=' + key} aria-current={key === filter ? 'page' : undefined}>
+								{title} ({rows.filter((entry) => entry.status === key).length})
+							</a>
+						))}
+					</nav>
+					{!catalog.complete && <p>The full Bunny catalog may not have loaded. Some files may be missing from this list.</p>}
+					<form method="get" action="/admin/ai-vault">
+						<input type="hidden" name="status" value={filter} />
+						<label>Filename or ID <input name="q" type="search" value={query} maxlength="100" /></label>
+						<button type="submit">Search</button>
+					</form>
+					{selected.length === 0 && <p>No matching images.</p>}
+					<ul>
+						{selected.slice((page - 1) * pageSize, page * pageSize).map(({ image, status }) => (
+							<li>
+								<strong>{image.filename}</strong>
+								<p>{image.width && image.height ? image.width + ' × ' + image.height + ' · ' : ''}ID {image.id.slice(0, 12)}</p>
+								{status !== 'removed' && (
+									<form method="post" action={pageLink(page)}>
+										<input type="hidden" name="id" value={image.id} />
+										{status === 'pending' ? (
+											<>
+												<label><input name="reviewed" type="checkbox" value="yes" /> I reviewed this exact original. Every person depicted is clearly an adult.</label>
+												<button name="decision" value="approve">Approve for Vault</button>
+											</>
+										) : <button name="decision" value="hide">Hide for review</button>}
+										<button name="decision" value="remove">Remove from Vault</button>
+									</form>
+								)}
+							</li>
+						))}
+					</ul>
+					{pages > 1 && (
+						<nav aria-label="Review pages">
+							{page > 1 && <a href={pageLink(page - 1)}>Previous</a>}
+							<span>Page {page} of {pages}</span>
+							{page < pages && <a href={pageLink(page + 1)}>Next</a>}
+						</nav>
+					)}
+				</>
+			)}
+		</main>
+	</body>
+</html>
+<style>
+	.vault-review { max-width: 60rem; padding: 2rem 1rem 4rem; margin: auto; }
+	nav, form { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; margin: 1rem 0; }
+	[aria-current='page'] { font-weight: bold; }
+	ul { padding: 0; list-style: none; }
+	li { border: 1px solid var(--stroke); border-radius: .6rem; padding: 1rem; margin: .7rem 0; overflow-wrap: anywhere; }
+	button, input { font: inherit; }
+	button { padding: .55rem .8rem; cursor: pointer; }
+</style>

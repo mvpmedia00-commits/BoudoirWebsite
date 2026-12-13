@@ -1,0 +1,129 @@
+import { createHash } from 'node:crypto';
+import { BUNNY_STORAGE_API_KEY } from 'astro:env/server';
+import { AI_ART_FOLDER, AI_ART_REGION, AI_ART_ZONE, aiArtStorageUrl, safeMediaName } from './aiArt';
+import { sniffImage, storageEndpoint } from './bunnyUpload';
+
+const REVIEW_FOLDER = AI_ART_FOLDER + '/review-v1/';
+const KEY = /^[a-f0-9]{64}$/;
+const MAX_BYTES = 32 * 1024 * 1024;
+export type ReviewStatus = 'pending' | 'approved' | 'removed';
+type ReviewState = { approved: Set<string>; removed: Set<string> };
+type Decision = 'approve' | 'hide' | 'remove';
+
+export const aiReviewKey = (filename: string) => createHash('sha256').update(filename).digest('hex');
+export const aiImageDigest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+
+function storage(path: string, init: RequestInit = {}) {
+	const key = BUNNY_STORAGE_API_KEY?.trim();
+	if (!key) throw new Error('Vault storage is not configured');
+	return fetch(storageEndpoint(AI_ART_ZONE, AI_ART_REGION, path), {
+		...init,
+		headers: { ...init.headers, AccessKey: key },
+		cache: 'no-store',
+		redirect: 'error',
+		signal: AbortSignal.timeout(10000)
+	});
+}
+
+async function readState(): Promise<ReviewState> {
+	const response = await storage(REVIEW_FOLDER, { headers: { Accept: 'application/json' } });
+	const approved = new Set<string>();
+	const removed = new Set<string>();
+	if (response.status === 404) {
+		await response.body?.cancel();
+		return { approved, removed };
+	}
+	if (!response.ok) {
+		await response.body?.cancel();
+		throw new Error('Vault review status unavailable');
+	}
+	const payload: unknown = await response.json();
+	if (!Array.isArray(payload)) throw new Error('Invalid Vault review directory');
+	for (const row of payload) {
+		const name = row?.ObjectName;
+		if (typeof name !== 'string' || row?.IsDirectory) continue;
+		const entry = /^(approved|removed)-([a-f0-9]{64})\.txt$/.exec(name);
+		if (entry) (entry[1] === 'approved' ? approved : removed).add(entry[2]!);
+	}
+	return { approved, removed };
+}
+
+// Coalesce only in-flight reads; never reuse a stale approval across requests.
+let pending: Promise<ReviewState> | undefined;
+export function getAiArtReviewState() {
+	return pending ??= readState().finally(() => { pending = undefined; });
+}
+
+export function reviewStatus(state: ReviewState, filename: string): ReviewStatus {
+	const key = aiReviewKey(filename);
+	return state.removed.has(key) ? 'removed' : state.approved.has(key) ? 'approved' : 'pending';
+}
+
+function marker(type: 'approved' | 'removed', key: string) {
+	if (!KEY.test(key)) throw new Error('Invalid review key');
+	return REVIEW_FOLDER + type + '-' + key + '.txt';
+}
+
+export async function readApprovedDigest(filename: string) {
+	const state = await getAiArtReviewState();
+	if (reviewStatus(state, filename) !== 'approved') return null;
+	const found = await storage(marker('approved', aiReviewKey(filename)));
+	if (!found.ok) {
+		await found.body?.cancel();
+		return null;
+	}
+	const digest = (await found.text()).trim();
+	return KEY.test(digest) ? digest : null;
+}
+
+export async function readAiVaultOriginal(filename: string) {
+	if (!safeMediaName(filename, 'image')) throw new Error('Invalid Vault image name');
+	const key = BUNNY_STORAGE_API_KEY?.trim();
+	if (!key) throw new Error('Vault storage is not configured');
+	const response = await fetch(aiArtStorageUrl(AI_ART_FOLDER + '/' + filename), {
+		headers: { AccessKey: key },
+		cache: 'no-store',
+		redirect: 'error',
+		signal: AbortSignal.timeout(12000)
+	});
+	if (!response.ok || !response.body) {
+		await response.body?.cancel();
+		throw new Error('Vault image unavailable');
+	}
+	const parts: Uint8Array[] = [];
+	const reader = response.body.getReader();
+	let bytes = 0;
+	try {
+		for (;;) {
+			const next = await reader.read();
+			if (next.done) break;
+			bytes += next.value.byteLength;
+			if (bytes > MAX_BYTES) throw new Error('Vault image exceeds the review size limit');
+			parts.push(next.value);
+		}
+	} finally {
+		await reader.cancel();
+	}
+	const raw = Buffer.concat(parts);
+	if (!sniffImage(raw)) throw new Error('Vault file is not a supported image');
+	return raw;
+}
+
+export async function setAiArtReview(filename: string, decision: Decision) {
+	// Fresh read prevents a recently removed item from being republished by a stale tab.
+	const state = await readState();
+	const key = aiReviewKey(filename);
+	if (decision === 'approve' && reviewStatus(state, filename) === 'removed') return false;
+	if (decision === 'hide' && !state.approved.has(key)) return true;
+	const object = marker(decision === 'remove' ? 'removed' : 'approved', key);
+	const response = decision === 'hide'
+		? await storage(object, { method: 'DELETE' })
+		: await storage(object, {
+			method: 'PUT',
+			headers: { 'Content-Type': 'text/plain' },
+			body: decision === 'approve' ? aiImageDigest(await readAiVaultOriginal(filename)) : 'removed'
+		});
+	await response.body?.cancel();
+	if (!response.ok && !(decision === 'hide' && response.status === 404)) throw new Error('Vault review decision was not saved');
+	return true;
+}
