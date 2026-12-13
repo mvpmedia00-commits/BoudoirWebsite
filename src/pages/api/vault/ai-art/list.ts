@@ -27,7 +27,7 @@ export const GET: APIRoute = async ({ url, cookies }) => {
 		const parsed = Number(requestedPage);
 		const page = Number.isSafeInteger(parsed) ? Math.min(pageCount, Math.max(1, parsed)) : 1;
 		offset = (page - 1) * AI_ART_VIDEO_PAGE;
-		pagination = { page, pageCount, imageTotal: catalog.images.length };
+		pagination = { page, pageCount, imageTotal: (await aiArtImagePage(0)).total };
 	}
 	const page = view === 'videos' ? await aiArtVideoPage(offset) : view === 'all' ? await aiArtMixedPage(offset) : await aiArtImagePage(offset);
 	return new Response(JSON.stringify({ view, ...page, ...pagination }), {

@@ -15,6 +15,7 @@ import {
 	type AiArtVideoCard
 } from './aiArt';
 import { parseAiArtImages, parseAiArtPosters, parseAiArtVideos, type AiArtPoster } from './aiArtParse';
+import { getAiArtReviewState, reviewHoldsEnabled, reviewStatus } from './aiArtReview';
 import { publicFailureDetail } from './bunnyUpload';
 
 // The full catalogs live in Bunny storage. They are the allowlists. A warm
@@ -133,14 +134,28 @@ export function getAiArtCatalog() {
 	return pending;
 }
 
+async function visibleImages(catalog: AiArtCatalog) {
+	try {
+		const review = await getAiArtReviewState();
+		const hold = reviewHoldsEnabled();
+		return { images: catalog.images.filter((item) => {
+			const status = reviewStatus(review, item.filename);
+			return status === 'approved' || (!hold && status !== 'removed');
+		}), available: true };
+	} catch {
+		return { images: [], available: false };
+	}
+}
+
 export async function aiArtImagePage(offset: number): Promise<{ total: number; offset: number; complete: boolean; items: AiArtCard[] }> {
 	const catalog = await getAiArtCatalog();
-	const start = Math.min(offset, catalog.images.length);
+	const { images, available } = await visibleImages(catalog);
+	const start = Math.min(offset, images.length);
 	return {
-		total: catalog.images.length,
+		total: images.length,
 		offset: start,
-		complete: catalog.complete,
-		items: catalog.images.slice(start, start + AI_ART_IMAGE_PAGE).map((item) => aiArtImageCard(item, catalog.images.length))
+		complete: catalog.complete && available,
+		items: images.slice(start, start + AI_ART_IMAGE_PAGE).map((item) => aiArtImageCard(item, images.length))
 	};
 }
 
@@ -166,20 +181,21 @@ export async function aiArtMixedPage(offset: number): Promise<{
 	total: number; offset: number; complete: boolean; items: AiArtMixedCard[];
 }> {
 	const catalog = await getAiArtCatalog();
-	const total = catalog.images.length + catalog.videos.length;
+	const { images, available } = await visibleImages(catalog);
+	const total = images.length + catalog.videos.length;
 	const start = Math.min(offset, total);
 	const items: AiArtMixedCard[] = [];
 	let imageIndex = 0;
 	let videoIndex = 0;
 	for (let index = 0; index < Math.min(start + AI_ART_MIXED_PAGE, total); index++) {
-		const isVideo = videoIndex < catalog.videos.length && (imageIndex >= catalog.images.length || (index + 1) % 4 === 0);
+		const isVideo = videoIndex < catalog.videos.length && (imageIndex >= images.length || (index + 1) % 4 === 0);
 		if (isVideo) {
 			const item = catalog.videos[videoIndex++]!;
 			if (index >= start) items.push({ ...aiArtVideoCard(item, catalog.videos.length, catalog.posterByVideo.get(item.filename)), kind: 'video' });
 		} else {
-			const item = catalog.images[imageIndex++]!;
-			if (index >= start) items.push({ ...aiArtImageCard(item, catalog.images.length), kind: 'image' });
+			const item = images[imageIndex++]!;
+			if (index >= start) items.push({ ...aiArtImageCard(item, images.length), kind: 'image' });
 		}
 	}
-	return { total, offset: start, complete: catalog.complete, items };
+	return { total, offset: start, complete: catalog.complete && available, items };
 }
