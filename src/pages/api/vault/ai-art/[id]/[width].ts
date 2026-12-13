@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { hasVaultAccess } from '../../../../../lib/access';
 import { aiArtWidth, isAiArtId } from '../../../../../lib/aiArt';
 import { getAiArtCatalog } from '../../../../../lib/aiArtCatalog';
-import { aiImageDigest, readAiVaultOriginal, readApprovedDigest } from '../../../../../lib/aiArtReview';
+import { aiImageDigest, aiVaultImagePermission, readAiVaultOriginal } from '../../../../../lib/aiArtReview';
 import { privateHeaders } from '../../../../../lib/privateResponse';
 
 export const prerender = false;
@@ -17,11 +17,11 @@ export const GET: APIRoute = async ({ params, cookies }) => {
 	if (!item || !width) return denied();
 
 	try {
-		const digest = await readApprovedDigest(item.filename);
-		if (!digest) return denied();
+		const permission = await aiVaultImagePermission(item.filename);
+		if (!permission) return denied();
 		const bytes = await readAiVaultOriginal(item.filename);
 		// Replacing a Bunny file under the same name never inherits its approval.
-		if (aiImageDigest(bytes) !== digest) return denied();
+		if (permission.digest && aiImageDigest(bytes) !== permission.digest) return denied();
 		const resized = await sharp(bytes, { limitInputPixels: 65_000_000 })
 			.autoOrient().resize({ width, withoutEnlargement: true })
 			.webp({ quality: 78 }).toBuffer();

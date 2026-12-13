@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { BUNNY_STORAGE_API_KEY } from 'astro:env/server';
+import { AI_VAULT_REVIEW_REQUIRED, BUNNY_STORAGE_API_KEY } from 'astro:env/server';
 import { AI_ART_FOLDER, AI_ART_REGION, AI_ART_ZONE, aiArtStorageUrl, safeMediaName } from './aiArt';
 import { sniffImage, storageEndpoint } from './bunnyUpload';
 
@@ -9,6 +9,9 @@ const MAX_BYTES = 32 * 1024 * 1024;
 export type ReviewStatus = 'pending' | 'approved' | 'removed';
 type ReviewState = { approved: Set<string>; removed: Set<string> };
 type Decision = 'approve' | 'hide' | 'remove';
+
+// Removal always applies. Requiring approval for all stills is a separate opt-in.
+export const reviewHoldsEnabled = () => AI_VAULT_REVIEW_REQUIRED === 'true';
 
 export const aiReviewKey = (filename: string) => createHash('sha256').update(filename).digest('hex');
 export const aiImageDigest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
@@ -64,16 +67,19 @@ function marker(type: 'approved' | 'removed', key: string) {
 	return REVIEW_FOLDER + type + '-' + key + '.txt';
 }
 
-export async function readApprovedDigest(filename: string) {
+export async function aiVaultImagePermission(filename: string): Promise<{ digest?: string } | null> {
 	const state = await getAiArtReviewState();
-	if (reviewStatus(state, filename) !== 'approved') return null;
+	const status = reviewStatus(state, filename);
+	if (status === 'removed') return null;
+	if (!reviewHoldsEnabled()) return {};
+	if (status !== 'approved') return null;
 	const found = await storage(marker('approved', aiReviewKey(filename)));
 	if (!found.ok) {
 		await found.body?.cancel();
 		return null;
 	}
 	const digest = (await found.text()).trim();
-	return KEY.test(digest) ? digest : null;
+	return KEY.test(digest) ? { digest } : null;
 }
 
 export async function readAiVaultOriginal(filename: string) {
@@ -110,6 +116,7 @@ export async function readAiVaultOriginal(filename: string) {
 }
 
 export async function setAiArtReview(filename: string, decision: Decision) {
+	if (decision !== 'remove' && !reviewHoldsEnabled()) return false;
 	// Fresh read prevents a recently removed item from being republished by a stale tab.
 	const state = await readState();
 	const key = aiReviewKey(filename);

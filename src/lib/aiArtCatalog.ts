@@ -15,7 +15,7 @@ import {
 	type AiArtVideoCard
 } from './aiArt';
 import { parseAiArtImages, parseAiArtPosters, parseAiArtVideos, type AiArtPoster } from './aiArtParse';
-import { getAiArtReviewState, reviewStatus } from './aiArtReview';
+import { getAiArtReviewState, reviewHoldsEnabled, reviewStatus } from './aiArtReview';
 import { publicFailureDetail } from './bunnyUpload';
 
 // The full catalogs live in Bunny storage. They are the allowlists. A warm
@@ -137,7 +137,11 @@ export function getAiArtCatalog() {
 async function visibleImages(catalog: AiArtCatalog) {
 	try {
 		const review = await getAiArtReviewState();
-		return { images: catalog.images.filter((item) => reviewStatus(review, item.filename) === 'approved'), available: true };
+		const hold = reviewHoldsEnabled();
+		return { images: catalog.images.filter((item) => {
+			const status = reviewStatus(review, item.filename);
+			return status === 'approved' || (!hold && status !== 'removed');
+		}), available: true };
 	} catch {
 		return { images: [], available: false };
 	}

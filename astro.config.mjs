@@ -52,6 +52,7 @@ export default defineConfig({
       POCKETBASE_URL: envField.string({ context: 'server', access: 'secret', optional: true }),
       POCKETBASE_ADMIN_TOKEN: envField.string({ context: 'server', access: 'secret', optional: true }),
       ADMIN_DASH_TOKEN: envField.string({ context: 'server', access: 'secret', optional: true }),
+      AI_VAULT_REVIEW_REQUIRED: envField.string({ context: 'server', access: 'secret', optional: true }),
       VAULT_ACCESS_CODE: envField.string({ context: 'server', access: 'secret', optional: true }),
       ADMIN_PASSWORD: envField.string({ context: 'server', access: 'secret', optional: true }),
       ADMIN_SESSION_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),

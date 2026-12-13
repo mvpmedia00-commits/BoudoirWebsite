@@ -3,7 +3,7 @@ export const prerender = false;
 import BaseHead from '../../components/BaseHead.astro';
 import { hasImageAdminSession, imageAdminConfigured, sameSiteRequest } from '../../lib/imageAdminAccess';
 import { getAiArtCatalog } from '../../lib/aiArtCatalog';
-import { getAiArtReviewState, reviewStatus, setAiArtReview } from '../../lib/aiArtReview';
+import { getAiArtReviewState, reviewHoldsEnabled, reviewStatus, setAiArtReview } from '../../lib/aiArtReview';
 import { isAiArtId } from '../../lib/aiArt';
 import { privateHeaders } from '../../lib/privateResponse';
 
@@ -17,8 +17,9 @@ if (!imageAdminConfigured() || !hasImageAdminSession(Astro.cookies)) {
 }
 for (const [name, value] of Object.entries(headers)) Astro.response.headers.set(name, value);
 
+const hold = reviewHoldsEnabled();
 const tab = Astro.url.searchParams.get('status');
-const filter = tab === 'approved' || tab === 'removed' ? tab : 'pending';
+const filter = tab === 'removed' || (hold && tab === 'approved') ? tab : 'pending';
 const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100);
 const back = () => {
 	const params = new URLSearchParams({ status: filter });
@@ -45,6 +46,7 @@ if (Astro.request.method === 'POST') {
 	if (!image || (decision !== 'approve' && decision !== 'hide' && decision !== 'remove')) {
 		return new Response(null, { status: 400, headers });
 	}
+	if (decision !== 'remove' && !hold) return new Response(null, { status: 400, headers });
 	if (decision === 'approve' && form?.get('reviewed') !== 'yes') {
 		error = 'Review the exact original first. Confirm only clearly adult subjects.';
 	} else {
@@ -63,14 +65,19 @@ if (Astro.request.method === 'POST') {
 
 const state = await getAiArtReviewState().catch(() => null);
 const rows = state ? [...new Map(catalog.images.map((image) => [image.filename, image])).values()]
-	.map((image) => ({ image, status: reviewStatus(state, image.filename) })) : [];
+	.map((image) => {
+		const status = reviewStatus(state, image.filename);
+		return { image, status: !hold && status === 'approved' ? 'pending' as const : status };
+	}) : [];
 const selected = rows.filter(({ image, status }) => status === filter
 	&& (!query || image.filename.toLowerCase().includes(query.toLowerCase()) || image.id.startsWith(query.toLowerCase())));
 const pageSize = 30;
 const pages = Math.max(1, Math.ceil(selected.length / pageSize));
 const rawPage = Number(Astro.url.searchParams.get('page'));
 const page = Number.isSafeInteger(rawPage) ? Math.min(pages, Math.max(1, rawPage)) : 1;
-const titles = { pending: 'Needs review', approved: 'Approved', removed: 'Removed' } as const;
+const titles = hold
+	? { pending: 'Needs review', approved: 'Approved', removed: 'Removed' }
+	: { pending: 'On site', removed: 'Removed' };
 ---
 <!doctype html>
 <html lang="en">
@@ -80,8 +87,9 @@ const titles = { pending: 'Needs review', approved: 'Approved', removed: 'Remove
 			<a href="/admin">Back to site images</a>
 			<p class="eyebrow">Private back office</p>
 			<h1>AI Vault image review</h1>
-			<p>Unreviewed and removed images are hidden from members. This queue shows file details only, no thumbnails or source links.</p>
-			<p>Match the filename to your original. Approve only if you know the exact original is appropriate for the Vault and every person depicted is unambiguously an adult. If there is any doubt, leave it hidden or remove it. These controls do not delete files from Bunny.</p>
+			<p>{hold ? 'Unreviewed and removed images are hidden from members.' : 'Automatic review hold is off. Only images you remove are taken off the Vault.'} The list shows filenames, not thumbnails or source links.</p>
+			{hold && <p>Match the filename to your original. Approve only if every person depicted is unambiguously an adult. If there is any doubt, leave it hidden or remove it.</p>}
+			<p>Remove from Vault blocks the image on this site, including its old Vault link. It does not permanently delete the Bunny original.</p>
 			{message && <p role="status">{message}</p>}
 			{error && <p role="alert">{error}</p>}
 			{!state ? <p role="alert">The review status is unavailable. No AI Vault images are served until it can be read.</p> : (
@@ -108,12 +116,12 @@ const titles = { pending: 'Needs review', approved: 'Approved', removed: 'Remove
 								{status !== 'removed' && (
 									<form method="post" action={pageLink(page)}>
 										<input type="hidden" name="id" value={image.id} />
-										{status === 'pending' ? (
+										{hold && (status === 'pending' ? (
 											<>
 												<label><input name="reviewed" type="checkbox" value="yes" /> I reviewed this exact original. Every person depicted is clearly an adult.</label>
 												<button name="decision" value="approve">Approve for Vault</button>
 											</>
-										) : <button name="decision" value="hide">Hide for review</button>}
+										) : <button name="decision" value="hide">Hide for review</button>)}
 										<button name="decision" value="remove">Remove from Vault</button>
 									</form>
 								)}
