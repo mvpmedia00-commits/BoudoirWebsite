@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import sharp from 'sharp';
+import { hasAiAdminPreview } from '../../../../../lib/aiArtAdminPreview';
 import { hasVaultAccess } from '../../../../../lib/access';
 import { aiArtWidth, isAiArtId } from '../../../../../lib/aiArt';
 import { getAiArtCatalog } from '../../../../../lib/aiArtCatalog';
@@ -11,9 +12,9 @@ const headers = { ...privateHeaders, Vary: 'Cookie' };
 const denied = () => new Response(null, { status: 404, headers });
 
 export const GET: APIRoute = async ({ params, cookies }) => {
-	if (!hasVaultAccess(cookies)) return denied();
+	if (!isAiArtId(params.id) || (!hasVaultAccess(cookies) && !hasAiAdminPreview(cookies, 'image', params.id))) return denied();
 	const width = aiArtWidth(params.width);
-	const item = isAiArtId(params.id) ? (await getAiArtCatalog()).imageById.get(params.id) : undefined;
+	const item = (await getAiArtCatalog()).imageById.get(params.id);
 	if (!item || !width) return denied();
 
 	try {
