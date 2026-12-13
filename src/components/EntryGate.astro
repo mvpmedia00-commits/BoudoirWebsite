@@ -4,7 +4,7 @@ import { SITE_TITLE } from '../consts';
 
 <!--
 	Site entry screen (included by Header.astro, so it is on every public page).
-	- Visitors confirm they are 18+ and choose a viewing mode before entering.
+	- Visitors confirm they are 18+ before choosing a viewing mode.
 	- Returning visitors with a saved choice see only the loading screen on the first page of a visit.
 	BaseHead.astro sets html.entry-skip before paint when the screen is not needed.
 -->
@@ -17,16 +17,22 @@ import { SITE_TITLE } from '../consts';
 			<p class="entry-status" role="status">Loading</p>
 		</div>
 
-		<div class="entry-dialog" role="dialog" aria-modal="true" aria-labelledby="entry-title" data-entry-dialog hidden>
-			<p class="entry-kicker">18+ Only</p>
-			<h2 id="entry-title">Choose how to enter</h2>
-			<p>NSFW mode includes artistic nudity. You can change your viewing mode anytime in the menu.</p>
+		<div class="entry-dialog" role="dialog" aria-modal="true" aria-labelledby="entry-age-title" aria-describedby="entry-age-description" data-entry-age hidden>
+			<h2 id="entry-age-title">Are you 18 or older?</h2>
+			<p id="entry-age-description">Confirm that you’re 18 or older and of legal age where you live.</p>
 			<div class="entry-actions">
-				<button type="button" class="btn btn-solid" data-entry-mode="off">Enter SFW · NSFW off</button>
-				<button type="button" class="btn btn-ghost" data-entry-mode="on">Enter NSFW · NSFW on</button>
+				<button type="button" class="btn btn-solid" data-entry-confirm>I’m 18 or older</button>
+				<a class="btn btn-ghost" href="https://www.google.com" rel="noreferrer">Leave site</a>
 			</div>
-			<p class="entry-fine">By entering, you confirm you are 18 or older and of legal age where you live.</p>
-			<a class="entry-leave" href="https://www.google.com" rel="noreferrer">Leave site</a>
+		</div>
+
+		<div class="entry-dialog" role="dialog" aria-modal="true" aria-labelledby="entry-mode-title" aria-describedby="entry-mode-description" data-entry-modes hidden>
+			<h2 id="entry-mode-title">Choose how to enter</h2>
+			<p id="entry-mode-description">NSFW mode includes artistic nudity. You can switch modes anytime in the menu.</p>
+			<div class="entry-actions">
+				<button type="button" class="btn btn-solid" data-entry-mode="off">Enter SFW</button>
+				<button type="button" class="btn btn-ghost" data-entry-mode="on">Enter NSFW</button>
+			</div>
 		</div>
 	</div>
 </div>
@@ -39,7 +45,9 @@ import { SITE_TITLE } from '../consts';
 		var root = document.documentElement;
 		if (!gate || root.classList.contains('entry-skip')) return;
 
-		var dialog = gate.querySelector('[data-entry-dialog]');
+		var ageDialog = gate.querySelector('[data-entry-age]');
+		var modeDialog = gate.querySelector('[data-entry-modes]');
+		var confirmAge = gate.querySelector('[data-entry-confirm]');
 		var loading = gate.querySelector('[data-entry-loading]');
 		var safeEntry = gate.querySelector('[data-entry-mode="off"]');
 		var canEnter = root.classList.contains('entry-ready');
@@ -56,28 +64,42 @@ import { SITE_TITLE } from '../consts';
 			setTimeout(function () { gate.remove(); }, 600);
 		};
 
+		var showModeChoice = function () {
+			root.classList.add('age-confirmed');
+			try {
+				localStorage.setItem('ageVerified', 'true');
+				localStorage.setItem('age_gate_ack_v1', 'true');
+			} catch (e) {}
+			try {
+				sessionStorage.setItem('age_gate_ack_v1', 'true');
+			} catch (e) {}
+			try {
+				document.cookie = 'mvp_adult_access=granted; path=/; max-age=2592000; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+			} catch (e) {}
+			ageDialog.hidden = true;
+			modeDialog.hidden = false;
+			safeEntry.focus();
+		};
+
 		if (!canEnter) {
-			dialog.hidden = false;
 			loading.hidden = true;
-			setTimeout(function () { safeEntry && safeEntry.focus(); }, 50);
+			if (root.classList.contains('age-confirmed')) {
+				showModeChoice();
+			} else {
+				ageDialog.hidden = false;
+				confirmAge.focus();
+			}
 		}
+
+		confirmAge.addEventListener('click', function () {
+			if (!ageDialog.hidden) showModeChoice();
+		});
 
 		gate.querySelectorAll('[data-entry-mode]').forEach(function (button) {
 			button.addEventListener('click', function () {
-				if (dialog.hidden) return;
-				root.classList.add('age-confirmed');
-				try {
-					localStorage.setItem('ageVerified', 'true');
-					localStorage.setItem('age_gate_ack_v1', 'true');
-				} catch (e) {}
-				try {
-					sessionStorage.setItem('age_gate_ack_v1', 'true');
-					sessionStorage.setItem('mvp_entered', '1');
-				} catch (e) {}
-				try {
-					document.cookie = 'mvp_adult_access=granted; path=/; max-age=2592000; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
-				} catch (e) {}
-				dialog.hidden = true;
+				if (modeDialog.hidden || !root.classList.contains('age-confirmed')) return;
+				try { sessionStorage.setItem('mvp_entered', '1'); } catch (e) {}
+				modeDialog.hidden = true;
 				loading.hidden = false;
 				if (window.mvpSetExplicit(button.dataset.entryMode === 'on', true)) return;
 				canEnter = true;
@@ -175,13 +197,6 @@ import { SITE_TITLE } from '../consts';
 		background: linear-gradient(160deg, #15100e, #0a0a0a);
 		box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
 	}
-	.entry-kicker {
-		margin: 0;
-		color: var(--brand-strong);
-		font-size: 0.75rem;
-		letter-spacing: 0.22em;
-		text-transform: uppercase;
-	}
 	.entry-dialog h2 {
 		margin: 0;
 		font-size: clamp(1.8rem, 6vw, 2.4rem);
@@ -200,16 +215,6 @@ import { SITE_TITLE } from '../consts';
 		width: 100%;
 		justify-content: center;
 		text-align: center;
-	}
-	.entry-dialog .entry-fine {
-		font-size: 0.75rem;
-		color: var(--text-muted);
-	}
-	.entry-leave {
-		width: fit-content;
-		margin-inline: auto;
-		color: var(--text-muted);
-		text-underline-offset: 0.2em;
 	}
 	@keyframes entry-sweep {
 		from {
