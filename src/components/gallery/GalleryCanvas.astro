@@ -41,6 +41,12 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 
 <div class="gallery-root" data-gallery-root data-storage-key={storageKey}>
 <main class="gallery-main">
+	{items.length > 0 && (
+		<div class="gallery-scroll" role="group" aria-label="Gallery scrolling" data-gallery-scroll hidden>
+			<button type="button" data-scroll-direction="-1" aria-label="Scroll up"><span aria-hidden="true">↑</span></button>
+			<button type="button" data-scroll-direction="1" aria-label="Scroll down"><span aria-hidden="true">↓</span></button>
+		</div>
+	)}
 	<section class="gallery-head">
 		<p class="eyebrow"><a href="/gallery">Portfolio</a></p>
 		<h1>{title}</h1>
@@ -156,6 +162,20 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 	const galleryItems: CanvasItem[] = dataEl ? JSON.parse(dataEl.textContent || '[]') : [];
 	const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-draggable-card]'));
 	const stage = root.querySelector('[data-stage]');
+	const scrollControls = root.querySelector<HTMLElement>('[data-gallery-scroll]');
+	if (scrollControls) {
+		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+		scrollControls.querySelectorAll<HTMLButtonElement>('[data-scroll-direction]').forEach((button) => {
+			button.addEventListener('click', () => {
+				const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+				window.scrollBy({
+					top: Number(button.dataset.scrollDirection) * viewportHeight * 0.7,
+					behavior: reducedMotion.matches ? 'instant' : 'smooth'
+				});
+			});
+		});
+		scrollControls.hidden = false;
+	}
 
 	const lightbox = root.querySelector<HTMLElement>('[data-lightbox]');
 	const closeButtons = root.querySelectorAll('[data-close-lightbox]');
@@ -527,6 +547,41 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		width: 100%;
 		margin: 0;
 		padding: 1rem 0 3rem;
+	}
+	.gallery-scroll {
+		position: fixed;
+		z-index: 40;
+		right: max(0.65rem, env(safe-area-inset-right, 0px));
+		bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+		display: grid;
+		gap: 0.25rem;
+		padding: 0.25rem;
+		border: 1px solid var(--brand-deep);
+		border-radius: 999px;
+		background: var(--bg);
+		box-shadow: 0 6px 22px rgb(0 0 0 / 45%);
+	}
+	.gallery-scroll[hidden],
+	:global(body.lightbox-open) .gallery-scroll {
+		display: none;
+	}
+	.gallery-scroll button {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--brand-strong);
+		font-size: 1.25rem;
+		line-height: 1;
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+	.gallery-scroll button:is(:focus-visible, :hover) {
+		background: var(--surface-hover);
 	}
 	.gallery-head {
 		max-width: 820px;
