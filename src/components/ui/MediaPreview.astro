@@ -1,6 +1,6 @@
 <dialog class="media-preview" aria-label="Image preview" data-media-preview-dialog>
 	<img alt="" draggable="false" />
-	<video muted playsinline loop preload="none" aria-label="Video preview" hidden></video>
+	<video muted playsinline controls loop preload="none" aria-label="Video preview" hidden></video>
 	<button class="media-preview-close" type="button" aria-label="Close preview" autofocus>×</button>
 </dialog>
 
@@ -65,7 +65,7 @@
 					], { duration: 280, easing: 'cubic-bezier(.18,.75,.28,1)' });
 				}
 
-				timer = window.setTimeout(() => dialog.close(), 5000);
+				if (media instanceof HTMLImageElement) timer = window.setTimeout(() => dialog.close(), 5000);
 			};
 			const showImage = () => {
 				if (!isCurrent()) return;
@@ -82,14 +82,21 @@
 				video.hidden = false;
 				video.poster = poster;
 				video.muted = true;
+				dialog.removeAttribute('data-preview-loading');
+				video.onloadedmetadata = () => revealPreview(video.videoWidth, video.videoHeight);
+				video.onerror = showImage;
 				video.src = source;
-				void video.play().then(() => revealPreview(video.videoWidth, video.videoHeight)).catch(showImage);
+				// If autoplay is blocked, the visitor can still start playback using the controls.
+				void video.play().catch(() => {});
 			} else {
 				showImage();
 			}
 		});
 
-		dialog.addEventListener('click', () => dialog.close());
+		dialog.querySelector('.media-preview-close')?.addEventListener('click', () => dialog.close());
+		dialog.addEventListener('click', (event) => {
+			if (event.target === dialog || event.target === image) dialog.close();
+		});
 		dialog.addEventListener('close', () => {
 			if (dialog.open) return;
 			window.clearTimeout(timer);
@@ -97,6 +104,8 @@
 			zoom = undefined;
 			image.removeAttribute('src');
 			if (video.hasAttribute('src')) {
+				video.onloadedmetadata = null;
+				video.onerror = null;
 				video.pause();
 				video.removeAttribute('src');
 				video.removeAttribute('poster');
