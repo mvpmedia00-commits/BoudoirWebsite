@@ -74,16 +74,9 @@ const imageURL = typeof image === 'string' ? image : image.src;
 		try { return /(?:^|; )mvp_adult_access=granted(?:;|$)/.test(document.cookie); } catch (e) { return false; }
 	};
 	var ageOk = readAge();
-	var entered = false;
-	try {
-		entered = sessionStorage.getItem('mvp_entered') === '1';
-	} catch (e) {}
 	var savedMode = readMode();
 	if (ageOk) root.classList.add('age-confirmed');
-	if (ageOk && savedMode) {
-		root.classList.add('entry-ready');
-		if (entered) root.classList.add('entry-skip');
-	}
+	if (ageOk && savedMode) root.classList.add('entry-ready');
 	root.classList.toggle('explicit', ageOk && (savedMode ? savedMode === 'on' : explicitDefault));
 
 	window.mvpSetExplicit = function (value, entering) {

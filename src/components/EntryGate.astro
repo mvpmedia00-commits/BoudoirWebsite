@@ -5,16 +5,15 @@ import { SITE_TITLE } from '../consts';
 <!--
 	Site entry screen (included by Header.astro, so it is on every public page).
 	- Visitors confirm they are 18+ before choosing a viewing mode.
-	- Returning visitors with a saved choice see only the loading screen on the first page of a visit.
-	BaseHead.astro sets html.entry-skip before paint when the screen is not needed.
+	- Returning visitors with a saved choice see the loading screen while each page gets ready.
 -->
 <div class="entry-gate" data-entry-gate>
 	<div class="entry-inner">
 		<p class="entry-brand">{SITE_TITLE}</p>
 
 		<div class="entry-loading" data-entry-loading>
-			<span class="entry-bar" aria-hidden="true"></span>
-			<p class="entry-status" role="status">Loading</p>
+			<progress class="entry-bar" data-entry-progress max="1" value="0" aria-label="Page loading progress"></progress>
+			<p class="entry-status" role="status">Preparing the page</p>
 		</div>
 
 		<div class="entry-dialog" role="dialog" aria-modal="true" aria-labelledby="entry-age-title" aria-describedby="entry-age-description" data-entry-age hidden>
@@ -44,7 +43,7 @@ import { SITE_TITLE } from '../consts';
 	(function () {
 		var gate = document.querySelector('[data-entry-gate]');
 		var root = document.documentElement;
-		if (!gate || root.classList.contains('entry-skip')) return;
+		if (!gate) return;
 
 		var ageDialog = gate.querySelector('[data-entry-age]');
 		var modeDialog = gate.querySelector('[data-entry-modes]');
@@ -52,17 +51,56 @@ import { SITE_TITLE } from '../consts';
 		var loading = gate.querySelector('[data-entry-loading]');
 		var safeEntry = gate.querySelector('[data-entry-mode="off"]');
 		var canEnter = root.classList.contains('entry-ready');
-		var loaded = document.readyState === 'complete';
-		var MAX_WAIT = 6000; // never keep visitors waiting longer than this for slow media
+		var progress = gate.querySelector('[data-entry-progress]');
+		var MAX_WAIT = 3200; // Let slow or unavailable media continue loading after entry.
 
 		root.classList.add('entry-open');
 
-		var reveal = function () {
-			if (!canEnter || !loaded || gate.classList.contains('is-leaving')) return;
-			try { sessionStorage.setItem('mvp_entered', '1'); } catch (e) {}
-			gate.classList.add('is-leaving');
-			root.classList.remove('entry-open');
-			setTimeout(function () { gate.remove(); }, 600);
+		var preparePage = function () {
+			var reveal = function () {
+				if (gate.classList.contains('is-leaving')) return;
+				clearTimeout(timeout);
+				progress.value = progress.max;
+				gate.classList.add('is-leaving');
+				root.classList.remove('entry-open');
+				setTimeout(function () { gate.remove(); }, 600);
+			};
+			var timeout = setTimeout(reveal, MAX_WAIT);
+			var preload = function () {
+				if (gate.classList.contains('is-leaving')) return;
+				var assets = document.fonts ? [document.fonts.ready] : [];
+				var posters = new Set();
+				var count = 0;
+				for (var media of document.querySelectorAll('header img, main img, main video')) {
+					if (count === 12) break;
+					var box = media.getBoundingClientRect();
+					if (!box.width || !box.height || box.bottom <= 0 || box.top >= innerHeight || box.right <= 0 || box.left >= innerWidth) continue;
+					if (media instanceof HTMLImageElement && (media.currentSrc || media.getAttribute('src') || media.getAttribute('srcset'))) {
+						if (media.loading === 'lazy') media.loading = 'eager';
+						assets.push(media.decode());
+						count++;
+					} else if (media instanceof HTMLVideoElement) {
+						var poster = media.poster || media.dataset.poster;
+						if (!poster || posters.has(poster)) continue;
+						posters.add(poster);
+						var still = new Image();
+						still.src = poster;
+						assets.push(still.decode());
+						count++;
+					}
+				}
+				progress.max = assets.length + 1;
+				progress.value = 1;
+				Promise.allSettled(assets.map(async function (asset) {
+					try {
+						await asset;
+					} finally {
+						if (!gate.classList.contains('is-leaving')) progress.value++;
+					}
+				})).then(reveal);
+			};
+			if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', preload, { once: true });
+			else preload();
 		};
 
 		var showModeChoice = function () {
@@ -99,19 +137,14 @@ import { SITE_TITLE } from '../consts';
 		gate.querySelectorAll('[data-entry-mode]').forEach(function (button) {
 			button.addEventListener('click', function () {
 				if (modeDialog.hidden || !root.classList.contains('age-confirmed')) return;
-				try { sessionStorage.setItem('mvp_entered', '1'); } catch (e) {}
 				modeDialog.hidden = true;
 				loading.hidden = false;
 				if (window.mvpSetExplicit(button.dataset.entryMode === 'on', true)) return;
-				canEnter = true;
-				reveal();
+				preparePage();
 			});
 		});
 
-		var markLoaded = function () { loaded = true; reveal(); };
-		if (!loaded) window.addEventListener('load', markLoaded, { once: true });
-		else reveal();
-		setTimeout(markLoaded, MAX_WAIT);
+		if (canEnter) preparePage();
 	})();
 </script>
 
@@ -133,9 +166,6 @@ import { SITE_TITLE } from '../consts';
 	.entry-gate.is-leaving {
 		opacity: 0;
 		visibility: hidden;
-	}
-	:global(html.entry-skip) .entry-gate {
-		display: none;
 	}
 	:global(html.entry-open) {
 		overflow: hidden;
@@ -167,21 +197,20 @@ import { SITE_TITLE } from '../consts';
 		display: none;
 	}
 	.entry-bar {
-		position: relative;
-		width: 160px;
-		height: 2px;
+		display: block;
+		width: min(68vw, 280px);
+		height: 6px;
+		appearance: none;
+		-webkit-appearance: none;
+		accent-color: var(--brand-strong);
+		border: 0;
+		border-radius: 999px;
 		overflow: hidden;
-		background: rgba(255, 255, 255, 0.12);
-		border-radius: 2px;
+		background: #332c24;
 	}
-	.entry-bar::after {
-		content: '';
-		position: absolute;
-		inset: 0 auto 0 0;
-		width: 40%;
-		background: var(--brand-strong);
-		animation: entry-sweep 1.1s ease-in-out infinite;
-	}
+	.entry-bar::-webkit-progress-bar { background: #332c24; }
+	.entry-bar::-webkit-progress-value { background: var(--brand-strong); }
+	.entry-bar::-moz-progress-bar { background: var(--brand-strong); }
 	.entry-status {
 		margin: 0;
 		font-size: 0.72rem;
@@ -217,22 +246,7 @@ import { SITE_TITLE } from '../consts';
 		justify-content: center;
 		text-align: center;
 	}
-	@keyframes entry-sweep {
-		from {
-			transform: translateX(-100%);
-		}
-		to {
-			transform: translateX(250%);
-		}
-	}
 	@media (prefers-reduced-motion: reduce) {
-		.entry-bar::after {
-			animation: none;
-			width: 100%;
-			opacity: 0.6;
-		}
-		.entry-gate {
-			transition: none;
-		}
+		.entry-gate { transition: none; }
 	}
 </style>

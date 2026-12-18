@@ -44,6 +44,9 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 	{items.length > 0 && (
 		<div class="gallery-scroll" role="group" aria-label="Gallery scrolling" data-gallery-scroll hidden>
 			<button type="button" data-scroll-direction="-1" aria-label="Scroll up"><span aria-hidden="true">↑</span></button>
+			<div class="gallery-scroll-track">
+				<input type="range" min="0" max="100" value="0" aria-label="Gallery scroll position" data-gallery-scroll-position />
+			</div>
 			<button type="button" data-scroll-direction="1" aria-label="Scroll down"><span aria-hidden="true">↓</span></button>
 		</div>
 	)}
@@ -163,7 +166,21 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 	const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-draggable-card]'));
 	const stage = root.querySelector('[data-stage]');
 	const scrollControls = root.querySelector<HTMLElement>('[data-gallery-scroll]');
-	if (scrollControls) {
+	const scrollPosition = scrollControls?.querySelector<HTMLInputElement>('[data-gallery-scroll-position]');
+	if (scrollControls && scrollPosition) {
+		const getScrollLimit = () => Math.max(0, (document.scrollingElement?.scrollHeight ?? 0) - window.innerHeight);
+		const syncScrollPosition = () => {
+			const limit = getScrollLimit();
+			scrollPosition.value = String(limit ? Math.round(window.scrollY / limit * 100) : 0);
+			scrollPosition.disabled = limit === 0;
+		};
+		scrollPosition.addEventListener('input', () => {
+			window.scrollTo({ top: getScrollLimit() * scrollPosition.valueAsNumber / 100, behavior: 'instant' });
+		});
+		window.addEventListener('scroll', syncScrollPosition, { passive: true });
+		window.addEventListener('resize', syncScrollPosition);
+		if ('ResizeObserver' in window) new ResizeObserver(syncScrollPosition).observe(document.body);
+		syncScrollPosition();
 		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 		scrollControls.querySelectorAll<HTMLButtonElement>('[data-scroll-direction]').forEach((button) => {
 			button.addEventListener('click', () => {
@@ -422,7 +439,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		};
 
 		card.addEventListener('pointerdown', (event: PointerEvent) => {
-			if (isMobile || event.button !== 0) return;
+			if (isMobile || event.pointerType === 'touch' || event.button !== 0) return;
 			maxX = stage instanceof HTMLElement ? Math.max(0, stage.clientWidth - card.offsetWidth) : Infinity;
 			pointerId = event.pointerId;
 			startClientX = event.clientX;
@@ -477,7 +494,9 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 
 		card.addEventListener('click', (event: MouseEvent) => {
 			event.preventDefault();
-			if (isMobile) openLightbox(Number(card.dataset.index), card);
+			if (isMobile || (event instanceof PointerEvent && event.pointerType === 'touch')) {
+				openLightbox(Number(card.dataset.index), card);
+			}
 		});
 
 		card.addEventListener('keydown', (event: KeyboardEvent) => {
@@ -583,6 +602,28 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 	.gallery-scroll button:is(:focus-visible, :hover) {
 		background: var(--surface-hover);
 	}
+	.gallery-scroll-track {
+		--track-length: clamp(94px, 22vh, 180px);
+		position: relative;
+		width: 44px;
+		height: var(--track-length);
+	}
+	.gallery-scroll-track input {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: var(--track-length);
+		height: 44px;
+		margin: 0;
+		accent-color: var(--brand-strong);
+		transform: translate(-50%, -50%) rotate(90deg);
+		direction: ltr;
+		touch-action: none;
+		cursor: ns-resize;
+	}
+	@media (hover: none) {
+		.drag-hint { display: none; }
+	}
 	.gallery-head {
 		max-width: 820px;
 		margin: 0 auto 1rem;
@@ -636,7 +677,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		color: inherit;
 		text-align: left;
 		cursor: grab;
-		touch-action: none;
+		touch-action: pan-y pinch-zoom;
 		user-select: none;
 		/* iPhone Safari paints a light rounded button around the photo and caption
 		   unless the native control appearance is turned off. */
