@@ -54,7 +54,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		<p class="eyebrow"><a href="/gallery">Portfolio</a></p>
 		<h1>{title}</h1>
 		<p>{description}</p>
-		{items.length > 0 && <p class="gallery-hint"><span class="drag-hint">Drag images to rearrange them. </span>Select a photo to enlarge it.</p>}
+		{items.length > 0 && <p class="gallery-hint"><span class="drag-hint">Drag photos to move them; use the side controls to scroll. </span>Select a photo to enlarge it.</p>}
 		{vaultUrl && <p class="gallery-vault-note">{vaultMessage}</p>}
 		{vaultUrl && veilPreviews.length > 0 && (
 			<a class="btn btn-ghost gallery-vault-jump" href={`#${vaultPreviewId}`}>See Vault Preview <span aria-hidden="true">↓</span></a>
@@ -204,14 +204,15 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 	let activePhoto = -1;
 	const mediaQuery = window.matchMedia('(max-width: 980px)');
 	// v3: default layout became a screen-width grid, so older saved positions no longer line up.
-	const STORAGE_KEY = root.dataset.storageKey || 'mvp_gallery_positions_v3';
+	const storageBase = root.dataset.storageKey || 'mvp_gallery_positions_v3';
+	const positionKey = () => `${storageBase}${isMobile ? '_touch' : ''}`;
 	let isMobile = mediaQuery.matches;
 	let previouslyFocused: Element | null = null;
 	let closeTimer: number | null = null;
 
 	const savedPositions: Record<string, SavedPosition> = (() => {
 		try {
-			const raw = localStorage.getItem(STORAGE_KEY);
+			const raw = localStorage.getItem(positionKey());
 			return raw ? JSON.parse(raw) : {};
 		} catch {
 			return {};
@@ -220,13 +221,10 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 
 	let topLayer = 500;
 
-	mediaQuery.addEventListener('change', (event) => {
-		isMobile = event.matches;
-	});
 
 	// Desktop default layout: a grid of five columns sized to the canvas width, filling row by row.
 	// Wide (landscape) photos span two columns. Cards the visitor has dragged keep their saved spot.
-	const COLUMNS = 5;
+	const columns = () => isMobile ? 2 : 5;
 	const GAP = 18;
 	const PAD = 24;
 	const CAPTION = 34;
@@ -236,6 +234,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 
 	const computeLayout = () => {
 		if (!(stage instanceof HTMLElement)) return;
+		const COLUMNS = columns();
 		const inner = stage.clientWidth - PAD * 2;
 		const colW = (inner - GAP * (COLUMNS - 1)) / COLUMNS;
 		const mediaH = Math.round(colW * 1.25);
@@ -280,7 +279,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 
 	const persistPositions = () => {
 		try {
-			localStorage.setItem(STORAGE_KEY, JSON.stringify(savedPositions));
+			localStorage.setItem(positionKey(), JSON.stringify(savedPositions));
 		} catch {
 			// ignore write failures
 		}
@@ -300,13 +299,13 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 
 	const placeCard = (card: HTMLElement) => {
 		const slot = slots[Number(card.dataset.index || -1)];
-		if (!slot || isMobile) return;
+		if (!slot) return;
 		card.style.width = `${slot.w}px`;
 		const wrap = card.querySelector<HTMLElement>('.media-wrap');
 		if (wrap) wrap.style.height = `${slot.h}px`;
 		const saved = savedPositions[card.dataset.id || ''];
 		if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
-			applyTransform(card, saved.x, saved.y);
+			applyTransform(card, Math.max(0, Math.min(saved.x, (stage as HTMLElement).clientWidth - slot.w)), Math.max(0, saved.y));
 			fitStageHeight(card);
 		} else {
 			applyTransform(card, slot.x, slot.y);
@@ -422,6 +421,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		let pointerId = -1;
 		let startClientX = 0;
 		let startClientY = 0;
+		let startScrollY = 0;
 		let originX = Number(card.dataset.x || 0);
 		let originY = Number(card.dataset.y || 0);
 		let moved = false;
@@ -439,11 +439,12 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		};
 
 		card.addEventListener('pointerdown', (event: PointerEvent) => {
-			if (isMobile || event.pointerType === 'touch' || event.button !== 0) return;
+			if (!event.isPrimary || event.button !== 0 || pointerId !== -1) return;
 			maxX = stage instanceof HTMLElement ? Math.max(0, stage.clientWidth - card.offsetWidth) : Infinity;
 			pointerId = event.pointerId;
 			startClientX = event.clientX;
 			startClientY = event.clientY;
+			startScrollY = window.scrollY;
 			originX = Number(card.dataset.x || 0);
 			originY = Number(card.dataset.y || 0);
 			moved = false;
@@ -456,7 +457,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		card.addEventListener('pointermove', (event: PointerEvent) => {
 			if (event.pointerId !== pointerId) return;
 			const dx = event.clientX - startClientX;
-			const dy = event.clientY - startClientY;
+			const dy = event.clientY - startClientY + window.scrollY - startScrollY;
 			if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
 			if (!moved) return;
 			// Keep the card inside the canvas: no sideways overflow, and not above the top edge.
@@ -469,8 +470,8 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		card.addEventListener('pointerup', (event: PointerEvent) => {
 			if (event.pointerId !== pointerId) return;
 			card.classList.remove('dragging');
-				card.releasePointerCapture?.(event.pointerId);
 			pointerId = -1;
+			card.releasePointerCapture?.(event.pointerId);
 			if (moved) {
 				flushDrag();
 				saveCardPosition(card);
@@ -478,8 +479,6 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 				return;
 			}
 			card.style.zIndex = String(previousZ);
-			const idx = Number(card.dataset.index || -1);
-			openLightbox(idx, card);
 		});
 
 		card.addEventListener('pointercancel', (event: PointerEvent) => {
@@ -488,23 +487,29 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 			dragFrame = 0;
 			if (moved) applyTransform(card, originX, originY);
 			card.classList.remove('dragging');
-				card.style.zIndex = String(previousZ);
+			card.style.zIndex = String(previousZ);
+			pointerId = -1;
+		});
+
+		card.addEventListener('lostpointercapture', () => {
+			if (pointerId === -1) return;
+			cancelAnimationFrame(dragFrame);
+			dragFrame = 0;
+			if (moved) applyTransform(card, originX, originY);
+			card.classList.remove('dragging');
+			card.style.zIndex = String(previousZ);
 			pointerId = -1;
 		});
 
 		card.addEventListener('click', (event: MouseEvent) => {
 			event.preventDefault();
-			if (isMobile || (event instanceof PointerEvent && event.pointerType === 'touch')) {
-				openLightbox(Number(card.dataset.index), card);
+			// Browsers synthesize a click after a pointer drag. Only a tap or keyboard
+			// activation should open the preview.
+			if (moved && event.detail !== 0) {
+				moved = false;
+				return;
 			}
-		});
-
-		card.addEventListener('keydown', (event: KeyboardEvent) => {
-			if (!isMobile && (event.key === 'Enter' || event.key === ' ')) {
-				event.preventDefault();
-				const idx = Number(card.dataset.index || -1);
-				openLightbox(idx, card);
-			}
+			openLightbox(Number(card.dataset.index), card);
 		});
 	};
 
@@ -524,7 +529,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 			if (card.classList.contains('is-wide') === wide) return;
 			item.wide = wide;
 			card.classList.toggle('is-wide', wide);
-			if (isMobile || orientationFrame) return;
+			if (orientationFrame) return;
 			orientationFrame = requestAnimationFrame(() => {
 				orientationFrame = 0;
 				computeLayout();
@@ -545,8 +550,10 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 			stage.querySelectorAll<HTMLElement>('[data-draggable-card]').forEach(placeCard);
 		}).observe(stage);
 	}
-	mediaQuery.addEventListener('change', () => {
-		if (isMobile) return;
+	mediaQuery.addEventListener('change', (event) => {
+		isMobile = event.matches;
+		for (const id of Object.keys(savedPositions)) delete savedPositions[id];
+		try { Object.assign(savedPositions, JSON.parse(localStorage.getItem(positionKey()) || '{}')); } catch {}
 		computeLayout();
 		stage?.querySelectorAll<HTMLElement>('[data-draggable-card]').forEach(placeCard);
 	});
@@ -558,7 +565,9 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 	});
 	};
 
-	document.querySelectorAll<HTMLElement>('[data-gallery-root]').forEach((root) => initGallery(root));
+	const initVisibleGalleries = () => document.querySelectorAll<HTMLElement>('[data-gallery-root]').forEach(initGallery);
+	initVisibleGalleries();
+	document.addEventListener('mvp-modechange', () => requestAnimationFrame(initVisibleGalleries));
 </script>
 
 <style>
@@ -621,9 +630,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		touch-action: none;
 		cursor: ns-resize;
 	}
-	@media (hover: none) {
-		.drag-hint { display: none; }
-	}
+
 	.gallery-head {
 		max-width: 820px;
 		margin: 0 auto 1rem;
@@ -677,7 +684,7 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 		color: inherit;
 		text-align: left;
 		cursor: grab;
-		touch-action: pan-y pinch-zoom;
+		touch-action: none;
 		user-select: none;
 		/* iPhone Safari paints a light rounded button around the photo and caption
 		   unless the native control appearance is turned off. */
@@ -952,48 +959,9 @@ const bookingUrl = `/booking?session=${category}#session-inquiry`;
 			height: auto;
 			overflow: visible;
 		}
-		.stage {
-			display: grid;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			/* Let later photos fill the gap a two-column (wide) photo leaves behind. */
-			grid-auto-flow: dense;
-			gap: 0.7rem 0.45rem;
-			padding: 0 0.8rem;
-			min-height: 0 !important;
-		}
-		.project-card {
-			position: static;
-			width: auto !important;
-			transform: none !important;
-			touch-action: auto;
-		}
-		.media-wrap {
-			height: auto !important;
-			aspect-ratio: 4 / 5;
-		}
-		.stage[data-layout='pending'] .project-card {
-			opacity: 1;
-		}
-		.project-card.is-wide {
-			grid-column: span 2;
-		}
-		.project-card.is-wide .media-wrap {
-			aspect-ratio: 3 / 2;
-		}
-		.credit {
-			position: static;
-			grid-column: 1 / -1;
-			margin-top: 0.75rem;
-		}
 	}
 	@media (max-width: 620px) {
 		.lightbox-booking { width: 100%; }
-		.drag-hint { display: none; }
-		.stage {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: 0.9rem 0.65rem;
-			padding: 0 0.85rem;
-		}
 	}
 	@keyframes spin {
 		to {
