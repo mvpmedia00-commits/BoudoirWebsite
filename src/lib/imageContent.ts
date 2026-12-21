@@ -127,6 +127,9 @@ export function normalizeImageDocument(input: unknown): ImageDocument {
 			bad(`${section.title} has more than ${MAX_IMAGES_PER_SECTION} images.`);
 		}
 		let images = raw.images.map((image, index) => normalizeItem(section, image, index));
+		if (section.id.startsWith('gallery-') && images.length === 0) {
+			bad(`${section.title} needs at least one photo to keep the gallery and its cover available.`);
+		}
 		if (section.kind === 'single' && images.length !== 1) bad(`${section.title} needs exactly one photo.`);
 		if (section.kind === 'slots') {
 			const slots = section.slots ?? [];
